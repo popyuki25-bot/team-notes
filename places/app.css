@@ -469,3 +469,7 @@ html.dark .ta-mrow{background:#0d1b2a;border-color:#1d3a52}
 .ta-prb.on{opacity:1;border-color:currentColor}
 .ta-tag.ta-pr,.ta-tag.ta-prb{display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.3;vertical-align:middle;white-space:nowrap}
 .ta-star{font-size:15px;line-height:1;margin-bottom:2px}
+.ta-cath{margin:16px 0 8px;font-size:15px}
+.ta-chk{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px;font-weight:600}
+.ta-chk input{width:18px;height:18px}
+select.ta-in{appearance:auto}
