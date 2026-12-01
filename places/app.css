@@ -473,3 +473,8 @@ html.dark .ta-mrow{background:#0d1b2a;border-color:#1d3a52}
 .ta-chk{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px;font-weight:600}
 .ta-chk input{width:18px;height:18px}
 select.ta-in{appearance:auto}
+.ta-tools{margin:12px 0;gap:10px;flex-wrap:wrap}
+.ta-alertsw{margin:0;margin-inline-start:auto}
+.ta-srow{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px dashed rgba(13,60,82,.12)}
+.ta-sname{font-weight:600;font-size:14px}
+.ta-alert{border-inline-start:4px solid #d97a26}
