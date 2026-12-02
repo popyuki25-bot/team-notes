@@ -469,3 +469,5 @@ html.dark .ta-tag.ta-mid{background:#3a2a14;color:#ffb066}html.dark .ta-tag.ta-l
 .ta-grpb{width:100%;box-sizing:border-box;border:0;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer;min-height:44px}
 .ta-pn{margin:6px 0;display:flex;flex-direction:column;gap:2px;font-size:13px}.ta-pn span{color:#14754f}.ta-pn span.bad{color:#d9650b;font-weight:600}.ta-pn small{color:var(--ta-mut);font-size:12px}
 .dark .ta-fh{background:linear-gradient(135deg,#123349,#163c36);color:#e6f2f5;border-color:#2c5a73}.dark .ta-fch{color:#7fd6e4}
+.ta-fgsub{margin:2px 0 2px;padding-inline-start:10px;border-inline-start:2px solid #bcd9e8}
+html.dark .ta-fgsub{border-inline-start-color:#1d4e63}
