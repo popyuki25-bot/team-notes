@@ -444,3 +444,20 @@ input[type=checkbox]{width:22px;height:22px;accent-color:#0e6b7a}
 html.dark .ta-tv{color:#e6f3f8}html.dark .ta-av{color:#6fe0a8}html.dark .ta-sp.ta-ok{color:#6fe0a8}html.dark .ta-sp.ta-mid{color:#ffb066}html.dark .ta-sp.ta-low{color:#ff8f8f}
 html.dark .ta-tag.ta-mid{background:#3a2a14;color:#ffb066}html.dark .ta-tag.ta-low{background:#4a1d1d;color:#ff9a9a}html.dark .ta-pct.ta-mid{color:#ffb066}html.dark .ta-pct.ta-low{color:#ff9a9a}
 .ta-sp,.ta-sp.ta-ok,.ta-sp.ta-mid,.ta-sp.ta-low{background:none!important;border:0!important;padding:0!important;margin:0!important}
+.ta-plink{background:none;border:0;padding:0;min-height:36px;font:inherit;font-weight:700;color:var(--ta-blue,#0e6b7a);text-decoration:underline;text-underline-offset:3px}
+.ta-links{margin-top:6px}
+.ta-rec{display:flex;align-items:center;gap:8px;width:100%;text-align:start;min-height:48px;padding:8px 12px;margin:4px 0;border:1px solid #a9dcf2;border-radius:12px;background:linear-gradient(135deg,#f3fbff,#e3f5fd);font:inherit;color:inherit}
+.ta-rec .ta-recsub{display:block;margin-top:3px;border:0;background:none;padding:0;box-shadow:none;font-size:13px;overflow-wrap:anywhere}
+[id^="emp-"],[id^="mt-"],[id^="tk-"],[id^="is-"],[id^="wn-"]{scroll-margin-top:72px}
+.ta-rec .ta-rg{font-size:22px;color:#0e6b7a;flex:none}
+.ta-att{display:inline-flex;align-items:center;gap:2px}
+.ta-attx{background:none;border:0;min-width:32px;min-height:44px;color:#8a97a6;font:inherit}
+.ta-flash{animation:taflash 2.4s ease-out}
+@keyframes taflash{0%,60%{box-shadow:0 0 0 3px #f28c28,0 0 18px #f28c2899}100%{box-shadow:0 0 0 0 transparent}}
+.ta-bigrow{display:flex;align-items:center;gap:12px;margin:6px 0}
+.ta-bigp{font-size:28px!important;padding:4px 14px!important;border-radius:16px!important;line-height:1.3}
+.ta-weak{font-weight:700;color:var(--ta-blue,#0e6b7a)}
+.ta-warnt{color:#8a3f00;font-weight:700}
+.ta-mehead{background:linear-gradient(135deg,#f3fbff,#dff3fc)}
+.ta-me .ta-kr{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ta-me .ta-kr b{flex:1 1 40%}
