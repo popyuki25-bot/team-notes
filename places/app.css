@@ -481,3 +481,6 @@ select.ta-in{appearance:auto}
 .ta-ok2{color:#1f7a4d;font-weight:600}
 .ta-unv{color:#9a6a1f}
 .ta-reach{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.ta-qrow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.ta-qrb{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:2px 10px;border:1px solid var(--ta-line);border-radius:999px;background:var(--ta-blue-bg);color:var(--ta-ink);font:inherit;font-size:12px;cursor:pointer}
+.ta-qrb.on{background:var(--ta-blue);border-color:var(--ta-blue);color:#fff}
