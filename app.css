@@ -478,3 +478,17 @@ html.dark .ta-fgsub{border-inline-start-color:#1d4e63}
 .ta-dueln{display:block;margin-top:1px}
 html.dark .ta-tag.ta-role-tl{background:#1b4f7a;border-color:#38b6e8;color:#fff}
 html.dark .ta-tag.ta-role-emp{background:transparent;border-color:#4a6a85;color:#9fb9cc}
+
+/* مهم جداً: burgundy whole-item */
+.ta-pill.ta-imt{font-size:12px;min-height:32px;padding:0 12px}
+.ta-card.ta-im{background:linear-gradient(135deg,#7a1d3f,#4a0f26)!important;border-color:#7a1d3f;color:#fff}
+.ta-card.ta-im b,.ta-card.ta-im .ta-sub,.ta-card.ta-im .ta-h3,.ta-card.ta-im label,.ta-card.ta-im .ta-head{color:#fff}
+.ta-card.ta-im .ta-tag{background:rgba(255,255,255,.2);color:#fff;border-color:transparent}
+.ta-card.ta-im .ta-late{color:#ffd9b0}
+.ta-card.ta-im .ta-pill{color:#fff;border-color:rgba(255,255,255,.55);background:transparent}
+.ta-card.ta-im .ta-pill.on{background:#fff!important;color:#7a1d3f!important;border-color:#fff!important;box-shadow:none}
+.ta-card.ta-im input.ta-in{background:rgba(255,255,255,.96);color:#0b2545;border:2px solid rgba(255,255,255,.65);border-radius:12px;color-scheme:light;min-width:230px;max-width:100%}
+.ta-shot-r.im{background:linear-gradient(135deg,#7a1d3f,#4a0f26);border-radius:10px}
+.ta-shot-r.im b,.ta-shot-r.im span,.ta-shot-r.im i{color:#fff}
+.ta-rch.vc{background:#0b2545;border-color:#0b2545}
+.ta-done-b{margin:4px 4px 0;min-height:36px;font-size:13px}
