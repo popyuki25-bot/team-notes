@@ -515,3 +515,8 @@ html.dark .ta-tag.ta-role-emp{background:transparent;border-color:#4a6a85;color:
 .ta-cropring{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(7,22,38,.55);border:2px solid #fff;pointer-events:none}
 html.dark .ta-cropin{background:#12263b;color:#e6f3f8}
 html.dark .ta-avi{box-shadow:0 0 0 2px rgba(255,255,255,.18)}
+/* contact buttons: own row under the name, same place in AR and EN */
+.ta-hw:has(.ta-rcs){display:flex;flex-direction:column}
+.ta-hw:has(.ta-rcs)>.ta-head{padding-inline-end:0}
+.ta-hw>.ta-rcs{position:relative;inset-inline-end:auto;top:auto;transform:none;display:flex;justify-content:flex-start;padding:0 0 6px;padding-inline-start:56px;margin-top:-2px}
+.ta-hw>.ta-rcs .ta-rpick{inset-inline-start:56px;inset-inline-end:auto}
