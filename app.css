@@ -522,8 +522,8 @@ html.dark .ta-avi{box-shadow:0 0 0 2px rgba(255,255,255,.18)}
 .ta-hw>.ta-rcs .ta-rpick{inset-inline-start:56px;inset-inline-end:auto}
 
 /* mic (ask) + KPI share image */
-.ta-dk.ta-mic{background:linear-gradient(135deg,#f9a23c,#e8731a);border-color:#e8731a;color:#fff;box-shadow:0 4px 12px rgba(232,115,26,.35)}
-html.dark .ta-dk.ta-mic{background:linear-gradient(135deg,#f9a23c,#e8731a);border-color:#e8731a;color:#fff}
+.ta-dk.ta-dsx{background:linear-gradient(135deg,#f9a23c,#e8731a);border-color:#e8731a;color:#fff;box-shadow:0 4px 12px rgba(232,115,26,.35)}
+html.dark .ta-dk.ta-dsx{background:linear-gradient(135deg,#f9a23c,#e8731a);border-color:#e8731a;color:#fff}
 .ta-btn.ta-live{box-shadow:0 0 0 4px rgba(232,115,26,.22)}
 .ta-kpiimg{width:100%;height:auto;border-radius:12px;margin-top:10px;border:1px solid #d7e8ee;display:block}
 html.dark .ta-kpiimg{border-color:#1d4a66}
@@ -569,3 +569,19 @@ html.dark .ta-scf bdi.ta-tlname{color:#7fe3f2}
 .ta-scard .ta-scw{margin-top:4px}
 .ta-scard .ta-mgr{margin-top:4px}
 .ta-scard .ta-scl{font-size:11px}
+.ta-accbar{justify-content:flex-start;gap:16px;margin:4px 0 2px}
+.ta-acg{margin:7px 0}
+.ta-ach{width:100%;display:flex;align-items:center;gap:8px;justify-content:space-between;padding:9px 12px;border:1px solid var(--ta-line);border-radius:10px;background:#fff;color:#0b2545;font:inherit;cursor:pointer;text-align:start}
+.ta-achn{font-weight:700;font-size:14px}
+.ta-achc{font-size:12px;color:#456072;font-weight:600}
+.ta-chev{font-size:10px;color:#456072}
+.ta-ach.ta-achg{border-inline-start:4px solid #38b6e8}
+.ta-ach.ta-achtl{background:linear-gradient(135deg,#0e6b7a,#0b2545);color:#fff;border-color:#0e6b7a;border-inline-start:4px solid #0e6b7a}
+.ta-ach.ta-achtl .ta-achc,.ta-ach.ta-achtl .ta-chev{color:#dff2f6}
+.ta-acb{margin:0;padding:0}
+.ta-acb .ta-scard:first-child{margin-top:6px}
+html.dark .ta-ach{background:#0f2a44;border-color:#21506e;color:#e6f3f8}
+html.dark .ta-ach .ta-achc,html.dark .ta-ach .ta-chev{color:#9fc0d4}
+html.dark .ta-ach.ta-achtl{background:linear-gradient(135deg,#0e6b7a,#0b2545);color:#fff}
+html.dark .ta-ach.ta-achtl .ta-achc,html.dark .ta-ach.ta-achtl .ta-chev{color:#dff2f6}
+.ta-ver{opacity:.65;font-size:11px;margin-top:10px}
