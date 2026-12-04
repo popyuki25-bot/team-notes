@@ -492,3 +492,9 @@ html.dark .ta-tag.ta-role-emp{background:transparent;border-color:#4a6a85;color:
 .ta-shot-r.im b,.ta-shot-r.im span,.ta-shot-r.im i{color:#fff}
 .ta-rch.vc{background:#0b2545;border-color:#0b2545}
 .ta-done-b{margin:4px 4px 0;min-height:36px;font-size:13px}
+.ta-hscroll{overflow-x:auto;margin:8px -4px;padding:0 4px}
+.ta-ht{min-width:100%;font-size:13px}.ta-ht th,.ta-ht td{border-bottom:1px solid var(--ta-line);padding:6px 6px;text-align:center;white-space:nowrap}
+.ta-ht th.ta-hn{text-align:start;font-weight:700;position:sticky;inset-inline-start:0;background:var(--ta-card,#fff);min-width:92px;white-space:normal}
+.ta-ht .ta-hc small{font-size:11px;opacity:.8}.ta-ht .ta-up{color:#1d7f4a;font-weight:700}.ta-ht .ta-dn{color:#b03a2e;font-weight:700}
+.ta-ht tr.ta-hall th,.ta-ht tr.ta-hall td{font-weight:800;border-bottom:2px solid var(--ta-line)}.ta-ht tr.ta-htl th{color:#0e6b7a}
+.ta-hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--ta-line)}
