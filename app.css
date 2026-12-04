@@ -520,3 +520,11 @@ html.dark .ta-avi{box-shadow:0 0 0 2px rgba(255,255,255,.18)}
 .ta-hw:has(.ta-rcs)>.ta-head{padding-inline-end:0}
 .ta-hw>.ta-rcs{position:relative;inset-inline-end:auto;top:auto;transform:none;display:flex;justify-content:flex-start;padding:0 0 6px;padding-inline-start:56px;margin-top:-2px}
 .ta-hw>.ta-rcs .ta-rpick{inset-inline-start:56px;inset-inline-end:auto}
+
+/* mic (ask) + KPI share image */
+.ta-dk.ta-mic{background:linear-gradient(135deg,#f9a23c,#e8731a);border-color:#e8731a;color:#fff;box-shadow:0 4px 12px rgba(232,115,26,.35)}
+html.dark .ta-dk.ta-mic{background:linear-gradient(135deg,#f9a23c,#e8731a);border-color:#e8731a;color:#fff}
+.ta-btn.ta-live{box-shadow:0 0 0 4px rgba(232,115,26,.22)}
+.ta-kpiimg{width:100%;height:auto;border-radius:12px;margin-top:10px;border:1px solid #d7e8ee;display:block}
+html.dark .ta-kpiimg{border-color:#1d4a66}
+.ta-srch .ta-chsw{flex-wrap:wrap;overflow:visible}
