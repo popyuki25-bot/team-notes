@@ -528,3 +528,18 @@ html.dark .ta-dk.ta-mic{background:linear-gradient(135deg,#f9a23c,#e8731a);borde
 .ta-kpiimg{width:100%;height:auto;border-radius:12px;margin-top:10px;border:1px solid #d7e8ee;display:block}
 html.dark .ta-kpiimg{border-color:#1d4a66}
 .ta-srch .ta-chsw{flex-wrap:wrap;overflow:visible}
+
+/* team leader highlight: petrol name + petrol role tag (no red) */
+.ta-tlname{color:#0e6b7a}
+html.dark .ta-tlname{color:#5fd3e6}
+.ta-tag.ta-role-tl{background:#0e6b7a;border-color:#0e6b7a;color:#fff;white-space:nowrap}
+html.dark .ta-tag.ta-role-tl{background:#0e8aa0;border-color:#5fd3e6;color:#fff}
+
+/* team leader ground: petrol group header + petrol-tinted TL card */
+.ta-grpb.ta-grptl{background:linear-gradient(135deg,#0e6b7a,#0b4b58);color:#fff}
+.ta-grptl .ta-tlname{color:#fff}
+.ta-grptl .ta-fch{color:#bff0f6}
+.ta-grptl>span:not(.ta-tag){color:#e8f7fa}
+html.dark .ta-grpb.ta-grptl{background:linear-gradient(135deg,#0e5c69,#0b3540)}
+.ta-tlpill{display:inline-block;margin-inline-start:6px;padding:0 7px;border-radius:999px;font-size:11px;line-height:18px;height:18px;font-weight:700;background:rgba(255,255,255,.2);color:#f2fdff;border:1px solid rgba(255,255,255,.45);white-space:nowrap;vertical-align:middle}
+.ta-grp.ta-grptl .ta-tag.ta-pct{background:rgba(255,255,255,.92)}
