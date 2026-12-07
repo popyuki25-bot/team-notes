@@ -861,9 +861,8 @@ html.dark .ta-unc b{color:#e6f3f8}
 .ta-fab{left:50%!important;right:auto!important;transform:translateX(-50%)!important;bottom:calc(env(safe-area-inset-bottom) + 96px)!important;width:52px;height:52px;border-radius:26px;border:0!important;box-sizing:border-box;box-shadow:0 6px 16px rgba(11,37,69,.42)!important;z-index:48}
 .ta-fab svg{width:26px;height:26px}
 .ta-qm{left:50%!important;right:auto!important;transform:translateX(-50%)!important;bottom:calc(env(safe-area-inset-bottom) + 162px)!important}
-/* v3.2b: keep page content clear of the floating + */
-.ta-page{padding-bottom:calc(env(safe-area-inset-bottom) + 216px)!important}
-.ta-page:has(.ta-fab){padding-bottom:calc(env(safe-area-inset-bottom) + 216px)!important}
+/* v3.2b: keep page content clear of the bottom bar */
+.ta-page{padding-bottom:calc(env(safe-area-inset-bottom) + 92px)!important}
 
 /* v3.3 3D icons (team-leader edition) */
 body.ta-tl .ta-bi,body.ta-tl .ta-gi,body.ta-tl .ta-qi{border:1px solid #bcd9e6;background:linear-gradient(180deg,#ffffff 0%,#e8f3f9 55%,#d6e8f1 100%);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 4px rgba(11,37,69,.10),0 2px 5px rgba(11,37,69,.18)}
@@ -877,3 +876,11 @@ html.dark body.ta-tl .ta-bi.on{background:linear-gradient(180deg,#12909f 0%,#0c5
 html.dark body.ta-tl .ta-bi svg,html.dark body.ta-tl .ta-gi svg,html.dark body.ta-tl .ta-qi svg{filter:drop-shadow(0 1px 0 rgba(0,0,0,.55)) drop-shadow(0 0 3px rgba(20,150,170,.35))}
 /* v3.4 employee report rows: keep the row inside the page width */
 label.ta-rec,label.ta-chk{box-sizing:border-box}
+/* v3.5 the + lives inside the bottom bar, middle slot */
+.ta-bnav .ta-fabwrap{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center}
+.ta-bnav .ta-fab{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;margin:0!important;width:52px!important;height:52px!important;min-width:52px;border-radius:26px!important;border:0!important;box-sizing:border-box!important;display:flex!important;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(11,37,69,.28)!important;z-index:auto!important}
+.ta-bnav .ta-fab svg{width:26px;height:26px}
+html.dark .ta-bnav .ta-fab{box-shadow:0 4px 12px rgba(0,0,0,.5)!important}
+/* v3.6 dark: report employee rows */
+html.dark .ta-rec{background:linear-gradient(135deg,#0f2740,#13314a);border-color:#2a567a;color:#e6f4ff}
+html.dark .ta-rec .ta-rg{color:#7fd6ea}
