@@ -884,3 +884,6 @@ html.dark .ta-bnav .ta-fab{box-shadow:0 4px 12px rgba(0,0,0,.5)!important}
 /* v3.6 dark: report employee rows */
 html.dark .ta-rec{background:linear-gradient(135deg,#0f2740,#13314a);border-color:#2a567a;color:#e6f4ff}
 html.dark .ta-rec .ta-rg{color:#7fd6ea}
+.ta-steps{margin:12px 0 0;padding-inline-start:22px;display:flex;flex-direction:column;gap:10px}
+.ta-steps li{font-size:14px;line-height:1.65;padding-inline-start:2px}
+.ta-steps li::marker{color:var(--ta-blue);font-weight:700}
