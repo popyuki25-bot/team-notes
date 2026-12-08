@@ -904,3 +904,12 @@ html.dark .ta-achbox u{color:#9bb8c6}
 .ta-gs.pers b{color:#b45309}
 html.dark .ta-gs.pers{background:#3a2a14;border-color:#7a5220}
 html.dark .ta-gs.pers b{color:#ffb066}
+
+/* reminders missing team leader / governorate */
+.ta-remfix{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding:8px;border:1px dashed var(--ta-warn);border-radius:10px;background:var(--ta-bad-bg)}
+.ta-remfix .ta-in{flex:1 1 120px;min-width:104px;font-size:13px}
+.ta-needt{color:var(--ta-bad);font-weight:700;font-style:normal;font-size:12.5px}
+.ta-fg.ta-need>.ta-fh,.ta-fgsub.ta-need>.ta-fh{border-inline-start:3px solid var(--ta-warn);border-radius:8px}
+.ta-fg.ta-need>.ta-fh b,.ta-fgsub.ta-need>.ta-fh b{color:var(--ta-bad)}
+html.dark .ta-remfix{background:#3a2a14;border-color:#f08a24}
+html.dark .ta-needt{color:#ffb066}
