@@ -1,0 +1,516 @@
+{
+ "generated": "2026-12-09",
+ "governorates": [
+  {
+   "gov": "القاهرة",
+   "gov_en": "Cairo",
+   "file": "app/cairo.json",
+   "count": 2361,
+   "schools": 2092,
+   "hospitals": 185,
+   "gov_units": 38,
+   "universities": 46,
+   "units_count": 43,
+   "pop2023": 10248385,
+   "confirmed": 3,
+   "students": 172055,
+   "stages": {
+    "ثانوي عام": 906,
+    "إعدادي": 1186
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "الشرقية",
+   "gov_en": "Ash-Sharqiyah [Sharqia]",
+   "file": "app/sharqia.json",
+   "count": 2042,
+   "schools": 2005,
+   "hospitals": 17,
+   "gov_units": 20,
+   "universities": 0,
+   "units_count": 22,
+   "pop2023": 7909342,
+   "confirmed": 0,
+   "students": 301633,
+   "stages": {
+    "ثانوي عام": 330,
+    "إعدادي عام": 1675
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "الدقهلية",
+   "gov_en": "Ad-Daqahiyah [Dakahlia]",
+   "file": "app/dakahlia.json",
+   "count": 1586,
+   "schools": 1549,
+   "hospitals": 20,
+   "gov_units": 17,
+   "universities": 0,
+   "units_count": 21,
+   "pop2023": 7050004,
+   "confirmed": 0,
+   "students": 252880,
+   "stages": {
+    "ثانوي عام": 330,
+    "إعدادي عام": 1219
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "البحيرة",
+   "gov_en": "Al-Buḥayrah [Beheira]",
+   "file": "app/beheira.json",
+   "count": 1287,
+   "schools": 1263,
+   "hospitals": 6,
+   "gov_units": 18,
+   "universities": 0,
+   "units_count": 20,
+   "pop2023": 6878289,
+   "confirmed": 0,
+   "students": 170492,
+   "stages": {
+    "ثانوي عام": 204,
+    "إعدادي عام": 1059
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "الإسكندرية",
+   "gov_en": "Alexandria",
+   "file": "app/alexandria.json",
+   "count": 1121,
+   "schools": 1045,
+   "hospitals": 56,
+   "gov_units": 9,
+   "universities": 11,
+   "units_count": 16,
+   "pop2023": 5546663,
+   "confirmed": 0,
+   "students": 168535,
+   "stages": {
+    "ثانوي عام": 357,
+    "إعدادي عام": 688
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "القليوبية",
+   "gov_en": "Al-Qalyūbyah [Qalyubia]",
+   "file": "app/qalyubia.json",
+   "count": 963,
+   "schools": 941,
+   "hospitals": 10,
+   "gov_units": 12,
+   "universities": 0,
+   "units_count": 14,
+   "pop2023": 6137688,
+   "confirmed": 0,
+   "students": 161242,
+   "stages": {
+    "ثانوي عام": 306,
+    "إعدادي عام": 635
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "المنيا",
+   "gov_en": "Al-Minyā [Minya]",
+   "file": "app/minya.json",
+   "count": 949,
+   "schools": 922,
+   "hospitals": 18,
+   "gov_units": 9,
+   "universities": 0,
+   "units_count": 11,
+   "pop2023": 6337595,
+   "confirmed": 0,
+   "students": 119730,
+   "stages": {
+    "ثانوي عام": 181,
+    "إعدادي عام": 741
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "الغربية",
+   "gov_en": "Al-Gharbiyah [Gharbia]",
+   "file": "app/gharbia.json",
+   "count": 833,
+   "schools": 815,
+   "hospitals": 8,
+   "gov_units": 10,
+   "universities": 0,
+   "units_count": 15,
+   "pop2023": 5439085,
+   "confirmed": 0,
+   "students": 136793,
+   "stages": {
+    "ثانوي عام": 192,
+    "إعدادي عام": 623
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "سوهاج",
+   "gov_en": "Sawhāj [Sohag]",
+   "file": "app/sohag.json",
+   "count": 824,
+   "schools": 806,
+   "hospitals": 7,
+   "gov_units": 11,
+   "universities": 0,
+   "units_count": 12,
+   "pop2023": 5727271,
+   "confirmed": 0,
+   "students": 137817,
+   "stages": {
+    "ثانوي عام": 149,
+    "إعدادي عام": 657
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "المنوفية",
+   "gov_en": "Al-Minūfiyah [Monufia]",
+   "file": "app/menoufia.json",
+   "count": 819,
+   "schools": 793,
+   "hospitals": 16,
+   "gov_units": 10,
+   "universities": 0,
+   "units_count": 11,
+   "pop2023": 4736945,
+   "confirmed": 0,
+   "students": 129806,
+   "stages": {
+    "ثانوي عام": 187,
+    "إعدادي عام": 606
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "أسيوط",
+   "gov_en": "Asyūt [Asyut]",
+   "file": "app/assiut.json",
+   "count": 763,
+   "schools": 727,
+   "hospitals": 25,
+   "gov_units": 11,
+   "universities": 0,
+   "units_count": 13,
+   "pop2023": 5061934,
+   "confirmed": 0,
+   "students": 112903,
+   "stages": {
+    "ثانوي عام": 169,
+    "إعدادي عام": 558
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "كفر الشيخ",
+   "gov_en": "Kafr ash-Shaykh [Kafr el-Sheikh]",
+   "file": "app/kafr-el-sheikh.json",
+   "count": 759,
+   "schools": 738,
+   "hospitals": 8,
+   "gov_units": 13,
+   "universities": 0,
+   "units_count": 15,
+   "pop2023": 3718316,
+   "confirmed": 0,
+   "students": 95757,
+   "stages": {
+    "ثانوي عام": 128,
+    "إعدادي عام": 610
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "الفيوم",
+   "gov_en": "Al-Fayyūm [Fayoum]",
+   "file": "app/fayoum.json",
+   "count": 693,
+   "schools": 683,
+   "hospitals": 3,
+   "gov_units": 7,
+   "universities": 0,
+   "units_count": 8,
+   "pop2023": 4080645,
+   "confirmed": 0,
+   "students": 93469,
+   "stages": {
+    "ثانوي عام": 100,
+    "إعدادي عام": 583
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "الجيزة",
+   "gov_en": "Giza",
+   "file": "app/giza.json",
+   "count": 686,
+   "schools": 493,
+   "hospitals": 140,
+   "gov_units": 24,
+   "universities": 29,
+   "units_count": 0,
+   "pop2023": 9514540,
+   "confirmed": 143,
+   "students": 96644,
+   "stages": {
+    "غير محدد": 363,
+    "بنات": 53,
+    "بنين": 31,
+    "مشترك": 46
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "بنى سويف",
+   "gov_en": "Banī Suwayf [Beni Suef]",
+   "file": "app/beni-suef.json",
+   "count": 593,
+   "schools": 581,
+   "hospitals": 5,
+   "gov_units": 7,
+   "universities": 0,
+   "units_count": 8,
+   "pop2023": 3592039,
+   "confirmed": 0,
+   "students": 61255,
+   "stages": {
+    "ثانوي عام": 124,
+    "إعدادي عام": 457
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "أسوان",
+   "gov_en": "Aswān [Assuan]",
+   "file": "app/aswan.json",
+   "count": 403,
+   "schools": 391,
+   "hospitals": 7,
+   "gov_units": 5,
+   "universities": 0,
+   "units_count": 6,
+   "pop2023": 1656218,
+   "confirmed": 0,
+   "students": 40220,
+   "stages": {
+    "ثانوي عام": 68,
+    "إعدادي عام": 323
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "الإسماعيلية",
+   "gov_en": "Al-Ismā'īliyah [Ismaïlia]",
+   "file": "app/ismailia.json",
+   "count": 328,
+   "schools": 315,
+   "hospitals": 5,
+   "gov_units": 8,
+   "universities": 0,
+   "units_count": 9,
+   "pop2023": 1452743,
+   "confirmed": 0,
+   "students": 42077,
+   "stages": {
+    "ثانوي عام": 76,
+    "إعدادي عام": 239
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "دمياط",
+   "gov_en": "Dumyāṭ [Damietta]",
+   "file": "app/damietta.json",
+   "count": 326,
+   "schools": 310,
+   "hospitals": 6,
+   "gov_units": 10,
+   "universities": 0,
+   "units_count": 12,
+   "pop2023": 1618239,
+   "confirmed": 0,
+   "students": 45018,
+   "stages": {
+    "ثانوي عام": 82,
+    "إعدادي عام": 228
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "الأقصر",
+   "gov_en": "Al-Uqṣor [Luxor]",
+   "file": "app/luxor.json",
+   "count": 261,
+   "schools": 246,
+   "hospitals": 8,
+   "gov_units": 7,
+   "universities": 0,
+   "units_count": 9,
+   "pop2023": 1400640,
+   "confirmed": 0,
+   "students": 25207,
+   "stages": {
+    "ثانوي عام": 43,
+    "إعدادي عام": 203
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "مطروح",
+   "gov_en": "Maṭrūḥ [Matrouh]",
+   "file": "app/matrouh.json",
+   "count": 201,
+   "schools": 190,
+   "hospitals": 3,
+   "gov_units": 8,
+   "universities": 0,
+   "units_count": 10,
+   "pop2023": 547702,
+   "confirmed": 0,
+   "students": 15792,
+   "stages": {
+    "ثانوي عام": 28,
+    "إعدادي عام": 162
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "الوادي الجديد",
+   "gov_en": "Al-Wādī al-Jadīd [New Valley]",
+   "file": "app/new-valley.json",
+   "count": 194,
+   "schools": 187,
+   "hospitals": 2,
+   "gov_units": 5,
+   "universities": 0,
+   "units_count": 6,
+   "pop2023": 266926,
+   "confirmed": 0,
+   "students": 8986,
+   "stages": {
+    "ثانوي عام": 29,
+    "إعدادي عام": 158
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "بور سعيد",
+   "gov_en": "Būr Sa'īd [Port Said]",
+   "file": "app/port-said.json",
+   "count": 173,
+   "schools": 167,
+   "hospitals": 0,
+   "gov_units": 6,
+   "universities": 0,
+   "units_count": 6,
+   "pop2023": 791749,
+   "confirmed": 0,
+   "students": 17090,
+   "stages": {
+    "ثانوي عام": 44,
+    "إعدادي عام": 123
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "قنا",
+   "gov_en": "Qinā [Qena]",
+   "file": "app/qena.json",
+   "count": 105,
+   "schools": 90,
+   "hospitals": 6,
+   "gov_units": 9,
+   "universities": 0,
+   "units_count": 11,
+   "pop2023": 3640916,
+   "confirmed": 0,
+   "students": 19950,
+   "stages": {
+    "ثانوي عام": 90
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "البحر الأحمر",
+   "gov_en": "Al-Baḥr al-Aḥmar [Red Sea]",
+   "file": "app/red-sea.json",
+   "count": 79,
+   "schools": 56,
+   "hospitals": 16,
+   "gov_units": 7,
+   "universities": 0,
+   "units_count": 10,
+   "pop2023": 403077,
+   "confirmed": 0,
+   "students": 4589,
+   "stages": {
+    "ثانوي عام": 56
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "جنوب سيناء",
+   "gov_en": "Sīnā' al-Janūbiyah [South Sinai]",
+   "file": "app/south-sinai.json",
+   "count": 53,
+   "schools": 33,
+   "hospitals": 12,
+   "gov_units": 8,
+   "universities": 0,
+   "units_count": 11,
+   "pop2023": 116479,
+   "confirmed": 0,
+   "students": 1382,
+   "stages": {
+    "ثانوي عام": 33
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "السويس",
+   "gov_en": "As-Suways [Suez]",
+   "file": "app/suez.json",
+   "count": 47,
+   "schools": 40,
+   "hospitals": 4,
+   "gov_units": 3,
+   "universities": 0,
+   "units_count": 4,
+   "pop2023": 792551,
+   "confirmed": 0,
+   "students": 4591,
+   "stages": {
+    "ثانوي عام": 40
+   },
+   "updated": "2026-12-09"
+  },
+  {
+   "gov": "شمال سيناء",
+   "gov_en": "Sīnā' ash-Shamāliyah [North Sinai]",
+   "file": "app/north-sinai.json",
+   "count": 46,
+   "schools": 33,
+   "hospitals": 7,
+   "gov_units": 6,
+   "universities": 0,
+   "units_count": 8,
+   "pop2023": 508109,
+   "confirmed": 0,
+   "students": 5252,
+   "stages": {
+    "ثانوي عام": 33
+   },
+   "updated": "2026-12-09"
+  }
+ ],
+ "total_entities": 18495
+}
