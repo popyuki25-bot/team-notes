@@ -913,3 +913,14 @@ html.dark .ta-gs.pers b{color:#ffb066}
 .ta-fg.ta-need>.ta-fh b,.ta-fgsub.ta-need>.ta-fh b{color:var(--ta-bad)}
 html.dark .ta-remfix{background:#3a2a14;border-color:#f08a24}
 html.dark .ta-needt{color:#ffb066}
+
+/* team report */
+.trp-pv{border:1px solid var(--ta-line);border-radius:14px;overflow:hidden;margin:10px 0}
+.trp-pv img{display:block;width:100%}
+.trp-ta{min-height:150px;line-height:1.7;margin:6px 0}
+.trp-lbl{display:flex;align-items:center;gap:8px;margin:20px 0 4px;font-weight:700}
+.trp-card{border:1px solid #e6cf9e;background:#fdf6e8;border-radius:12px;padding:12px;margin:10px 0}
+.trp-card .ta-sub{margin:4px 0}
+.trp-pc{font-weight:800;color:#c0262d;font-size:18px}
+body.dark .trp-card{background:#2b2418;border-color:#5a4a2a}
+body.dark .trp-pc{color:#ef8a7e}
