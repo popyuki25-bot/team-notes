@@ -562,3 +562,6 @@ html.dark .ta-tab.ta-on,html.dark .ta-pill.ta-on{background:linear-gradient(135d
 .ta-cgg .ta-pill{display:flex;align-items:center;justify-content:center;padding:0 8px}
 .ta-cgz{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .ta-cgz .ta-pill{min-height:32px;padding:0 10px;font-size:12.5px;border-style:dashed}
+
+/* bottom clearance: the fixed tab bar must never cover the last item (24px from #root>div was not enough) */
+#root>div.ta-app{padding-bottom:calc(68px + env(safe-area-inset-bottom) + 20px)}
