@@ -552,3 +552,13 @@ html.dark .ta-snapcard{background:#0d2740}
 /* active pill: code marks it with .ta-on (the .on rules above never matched) */
 .ta-tab.ta-on,.ta-pill.ta-on{background:var(--ta-blue)!important;border-color:var(--ta-blue)!important;color:#fff!important;font-weight:700;box-shadow:0 0 0 3px rgba(240,138,36,.35),0 4px 14px rgba(240,138,36,.55)}
 html.dark .ta-tab.ta-on,html.dark .ta-pill.ta-on{background:linear-gradient(135deg,#0e6b7a,#1b4f7a)!important;border-color:#f08a24!important;color:#fff!important;box-shadow:0 0 0 3px rgba(240,138,36,.4),0 4px 16px rgba(240,138,36,.6)}
+
+/* type chips: grouped layout (government / health / education / other) */
+.ta-cg{margin:8px 0}
+.ta-cgall{width:100%;display:block;margin:0 0 10px}
+.ta-cgrp{margin:0 0 12px}
+.ta-cgh{font-size:12px;font-weight:700;color:var(--ta-blue);background:var(--ta-blue-bg);border-radius:7px;padding:3px 8px;display:inline-block;margin:0 0 7px}
+.ta-cgg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ta-cgg .ta-pill{display:flex;align-items:center;justify-content:center;padding:0 8px}
+.ta-cgz{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.ta-cgz .ta-pill{min-height:32px;padding:0 10px;font-size:12.5px;border-style:dashed}
