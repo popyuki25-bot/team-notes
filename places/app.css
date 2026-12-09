@@ -491,3 +491,4 @@ select.ta-in{appearance:auto}
 .ta-toast button{background:#fff;color:#12313f;border:0;border-radius:8px;padding:6px 12px;font-weight:700;font-size:13px;margin:0}
 .ta-pill.ta-zero{opacity:.4}
 .ta-pill[disabled]{cursor:default}
+.ta-btn.ta-approx{border-color:#c98a2e !important;color:#8f5b12 !important;background:#fff7e8 !important;border-style:dashed !important}
