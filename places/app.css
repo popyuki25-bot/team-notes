@@ -489,3 +489,5 @@ select.ta-in{appearance:auto}
 .ta-btn.ta-sm{padding:6px 10px;font-size:12px;border-radius:9px}
 .ta-toast{position:fixed;inset-inline:12px;bottom:14px;z-index:60;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#12313f;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.28);font-size:13px}
 .ta-toast button{background:#fff;color:#12313f;border:0;border-radius:8px;padding:6px 12px;font-weight:700;font-size:13px;margin:0}
+.ta-pill.ta-zero{opacity:.4}
+.ta-pill[disabled]{cursor:default}
