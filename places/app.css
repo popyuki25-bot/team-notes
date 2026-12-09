@@ -548,3 +548,7 @@ html.dark .ta-impbox{background:#0d2740}
 html.dark .ta-snapcard{background:#0d2740}
 
 .ta-card{content-visibility:auto;contain-intrinsic-size:auto 170px}
+
+/* active pill: code marks it with .ta-on (the .on rules above never matched) */
+.ta-tab.ta-on,.ta-pill.ta-on{background:var(--ta-blue)!important;border-color:var(--ta-blue)!important;color:#fff!important;font-weight:700;box-shadow:0 0 0 3px rgba(240,138,36,.35),0 4px 14px rgba(240,138,36,.55)}
+html.dark .ta-tab.ta-on,html.dark .ta-pill.ta-on{background:linear-gradient(135deg,#0e6b7a,#1b4f7a)!important;border-color:#f08a24!important;color:#fff!important;box-shadow:0 0 0 3px rgba(240,138,36,.4),0 4px 16px rgba(240,138,36,.6)}
