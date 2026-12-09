@@ -535,3 +535,6 @@ html.dark .ta-g2bar{background:#12324d}
 .ta-g2hint{font-size:11.5px;line-height:16px;opacity:.9}
 
 html.dark .ta-btn.ta-approx{border-color:#8a6a2a !important;color:#ffd08a !important;background:#2a2113 !important}
+
+.ta-mrow{flex-wrap:wrap;row-gap:4px}
+.ta-mrow .ta-sub{flex:0 1 auto;margin-inline-start:auto}
