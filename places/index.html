@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<title>الأماكن المستهدفة — Target Places</title>
+<title>الأماكن المستهدفة — كل مصر</title>
 <link rel="stylesheet" href="app.css"/>
 <meta name="theme-color" content="#0a5c54"/>
 <link rel="manifest" href="manifest.webmanifest"/>
@@ -13,5 +13,6 @@
 <body>
 <div id="root"></div>
 <script src="app.js"></script>
+<script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* ignore */ }); }); }</script>
 </body>
 </html>

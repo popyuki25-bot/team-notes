@@ -484,3 +484,8 @@ select.ta-in{appearance:auto}
 .ta-qrow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .ta-qrb{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:2px 10px;border:1px solid var(--ta-line);border-radius:999px;background:var(--ta-blue-bg);color:var(--ta-ink);font:inherit;font-size:12px;cursor:pointer}
 .ta-qrb.on{background:var(--ta-blue);border-color:var(--ta-blue);color:#fff}
+
+/* places-v2 additions */
+.ta-btn.ta-sm{padding:6px 10px;font-size:12px;border-radius:9px}
+.ta-toast{position:fixed;inset-inline:12px;bottom:14px;z-index:60;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#12313f;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.28);font-size:13px}
+.ta-toast button{background:#fff;color:#12313f;border:0;border-radius:8px;padding:6px 12px;font-weight:700;font-size:13px;margin:0}
