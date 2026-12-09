@@ -529,3 +529,9 @@ body,.ta-app,.ta-btn,.ta-in,.ta-bnav button{font-family:var(--ta-fb)}
 html.dark .ta-gcard2{background:#0f2a44;border-color:#21506e;box-shadow:0 2px 14px rgba(0,0,0,.45)}
 html.dark .ta-g2band{background:linear-gradient(135deg,#08303f,#0d4f52)}
 html.dark .ta-g2bar{background:#12324d}
+
+/* v3: honest home card labels */
+.ta-g2num .ta-g2unit{font-style:normal;font-weight:400;font-size:12px;opacity:.8;margin-inline-start:3px}
+.ta-g2hint{font-size:11.5px;line-height:16px;opacity:.9}
+
+html.dark .ta-btn.ta-approx{border-color:#8a6a2a !important;color:#ffd08a !important;background:#2a2113 !important}
