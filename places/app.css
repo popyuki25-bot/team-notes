@@ -492,3 +492,23 @@ select.ta-in{appearance:auto}
 .ta-pill.ta-zero{opacity:.4}
 .ta-pill[disabled]{cursor:default}
 .ta-btn.ta-approx{border-color:#c98a2e !important;color:#8f5b12 !important;background:#fff7e8 !important;border-style:dashed !important}
+
+/* --- 2026-12 redesign slice: sticky header, bottom nav, skeletons, empty states --- */
+.ta-app{padding-bottom:104px}
+.ta-top{position:sticky;top:0;z-index:35;background:#fff;padding:8px 2px;margin:-8px -2px 6px;box-shadow:0 1px 0 rgba(16,38,63,.06)}
+html.dark .ta-top{background:#07182b;box-shadow:0 1px 0 #21506e}
+.ta-bnav{position:fixed;left:0;right:0;bottom:0;width:100%;box-sizing:border-box;z-index:45;display:flex;background:#fff;border-top:1px solid var(--ta-line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 12px rgba(16,38,63,.07)}
+html.dark .ta-bnav{background:#0b2a45;box-shadow:0 -2px 12px rgba(0,0,0,.5)}
+.ta-bnav button{flex:1;min-height:58px;border:0;background:none;font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--ta-mut);cursor:pointer}
+.ta-bnav button.on{color:var(--ta-blue);font-weight:700}
+.ta-bnav button.on svg{filter:drop-shadow(0 0 6px rgba(56,182,232,.5))}
+.ta-bnav svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ta-skel{border:1px solid var(--ta-line);border-radius:16px;padding:14px;margin:10px 0;background:#fff;overflow:hidden;position:relative}
+html.dark .ta-skel{background:#0f2a44}
+.ta-skel i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,#eef5f6 25%,#dcebee 37%,#eef5f6 63%);background-size:400% 100%;animation:ta-sh 1.3s ease infinite;margin:7px 0}
+html.dark .ta-skel i{background:linear-gradient(90deg,#12324d 25%,#1b4360 37%,#12324d 63%);background-size:400% 100%}
+.ta-skel i.w60{width:60%}.ta-skel i.w40{width:40%}.ta-skel i.w80{width:80%}
+@keyframes ta-sh{0%{background-position:100% 0}100%{background-position:-100% 0}}
+.ta-emptybox{text-align:center;padding:34px 16px;border:1px dashed var(--ta-line);border-radius:16px;margin:14px 0;color:var(--ta-mut)}
+.ta-emptybox svg{width:46px;height:46px;stroke:var(--ta-line);fill:none;stroke-width:1.6;margin-bottom:8px}
+.ta-card{border-radius:16px}
