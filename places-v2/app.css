@@ -546,3 +546,5 @@ html.dark .ta-nudge{background:#3a2a12;border-color:#8a6a2a;color:#ffd9a6}
 html.dark .ta-impbox{background:#0d2740}
 .ta-snapcard{background:#fafdfd}
 html.dark .ta-snapcard{background:#0d2740}
+
+.ta-card{content-visibility:auto;contain-intrinsic-size:auto 170px}
