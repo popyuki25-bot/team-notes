@@ -599,3 +599,4 @@ html:has(.ta-app):not(.dark) body{min-height:100dvh;box-sizing:border-box;backgr
 .ta-toast{bottom:calc(76px + env(safe-area-inset-bottom))}
 .ta-people-tools input::placeholder{color:var(--ta-mut);opacity:1}
 .ta-brand-title{font-size:clamp(20px,6vw,28px);line-height:1.35;text-wrap:balance}
+.ta-industry-status{margin:3px 0 5px;padding:5px 8px;border-radius:6px;background:var(--ta-blue-bg)}
