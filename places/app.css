@@ -600,3 +600,8 @@ html:has(.ta-app):not(.dark) body{min-height:100dvh;box-sizing:border-box;backgr
 .ta-people-tools input::placeholder{color:var(--ta-mut);opacity:1}
 .ta-brand-title{font-size:clamp(20px,6vw,28px);line-height:1.35;text-wrap:balance}
 .ta-industry-status{margin:3px 0 5px;padding:5px 8px;border-radius:6px;background:var(--ta-blue-bg)}
+
+.osm-badge{font-size:10px;font-weight:700;letter-spacing:.3px;color:#0e6b7a;background:#e3f2f4;border:1px solid #cfe3e6;border-radius:6px;padding:1px 5px;vertical-align:middle;margin-inline-start:4px}
+html.dark .osm-badge{color:#8fd8e4;background:#123b4a;border-color:#1d5262}
+.foot{font-size:11px;color:#7d949c;text-align:center;margin-top:14px;line-height:1.7}
+.foot a{color:#0e6b7a}
