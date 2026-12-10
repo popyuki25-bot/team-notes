@@ -574,5 +574,6 @@ html.dark .ta-tab.ta-on,html.dark .ta-pill.ta-on{background:linear-gradient(135d
 html.dark .ta-uzero{color:#f5c88a;background:#3a2a14;border-color:#5a4322}
 .ta-mrow-hi{border-color:#9ed3b6;background:#f2fbf6;box-shadow:inset 3px 0 0 #2f9e6b}
 html.dark .ta-mrow-hi{background:#0f2a20;border-color:#2c6b4f}
-.ta-pin{font-size:14px;line-height:1}
+.ta-pin{display:inline-flex;align-items:center;color:#2f9e6b;flex:none}.ta-pin svg{width:15px;height:15px;display:block}
 .ta-gs-hi b{color:#2f9e6b}
+html.dark .ta-pin{color:#5fd39b}
