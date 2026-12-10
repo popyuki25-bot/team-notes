@@ -1,4 +1,4 @@
-const V = 'pl2-v11';
+const V = 'pl2-v12';
 const SHELL = ['./', 'index.html', 'app.js', 'app.css', 'manifest.webmanifest', 'favicon.png', 'icon-192.png', 'icon-512.png', 'splash-mark.png', 'fonts.css', 'exceljs.min.js', 'jspdf.umd.min.js', 'app/index.json'];
 const scope = new URL(self.registration.scope);
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(path => new Request(new URL(path, scope), { cache: 'reload' })))).then(() => self.skipWaiting())); });
