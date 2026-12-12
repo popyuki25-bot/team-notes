@@ -322,3 +322,5 @@ html.dark .topt.wrong{border-color:#ff8a80; background:rgba(255,138,128,.12)}
 html.dark .topt.wrong b{color:#ff8a80}
 .testview .btn.ghost{background:var(--card); border-color:var(--line); color:var(--ink)}
 .testview .btn.ghost:active{background:var(--soft)}
+/* the bold heads above model answers: a hair of word-spacing so «الإجابة النموذجية» never reads as one word */
+.tmodel .mlabel, details.ansbox summary{word-spacing:.09em}
