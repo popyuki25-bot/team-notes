@@ -605,3 +605,10 @@ html:has(.ta-app):not(.dark) body{min-height:100dvh;box-sizing:border-box;backgr
 html.dark .osm-badge{color:#8fd8e4;background:#123b4a;border-color:#1d5262}
 .foot{font-size:11px;color:#7d949c;text-align:center;margin-top:14px;line-height:1.7}
 .foot a{color:#0e6b7a}
+
+.ta-searchwrap{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+.ta-searchwrap .ta-in{width:100%;padding-inline-start:38px}
+.ta-searchico{position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);display:flex;color:var(--ta-mut);pointer-events:none}
+.ta-searchico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ta-searchbtn{display:inline-flex;align-items:center;gap:6px;margin:2px 0 0}
+.ta-searchbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
