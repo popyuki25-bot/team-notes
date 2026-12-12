@@ -1,5 +1,5 @@
-const V = 'pl2-v13';
-const SHELL = ['./', 'index.html', 'app.js', 'app.css', 'manifest.webmanifest', 'favicon.png', 'icon-192.png', 'icon-512.png', 'splash-mark.png', 'fonts.css', 'exceljs.min.js', 'jspdf.umd.min.js', 'app/index.json', 'app/osm-layer.json'];
+const V = 'pl2-v14';
+const SHELL = ['./', 'index.html', 'app.js', 'app.css', 'manifest.webmanifest', 'favicon.png', 'icon-192.png', 'icon-512.png', 'splash-mark.png', 'fonts.css', 'exceljs.min.js', 'jspdf.umd.min.js', 'app/index.json', 'app/osm-layer.json', 'app/factories/index.json'];
 const scope = new URL(self.registration.scope);
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(path => new Request(new URL(path, scope), { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil((async () => {
