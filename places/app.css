@@ -143,6 +143,7 @@ html.dark .ta-danger{background:#1b4f7a!important;color:#fff!important}
 html.dark .ta-link{color:#7fd0f0}
 html.dark .ta-red{color:#9bb8c6}
 html.dark .ta-tag{background:#0f3550;color:#bfe9fa}
+html.dark .ta-tag.ta-warn{background:#4a1d1d;color:#ff9a9a}
 html.dark .ta-tag.ta-ok{background:#0f3a2c;color:#6fe0a8}html.dark .ta-tag.ta-mid{background:#3a2a14;color:#ffb066}html.dark .ta-tag.ta-soft{background:#1b2f3d;color:#a9c3d3}html.dark .ta-tag.ta-low{background:#4a2a0c;color:#ffa050}
 html.dark .ta-pct.ta-ok{color:#6fe0a8}html.dark .ta-pct.ta-mid{color:#ffb066}html.dark .ta-pct.ta-low{color:#ffa050}
 html.dark .ta-late,html.dark .ta-warn{color:#ffb066}
@@ -612,3 +613,6 @@ html.dark .osm-badge{color:#8fd8e4;background:#123b4a;border-color:#1d5262}
 .ta-searchico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ta-searchbtn{display:inline-flex;align-items:center;gap:6px;margin:2px 0 0}
 .ta-searchbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ta-tag.ta-warn{background:#fde3e3;color:#b3141b;font-weight:700}
+.ta-warnbox{border:1px solid #f3b7b7;background:#fff6f6;border-radius:12px;padding:10px;margin:8px 0}
+html.dark .ta-warnbox{border-color:#7a2b2b;background:#2a1414}
