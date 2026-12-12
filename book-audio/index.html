@@ -76,6 +76,20 @@
     padding:12px 10px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--brand);cursor:pointer}
   .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
   .btn:active{transform:scale(.99)}
+  .reader{display:none;background:var(--card);border:1px solid var(--brand);border-radius:18px;
+    padding:10px;margin:0 0 12px;box-shadow:var(--shadow)}
+  .reader.on{display:block}
+  .rhead{display:flex;align-items:center;gap:8px;margin:0 2px 8px}
+  .rname{flex:1 1 auto;min-width:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rp{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pnav{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--soft);
+    color:var(--brand);font:inherit;font-weight:800;font-size:15px;cursor:pointer;flex:0 0 40px}
+  .pnav:disabled{opacity:.35}
+  .pagebox{position:relative;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer}
+  html.dark .pagebox{background:#f7f7f7}
+  .pagebox img{display:block;width:100%;height:auto;max-height:64vh;object-fit:contain;margin:0 auto}
+  .pagetip{position:absolute;inset-inline-end:8px;bottom:8px;background:rgba(15,30,63,.78);color:#fff;
+    font-size:11px;padding:4px 8px;border-radius:99px;pointer-events:none}
   .wrap{max-width:820px;margin:0 auto}
   @media (min-width:700px){ .title{font-size:16.5px} header h1{font-size:21px} }
   @media (min-width:900px){ .list{display:grid;grid-template-columns:1fr 1fr;gap:12px} }
@@ -96,6 +110,15 @@
 </header>
 
 <main>
+  <section class="reader" id="reader">
+    <div class="rhead">
+      <button class="pnav" id="prev" type="button" aria-label="الصفحة السابقة">›</button>
+      <span class="rname" id="rname"></span>
+      <span class="rp" id="rp"></span>
+      <button class="pnav" id="next" type="button" aria-label="الصفحة التالية">‹</button>
+    </div>
+    <div class="pagebox" id="pagebox"><img id="pimg" alt=""><span class="pagetip" id="pagetip"></span></div>
+  </section>
   <section class="book">
     <div class="bookcover">PDF</div>
     <div class="bookmeta">
@@ -125,15 +148,15 @@
 <script>
 (function(){
   var CH = [
-    {n:1, ar:'فهم طبيعة عمل Outdoor', en:'Understanding Outdoor field work', d:137.4},
-    {n:2, ar:'أساسيات KPI', en:'KPI basics', d:116.0},
-    {n:3, ar:'المعادلات وتحليل الأداء', en:'Formulas and performance analysis', d:126.0},
-    {n:4, ar:'الإيميلات الاحترافية', en:'Professional emails', d:95.1},
-    {n:5, ar:'إعداد Action Plan', en:'Building an action plan', d:141.4},
-    {n:6, ar:'الأداء المنخفض', en:'Underperformance', d:102.3},
-    {n:7, ar:'قراءة الشيتات', en:'Reading the sheets', d:99.3},
-    {n:8, ar:'إدارة التيم ليدر', en:'Managing the team leader', d:89.6},
-    {n:9, ar:'بناء الكوادر والترقية', en:'Building people and promotion', d:101.6}
+    {n:1, ar:'فهم طبيعة عمل Outdoor', en:'Understanding Outdoor field work', d:137.4, from:7, to:13},
+    {n:2, ar:'أساسيات KPI', en:'KPI basics', d:116.0, from:14, to:20},
+    {n:3, ar:'المعادلات وتحليل الأداء', en:'Formulas and performance analysis', d:126.0, from:21, to:30},
+    {n:4, ar:'الإيميلات الاحترافية', en:'Professional emails', d:95.1, from:31, to:38},
+    {n:5, ar:'إعداد Action Plan', en:'Building an action plan', d:141.4, from:39, to:44},
+    {n:6, ar:'الأداء المنخفض', en:'Underperformance', d:102.3, from:45, to:51},
+    {n:7, ar:'قراءة الشيتات', en:'Reading the sheets', d:99.3, from:52, to:57},
+    {n:8, ar:'إدارة التيم ليدر', en:'Managing the team leader', d:89.6, from:58, to:63},
+    {n:9, ar:'بناء الكوادر والترقية', en:'Building people and promotion', d:101.6, from:64, to:68}
   ];
   var TXT = {
     ar:{h1:'صوت الكتاب', sub:'تسع فصول مسموعة من الكتاب. دوس على أي فصل يشتغل صوته.',
@@ -141,24 +164,65 @@
         foot:'لو الصوت مش بيشتغل، اتأكد إن النت شغال وجرّب تحدّث الصفحة.', back:'رجوع للتطبيق',
         play:'تشغيل', pause:'إيقاف', ch:'فصل', min:'د', now:'بيتشغل',
         bookTitle:'دليل التأهيل والتطوير والترقية', bookSub:'من الموظف الميداني إلى قائد المنطقة · 87 صفحة',
-        openBook:'افتح الكتاب', dlBook:'نزّل PDF'},
+        openBook:'افتح الكتاب', dlBook:'نزّل PDF',
+        page:'صفحة', of:'من', tapNext:'دوس على الصفحة للي بعدها', prevP:'السابق', nextP:'التالي'},
     en:{h1:'Book audio', sub:'Nine spoken chapters from the book. Tap a chapter to play it.',
         hint:'No autoplay — you pick the chapter. Works on a phone and on a laptop.',
         foot:'If the audio will not play, check the connection and reload the page.', back:'Back to the app',
         play:'Play', pause:'Pause', ch:'Chapter', min:'min', now:'Now playing',
         bookTitle:'Qualification and promotion guide', bookSub:'From field rep to area manager · 87 pages',
-        openBook:'Open the book', dlBook:'Download PDF'}
+        openBook:'Open the book', dlBook:'Download PDF',
+        page:'Page', of:'of', tapNext:'Tap the page for the next one', prevP:'Previous', nextP:'Next'}
   };
   var lang = 'ar', dark = false, cur = -1;
   var au = document.getElementById('au');
   var list = document.getElementById('list'), player = document.getElementById('player');
   var pname = document.getElementById('pname'), ptime = document.getElementById('ptime');
   var fill = document.getElementById('fill'), bar = document.getElementById('bar'), toggle = document.getElementById('toggle');
+  var reader = document.getElementById('reader'), rname = document.getElementById('rname'), rp = document.getElementById('rp');
+  var prevB = document.getElementById('prev'), nextB = document.getElementById('next');
+  var pimg = document.getElementById('pimg'), pagetip = document.getElementById('pagetip'), pagebox = document.getElementById('pagebox');
+  var pageIdx = 0;
   var ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
   var ICON_PAUSE = '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
   function fmt(s){ s = Math.max(0, Math.round(s||0)); var m = Math.floor(s/60); var r = s%60; return m + ':' + (r<10?'0':'') + r; }
   function t(){ return TXT[lang]; }
   function label(c){ return lang === 'ar' ? c.ar : c.en; }
+  function pages(c){ var out = []; for (var i = c.from; i <= c.to; i++) out.push(i); return out; }
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+  function renderPage(){
+    if (cur < 0) return;
+    var c = CH[cur], ps = pages(c);
+    pageIdx = Math.max(0, Math.min(ps.length - 1, pageIdx));
+    var pg = ps[pageIdx];
+    var src = 'pages/p' + pad(pg) + '.jpg';
+    if (pimg.getAttribute('src') !== src){ pimg.src = src; pimg.alt = t().page + ' ' + pg; }
+    rname.textContent = t().ch + ' ' + c.n + ' · ' + label(c);
+    rp.textContent = t().page + ' ' + pg + ' ' + t().of + ' ' + c.to;
+    pagetip.textContent = t().tapNext;
+    prevB.disabled = pageIdx === 0;
+    nextB.disabled = pageIdx === ps.length - 1;
+    var nx = ps[pageIdx + 1];
+    if (nx) { var im = new Image(); im.src = 'pages/p' + pad(nx) + '.jpg'; }
+  }
+  function seekPage(i){
+    if (cur < 0) return;
+    var c = CH[cur], ps = pages(c);
+    var n = Math.max(1, ps.length);
+    pageIdx = Math.max(0, Math.min(n - 1, i));
+    renderPage();
+    if (au.duration && au.duration > 0 && au.getAttribute('src')){
+      var target = ((pageIdx + 0.5) / n) * au.duration;
+      if (Math.abs(au.currentTime - target) > 1.2) au.currentTime = Math.min(au.duration - 0.3, target);
+    }
+  }
+  function syncPage(){
+    if (cur < 0 || !au.duration) return;
+    var c = CH[cur], n = pages(c).length;
+    var p = Math.max(0, Math.min(0.9999, au.currentTime / au.duration));
+    var idx = Math.floor(p * n);
+    if (idx !== pageIdx){ pageIdx = idx; renderPage(); }
+  }
   function render(){
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -191,6 +255,8 @@
     if (cur >= 0){
       pname.textContent = t().ch + ' ' + CH[cur].n + ' · ' + label(CH[cur]);
       toggle.innerHTML = au.paused ? ICON_PLAY : ICON_PAUSE;
+      reader.classList.add('on');
+      renderPage();
     }
   }
   function pick(i){
@@ -199,10 +265,14 @@
       return;
     }
     cur = i;
+    pageIdx = 0;
     au.src = 'audio/ch' + (i+1 < 10 ? '0' : '') + (i+1) + '.m4a';
     au.preload = 'auto';
     player.classList.add('on');
+    reader.classList.add('on');
     render();
+    renderPage();
+    try { reader.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch(e){}
     au.play().catch(function(){ /* user can press play */ });
   }
   au.addEventListener('play', render);
@@ -214,6 +284,7 @@
     fill.style.width = (p*100).toFixed(1) + '%';
     ptime.textContent = fmt(au.currentTime) + ' / ' + fmt(au.duration || (CH[cur] && CH[cur].d) || 0);
     bar.setAttribute('aria-valuenow', Math.round(p*100));
+    syncPage();
   });
   toggle.addEventListener('click', function(){ if (cur < 0) return; if (au.paused) au.play().catch(function(){}); else au.pause(); });
   bar.addEventListener('click', function(e){
@@ -223,6 +294,9 @@
     if (document.documentElement.dir === 'rtl') x = 1 - x;
     au.currentTime = Math.min(au.duration, Math.max(0, x * au.duration));
   });
+  prevB.addEventListener('click', function(){ seekPage(pageIdx - 1); });
+  nextB.addEventListener('click', function(){ seekPage(pageIdx + 1); });
+  pagebox.addEventListener('click', function(){ seekPage(pageIdx + 1); });
   document.getElementById('lang').addEventListener('click', function(){ lang = lang === 'ar' ? 'en' : 'ar'; render(); });
   document.getElementById('theme').addEventListener('click', function(){
     dark = !dark; document.documentElement.className = dark ? 'dark' : '';
