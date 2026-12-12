@@ -48,11 +48,12 @@
 
   var state = { lesson: null, pages: [], page: 0, weights: [], beatStart: 0, audioOk: true, speed: 1 };
 
-  function arN(n, forms) {
+  /* numeral + correct Arabic plural, e.g. 3 -> "3 وحدات", 12 -> "12 درسًا" */
+  function arCount(n, forms) {
     if (n === 1) return forms[0];
     if (n === 2) return forms[1];
-    if (n >= 3 && n <= 10) return forms[2];
-    return forms[3];
+    if (n >= 3 && n <= 10) return n + " " + forms[2];
+    return n + " " + forms[3];
   }
   function mmss(sec) {
     var m = Math.floor(sec / 60), r = Math.round(sec % 60);
@@ -93,10 +94,10 @@
     el.pbText.textContent = done + " من " + total;
     el.pbFill.style.width = total ? (done / total * 100) + "%" : "0%";
     if (el.coverSub) el.coverSub.textContent = "التاريخ الوطني · " +
-      arN(DATA.units.length, ["وحدة واحدة", "وحدتان", "وحدات", "وحدة"]) + " · " +
-      total + " " + arN(total, ["درس مسموع", "درسان مسموعان", "دروس مسموعة", "درسًا مسموعًا"]);
-    el.coverMeta.textContent = total + " " + arN(total, ["درس واحد", "درسان", "دروس", "درسًا"]) + " · " +
-      arN(DATA.units.length, ["وحدة واحدة", "وحدتان", "وحدات", "وحدة"]) + " · المحتوى من كتاب الوزارة";
+      arCount(DATA.units.length, ["وحدة واحدة", "وحدتان", "وحدات", "وحدة"]) + " · " +
+      arCount(total, ["درس مسموع", "درسان مسموعان", "دروس مسموعة", "درسًا مسموعًا"]);
+    el.coverMeta.textContent = arCount(total, ["درس واحد", "درسان", "دروس", "درسًا"]) + " · " +
+      arCount(DATA.units.length, ["وحدة واحدة", "وحدتان", "وحدات", "وحدة"]) + " · المحتوى من كتاب الوزارة";
     el.units.innerHTML = "";
     DATA.units.forEach(function (u) {
       var box = document.createElement("section");
