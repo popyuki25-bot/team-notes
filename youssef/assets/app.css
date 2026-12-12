@@ -251,13 +251,15 @@ details.q summary{font-size:16px; font-weight:700; color:var(--h-q); line-height
 details.q summary:before{color:var(--h-q)}
 details.q .ans{font-size:15.5px; color:var(--body); font-weight:500; line-height:1.9}
 details.q .why{font-size:14px; color:var(--muted); line-height:1.8}
-.qtext{font-size:15.5px; font-weight:700; color:var(--h-q); line-height:1.85}
+.qtext{font-size:16px; font-weight:600; color:var(--body); line-height:1.9}
+.qtext .qnum{color:var(--h-q); font-weight:800}
 .qnum{color:var(--h-q); font-weight:800}
 .opts li{font-size:15.5px; color:var(--body); font-weight:500; line-height:1.85}
 .opts li b{color:var(--muted); font-weight:800}
 details.ansbox summary{font-size:14.5px; font-weight:800; color:var(--h-ans); letter-spacing:.2px}
 .ansbody{font-size:15.5px; color:var(--body); font-weight:500; line-height:1.95}
-.ansbody .ok{font-weight:700}
+.ansbody .ok{color:var(--h-ans); font-weight:800}
+.ansbody .model{color:var(--body); font-weight:500; font-size:15.5px; line-height:1.95}
 .ansbody .why{font-size:14px; color:var(--muted); line-height:1.85}
 .aha{font-size:15px; color:var(--body); font-weight:500; line-height:1.85}
 .aha b{color:var(--h-idea); font-weight:800}

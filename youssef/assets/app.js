@@ -208,7 +208,7 @@
         return '<div class="qcard">' +
           '<div class="qtext"><span class="qnum">' + (i + 1) + "</span><span>" + esc(q.q) + "</span></div>" +
           '<details class="ansbox"><summary>الإجابة النموذجية</summary><div class="ansbody">' +
-            '<div class="ok">' + esc(q.model) + "</div>" +
+            '<div class="model">' + esc(q.model) + "</div>" +
             (q.why ? '<div class="why">ليه دي الإجابة النموذجية: ' + esc(q.why) + "</div>" : "") +
           "</div></details></div>";
       }).join("");
