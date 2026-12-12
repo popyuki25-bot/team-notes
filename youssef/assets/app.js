@@ -35,6 +35,7 @@
     pbText: document.getElementById("pbText"),
     pbFill: document.getElementById("pbFill"),
     coverMeta: document.getElementById("coverMeta"),
+    coverSub: document.getElementById("coverSub"),
     startBtn: document.getElementById("startBtn"),
     continueBtn: document.getElementById("continueBtn"),
     themeBtn: document.getElementById("themeBtn")
@@ -91,6 +92,9 @@
     var done = doneSet().length, total = ordered().length;
     el.pbText.textContent = done + " من " + total;
     el.pbFill.style.width = total ? (done / total * 100) + "%" : "0%";
+    if (el.coverSub) el.coverSub.textContent = "التاريخ الوطني · " +
+      arN(DATA.units.length, ["وحدة واحدة", "وحدتان", "وحدات", "وحدة"]) + " · " +
+      total + " " + arN(total, ["درس مسموع", "درسان مسموعان", "دروس مسموعة", "درسًا مسموعًا"]);
     el.coverMeta.textContent = total + " " + arN(total, ["درس واحد", "درسان", "دروس", "درسًا"]) + " · " +
       arN(DATA.units.length, ["وحدة واحدة", "وحدتان", "وحدات", "وحدة"]) + " · المحتوى من كتاب الوزارة";
     el.units.innerHTML = "";
