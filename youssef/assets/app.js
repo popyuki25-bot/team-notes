@@ -46,6 +46,29 @@
   var ICON_CHECK = '<svg viewBox="0 0 24 24"><path d="M9.6 16.6 5 12l1.4-1.4 3.2 3.2 8-8L19 7.2z"/></svg>';
   var ICON_NEXT = '<svg viewBox="0 0 24 24"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>';
 
+  /* skip ±10s: buttons are created here so index.html needs no change */
+  var ICON_BACK10 = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M3.7 12a8.3 8.3 0 1 0 2.5-5.9"/><path d="M3.5 3.9v4.9h4.9"/></g>' +
+    '<text x="12" y="15.2" text-anchor="middle" font-size="7.4" font-weight="800" fill="currentColor">10</text></svg>';
+  var ICON_FWD10 = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="scale(-1,1) translate(-24,0)">' +
+    '<path d="M3.7 12a8.3 8.3 0 1 0 2.5-5.9"/><path d="M3.5 3.9v4.9h4.9"/></g>' +
+    '<text x="12" y="15.2" text-anchor="middle" font-size="7.4" font-weight="800" fill="currentColor">10</text></svg>';
+
+  function makeSkip(id, icon, label) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "pskip"; b.id = id;
+    b.setAttribute("aria-label", label); b.title = label; b.innerHTML = icon;
+    return b;
+  }
+  if (el.playBtn && el.playBtn.parentNode) {
+    el.back10 = makeSkip("back10Btn", ICON_BACK10, "\u062a\u0631\u062c\u064a\u0639 10 \u062b\u0648\u0627\u0646\u064a");
+    el.fwd10 = makeSkip("fwd10Btn", ICON_FWD10, "\u062a\u0642\u062f\u064a\u0645 10 \u062b\u0648\u0627\u0646\u064a");
+    el.playBtn.parentNode.insertBefore(el.back10, el.playBtn);
+    el.playBtn.parentNode.insertBefore(el.fwd10, el.playBtn.nextSibling);
+  }
+
   var state = { lesson: null, pages: [], page: 0, weights: [], beatStart: 0, audioOk: true, speed: 1 };
 
   /* numeral + correct Arabic plural, e.g. 3 -> "3 وحدات", 12 -> "12 درسًا" */
@@ -342,11 +365,32 @@
       au.play().catch(function () {});
     } else au.pause();
   });
+  /* move the playhead and make the page follow, exactly like the bar does */
+  function syncToTime(t) {
+    var d = au.duration || 0;
+    if (!state.lesson || !d) return;
+    el.pTime.textContent = fmt(t) + " / " + fmt(d);
+    el.pFill.style.width = (t / d * 100).toFixed(1) + "%";
+    var want = 1 + beatFromTime(t, d);
+    if (want !== state.page) showPage(want, { silent: true });
+    store(LS.pos + "." + state.lesson.id, String(Math.floor(t)));
+  }
+  function seekBy(delta) {
+    if (!state.lesson || !state.audioOk || !au.duration) return;
+    var max = Math.max(0, au.duration - 0.6); // a skip never trips "ended" on its own
+    var t = Math.max(0, Math.min(max, au.currentTime + delta));
+    au.currentTime = t;
+    syncToTime(t);
+  }
+  if (el.back10) el.back10.addEventListener("click", function () { seekBy(-10); });
+  if (el.fwd10) el.fwd10.addEventListener("click", function () { seekBy(10); });
   el.pBar.addEventListener("click", function (e) {
     if (!au.duration) return;
     var r = el.pBar.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
     if (document.documentElement.dir === "rtl") x = 1 - x;
-    au.currentTime = Math.max(0, Math.min(au.duration, x * au.duration));
+    var t = Math.max(0, Math.min(au.duration, x * au.duration));
+    au.currentTime = t;
+    syncToTime(t);
   });
   el.speedBtn.addEventListener("click", function () {
     var steps = [1, 1.25, 1.5, 2];
