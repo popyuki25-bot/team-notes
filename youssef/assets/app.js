@@ -163,6 +163,7 @@
       if (b.chips && b.chips.length) h += '<div class="chips">' + b.chips.map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("") + "</div>";
       if (b.laws && b.laws.length) h += b.laws.map(function (x) { return '<div class="law"><span>' + esc(x.m) + "</span>" + esc(x.t) + "</div>"; }).join("");
       if (b.note) h += '<div class="note">' + esc(b.note) + "</div>";
+      if (b.note2) h += '<div class="note">' + esc(b.note2) + "</div>";
       if (b.crit) h += '<div class="note crit">' + esc(b.crit) + "</div>";
       return h;
     }
