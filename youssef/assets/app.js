@@ -45,6 +45,7 @@
   var ICON_PAUSE = '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
   var ICON_CHECK = '<svg viewBox="0 0 24 24"><path d="M9.6 16.6 5 12l1.4-1.4 3.2 3.2 8-8L19 7.2z"/></svg>';
   var ICON_NEXT = '<svg viewBox="0 0 24 24"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>';
+  var ICON_TEST = '<svg viewBox="0 0 24 24"><path d="M6 2.5h8.2L19 7.3V21.5H6zM14 3v4.6h4.6"/><path d="M8.8 12.4h7.4v1.5H8.8zM8.8 15.8h5.4v1.5H8.8z"/></svg>';
 
   /* skip ±10s: buttons are created here so index.html needs no change */
   var ICON_BACK10 = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
@@ -145,6 +146,18 @@
         list.appendChild(b);
       });
       box.appendChild(list);
+      var ut = testForUnit(u.n);
+      if (ut) {
+        var tb = document.createElement("button");
+        tb.type = "button";
+        tb.className = "lcard tcard";
+        tb.innerHTML = '<span class="tnum">' + ICON_TEST + '</span>' +
+          '<span class="lmeta"><span class="ltitle">اختبار الوحدة ' + ut.num + '</span>' +
+          '<span class="lsub">' + ut.mcq.length + ' اختيار · ' + ut.written.length + ' سؤال تكتبه</span></span>' +
+          '<span class="lstate">' + ICON_NEXT + '</span>';
+        tb.addEventListener("click", function () { openTest(ut.id); });
+        box.appendChild(tb);
+      }
       el.units.appendChild(box);
     });
     var last = store(LS.last);
@@ -274,6 +287,17 @@
       doneBtn.textContent = isDone(l.id) ? "الدرس خلص ✓" : "علّم الدرس كخلاص";
       doneBtn.addEventListener("click", function () { markDone(l.id); renderHome(); showPage(state.page); });
       el.foot.appendChild(doneBtn);
+      var ut = isLastOfUnit(l) ? testForUnit(l.unit) : null;
+      if (ut) {
+        var tbtn = document.createElement("button");
+        tbtn.type = "button";
+        tbtn.className = "btn ghost";
+        tbtn.style.color = "var(--ink)";
+        tbtn.style.borderColor = "var(--line)";
+        tbtn.textContent = "اختبار الوحدة " + ut.num;
+        tbtn.addEventListener("click", function () { openTest(ut.id); });
+        el.foot.appendChild(tbtn);
+      }
       var next = nextLessonId(l.id);
       if (next) {
         var nb = document.createElement("button");
@@ -401,6 +425,168 @@
   el.prevBtn.addEventListener("click", function () { showPage(state.page - 1); });
   el.nextBtn.addEventListener("click", function () { showPage(state.page + 1); });
 
+
+  /* ---------- unit tests ---------- */
+  var TEST = { id: null, data: null, view: null, st: { mcq: {}, w: {}, shown: false } };
+  var TLET = ["أ", "ب", "ج", "د"];
+
+  function testForUnit(n) {
+    var tests = DATA.tests || {};
+    for (var k in tests) if (tests[k].unit === n) return tests[k];
+    return null;
+  }
+  function isLastOfUnit(l) {
+    var u = (DATA.units || []).filter(function (x) { return x.n === l.unit; })[0];
+    return !!u && u.lessons[u.lessons.length - 1] === l.id;
+  }
+  function testLoad(id) {
+    var s = {};
+    try { s = JSON.parse(store("yb.test." + id) || "{}") || {}; } catch (e) { s = {}; }
+    TEST.st = { mcq: s.mcq || {}, w: s.w || {}, shown: !!s.shown };
+  }
+  function testSave() {
+    if (!TEST.id) return;
+    store("yb.test." + TEST.id, JSON.stringify(TEST.st));
+  }
+  function ensureTestView() {
+    if (TEST.view) return TEST.view;
+    var v = document.createElement("section");
+    v.id = "testView";
+    v.className = "testview";
+    v.hidden = true;
+    var host = document.getElementById("bookContent") || document.body;
+    host.appendChild(v);
+    TEST.view = v;
+    return v;
+  }
+  function testHTML(t) {
+    var h = '<div class="tbar"><button type="button" class="btn ghost" id="tBack">رجوع للفهرس</button>' +
+      '<span class="tprog" id="tProg"></span></div>';
+    h += '<header class="thead"><span class="ptag">اختبار الوحدة ' + t.num + '</span>' +
+      '<h2>' + esc(t.title) + '</h2>' +
+      (t.subtitle ? '<p class="tsub">' + esc(t.subtitle) + '</p>' : '') +
+      '<div class="note">' + esc(t.intro) + '</div></header>';
+    h += '<section class="tsec"><h3>السؤال الأول: اختر الإجابة الصحيحة</h3>';
+    t.mcq.forEach(function (q, i) {
+      h += '<div class="qcard tq" data-q="' + i + '">' +
+        '<div class="qtext"><span class="qnum">' + (i + 1) + '</span><span>' + esc(q.q) + '</span></div>' +
+        '<div class="topts">' +
+        q.options.map(function (o, k) {
+          return '<button type="button" class="topt" data-q="' + i + '" data-o="' + k + '">' +
+            '<b>' + TLET[k] + '</b><span>' + esc(o) + '</span></button>';
+        }).join("") +
+        '</div></div>';
+    });
+    h += '</section>';
+    h += '<section class="tsec"><h3>السؤال الثاني: اكتب إجابتك بإيدك</h3>' +
+      '<div class="note">اكتب بالفهم مش بالنقل، وبعد ما تخلص قارن إجابتك بالإجابة النموذجية.</div>';
+    t.written.forEach(function (q, i) {
+      h += '<div class="qcard tq" data-w="' + i + '">' +
+        '<div class="qtext"><span class="qnum">' + (i + 1) + '</span><span>' + esc(q.q) + '</span></div>' +
+        '<textarea class="twrite" data-w="' + i + '" rows="4" placeholder="اكتب إجابتك هنا…"></textarea>' +
+        '<div class="tmodel" hidden><div class="mlabel">الإجابة النموذجية</div>' +
+        '<div class="model">' + esc(q.model) + '</div>' +
+        (q.why ? '<div class="why">ليه دي الإجابة النموذجية: ' + esc(q.why) + '</div>' : '') +
+        '</div></div>';
+    });
+    h += '</section>';
+    h += '<div class="tfoot"><button type="button" class="btn primary" id="tCheck">صحّح إجاباتي</button>' +
+      '<button type="button" class="btn ghost" id="tClear">امسح كل الإجابات</button>' +
+      '<div class="tscore" id="tScore" hidden></div></div>';
+    return h;
+  }
+  function paintTest() {
+    var v = TEST.view, t = TEST.data, st = TEST.st;
+    if (!v || !t) return;
+    var answered = 0;
+    t.mcq.forEach(function (q, i) {
+      var card = v.querySelector('.tq[data-q="' + i + '"]');
+      if (!card) return;
+      var pick = st.mcq[i];
+      if (typeof pick === "number") answered++;
+      Array.prototype.forEach.call(card.querySelectorAll(".topt"), function (b) {
+        var o = parseInt(b.getAttribute("data-o"), 10);
+        b.classList.toggle("sel", pick === o);
+        b.classList.toggle("correct", st.shown && o === q.correct);
+        b.classList.toggle("wrong", st.shown && pick === o && o !== q.correct);
+      });
+    });
+    t.written.forEach(function (q, i) {
+      var ta = v.querySelector('.twrite[data-w="' + i + '"]');
+      if (ta && ta.value !== (st.w[i] || "")) ta.value = st.w[i] || "";
+      if ((st.w[i] || "").trim()) answered++;
+      var m = v.querySelector('.tq[data-w="' + i + '"] .tmodel');
+      if (m) m.hidden = !st.shown;
+    });
+    var prog = v.querySelector("#tProg");
+    if (prog) prog.textContent = "جاوبت " + answered + " من " + (t.mcq.length + t.written.length);
+    var sc = v.querySelector("#tScore");
+    if (sc) {
+      if (st.shown) {
+        var right = 0;
+        t.mcq.forEach(function (q, i) { if (st.mcq[i] === q.correct) right++; });
+        sc.hidden = false;
+        sc.innerHTML = '<b>' + right + ' من ' + t.mcq.length + '</b> صح في الاختيارات. ' +
+          'والأسئلة المكتوبة راجعها مع الإجابة النموذجية فوق، وكمّل أي عنصر ناقص في إجابتك.';
+      } else {
+        sc.hidden = true;
+      }
+    }
+  }
+  function openTest(id) {
+    var t = (DATA.tests || {})[id];
+    if (!t) return;
+    if (GATE.enabled && !unlocked()) return;
+    var v = ensureTestView();
+    TEST.id = id;
+    TEST.data = t;
+    testLoad(id);
+    v.innerHTML = testHTML(t);
+    v.hidden = false;
+    el.cover.hidden = true;
+    el.home.hidden = true;
+    el.reader.hidden = true;
+    el.player.hidden = true;
+    au.pause();
+    v.querySelector("#tBack").addEventListener("click", home);
+    v.querySelector("#tCheck").addEventListener("click", function () {
+      TEST.st.shown = true;
+      testSave();
+      paintTest();
+      var w0 = v.querySelector('.tq[data-w="0"]');
+      if (w0) w0.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+    v.querySelector("#tClear").addEventListener("click", function () {
+      var has = Object.keys(TEST.st.mcq).length || Object.keys(TEST.st.w).length || TEST.st.shown;
+      if (!has) return;
+      if (!window.confirm("هتمسح كل إجاباتك في الاختبار ده وتبدأ من الأول. نكمل؟")) return;
+      TEST.st = { mcq: {}, w: {}, shown: false };
+      testSave();
+      Array.prototype.forEach.call(v.querySelectorAll(".twrite"), function (ta) { ta.value = ""; });
+      paintTest();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    Array.prototype.forEach.call(v.querySelectorAll(".topt"), function (b) {
+      b.addEventListener("click", function () {
+        var qi = parseInt(b.getAttribute("data-q"), 10);
+        var o = parseInt(b.getAttribute("data-o"), 10);
+        if (TEST.st.mcq[qi] === o) delete TEST.st.mcq[qi]; else TEST.st.mcq[qi] = o;
+        testSave();
+        paintTest();
+      });
+    });
+    Array.prototype.forEach.call(v.querySelectorAll(".twrite"), function (ta) {
+      ta.addEventListener("input", function () {
+        var i = parseInt(ta.getAttribute("data-w"), 10);
+        TEST.st.w[i] = ta.value;
+        testSave();
+        paintTest();
+      });
+    });
+    paintTest();
+    window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+  }
+
   /* ---------- open / navigate ---------- */
   function open(id) {
     var l = DATA.lessons[id];
@@ -413,6 +599,7 @@
     el.rUnit.textContent = "الوحدة " + l.unit + " · الدرس " + l.num;
     el.cover.hidden = true;
     el.home.hidden = true;
+    if (TEST.view) TEST.view.hidden = true;
     el.reader.hidden = false;
     el.player.hidden = false;
     store(LS.last, id);
@@ -427,6 +614,7 @@
     au.pause();
     state.lesson = null;
     el.reader.hidden = true;
+    if (TEST.view) TEST.view.hidden = true;
     el.home.hidden = false;
     el.cover.hidden = false;
     el.player.hidden = true;
@@ -443,5 +631,6 @@
   }
   // deep link: index.html#l01 opens that lesson
   var h = (location.hash || "").replace("#", "");
-  if (h && DATA.lessons[h]) open(h);
+  if (h && (DATA.tests || {})[h]) openTest(h);
+  else if (h && DATA.lessons[h]) open(h);
 })();

@@ -279,3 +279,46 @@ html.dark .aha b{color:var(--h-idea)}
   .pskip{width:36px; height:36px; flex-basis:36px}
   .pplay{width:42px; height:42px; flex-basis:42px}
 }
+
+/* ---------- unit test ---------- */
+.testview{max-width:860px; margin:0 auto; padding:14px 14px 120px}
+.tbar{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px}
+.tprog{font-size:12.5px; color:var(--muted); font-weight:700; font-variant-numeric:tabular-nums}
+.thead h2{font-size:23px; font-weight:800; color:var(--h-title); margin:6px 0 2px; line-height:1.4}
+.tsub{font-size:14px; color:var(--muted); font-weight:600; margin:0 0 10px}
+.tsec{margin-top:20px}
+.tsec h3{font-size:18.5px; font-weight:800; color:var(--h-title); margin:0 0 10px; line-height:1.5}
+.topts{display:grid; gap:8px; margin-top:10px}
+.topt{display:flex; align-items:flex-start; gap:9px; width:100%; min-height:46px; text-align:start;
+  background:var(--card); border:1.5px solid var(--line); border-radius:12px; padding:10px 12px;
+  font-family:inherit; font-size:15.5px; font-weight:500; color:var(--body); cursor:pointer; line-height:1.65;
+  -webkit-tap-highlight-color:transparent}
+.topt b{color:var(--muted); font-weight:800; flex:0 0 18px}
+.topt.sel{border-color:var(--petrol); background:var(--soft)}
+.topt.sel b{color:var(--petrol)}
+.topt.correct{border-color:var(--green); background:rgba(15,123,99,.10)}
+.topt.correct b{color:var(--green)}
+.topt.wrong{border-color:#b3261e; background:rgba(179,38,30,.08)}
+.topt.wrong b{color:#b3261e}
+.twrite{width:100%; margin-top:10px; min-height:96px; resize:vertical; border:1.5px solid var(--line);
+  border-radius:12px; padding:11px 12px; font-family:inherit; font-size:15.5px; line-height:1.8;
+  color:var(--body); background:var(--card)}
+.twrite::placeholder{color:var(--muted)}
+.twrite:focus{outline:2px solid var(--petrol); outline-offset:1px}
+.tmodel{margin-top:10px; border-top:1px dashed var(--line); padding-top:10px}
+.tmodel .mlabel{font-size:14px; font-weight:800; color:var(--h-ans); margin-bottom:4px}
+.tmodel .model{font-size:15.5px; color:var(--body); font-weight:500; line-height:1.95}
+.tmodel .why{margin-top:6px; font-size:14px; color:var(--muted); line-height:1.85}
+.tfoot{margin-top:20px; display:flex; flex-wrap:wrap; gap:10px}
+.tscore{margin-top:12px; font-size:15px; font-weight:600; color:var(--body); background:var(--soft);
+  border-radius:12px; padding:11px 13px; width:100%; line-height:1.8}
+.tcard{border:1.5px dashed var(--line)}
+.tcard .tnum{width:38px; height:38px; flex:0 0 38px; border-radius:10px; background:var(--soft);
+  color:var(--petrol); display:grid; place-items:center}
+.tcard .tnum svg{width:21px; height:21px; fill:currentColor}
+html.dark .topt.correct{border-color:#6fe3c2; background:rgba(111,227,194,.12)}
+html.dark .topt.correct b{color:#6fe3c2}
+html.dark .topt.wrong{border-color:#ff8a80; background:rgba(255,138,128,.12)}
+html.dark .topt.wrong b{color:#ff8a80}
+.testview .btn.ghost{background:var(--card); border-color:var(--line); color:var(--ink)}
+.testview .btn.ghost:active{background:var(--soft)}
