@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>كتاب يوسف — التاريخ الوطني</title>
+<meta name="theme-color" content="#0b2a33">
+<meta name="description" content="كتاب التاريخ الوطني للصف الثاني الثانوي — البكالوريا المصرية — نسخة يوسف المسموعة.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<div class="wrap" id="app">
+
+  <!-- ===== COVER (public) ===== -->
+  <header class="cover" id="cover">
+    <div class="cover-top">
+      <span class="brandmark" aria-hidden="true">ي</span>
+      <div class="cover-tools">
+        <button class="tbtn" id="themeBtn" type="button" aria-label="الوضع الليلي">☾</button>
+      </div>
+    </div>
+    <p class="kicker">البكالوريا المصرية · الصف الثاني</p>
+    <h1 class="cover-title">كتاب <span class="hl">يوسف</span></h1>
+    <p class="cover-sub">التاريخ الوطني · 3 وحدات · 12 درسًا مسموعًا</p>
+    <p class="dedication">إهداء خاص إلى يوسف: كل درس في الكتاب ده بيتكلم معاك، بيشرحلك وبيشجعك في نص الشرح. خد وقتك، واسمع الدرس مرتين لو حبيت.</p>
+    <div class="cover-actions">
+      <button class="btn primary" id="startBtn" type="button">ابدأ من الدرس الأول</button>
+      <button class="btn ghost" id="continueBtn" type="button" hidden>كمّل من حيث وقفت</button>
+    </div>
+    <div class="cover-meta" id="coverMeta"></div>
+  </header>
+
+  <!-- ===== BOOK CONTENT (this whole area can later sit behind an access code) ===== -->
+  <section id="bookContent" data-book-content="1" aria-label="محتوى الكتاب">
+
+    <!-- Home: units and lessons -->
+    <main class="view" id="homeView">
+      <div class="progress-box">
+        <div class="pb-head"><span>تقدّمك في الكتاب</span><span id="pbText">0 من 12</span></div>
+        <div class="pb-track"><i id="pbFill"></i></div>
+      </div>
+      <div id="units"></div>
+      <p class="foot">المحتوى كله من كتاب التاريخ الوطني — البكالوريا المصرية، الصف الثاني. الأرقام غربية، والصوت مصري مبسّط.</p>
+    </main>
+
+    <!-- Reader -->
+    <main class="view" id="readerView" hidden>
+      <div class="rhead">
+        <button class="rback" id="backBtn" type="button" aria-label="رجوع">→</button>
+        <div class="rtitles">
+          <span class="runit" id="rUnit"></span>
+          <h2 id="rTitle"></h2>
+        </div>
+        <span class="rdots" id="rDots"></span>
+      </div>
+
+      <div class="stage" id="stage">
+        <article class="page" id="page" tabindex="-1"></article>
+      </div>
+
+      <div class="pager">
+        <button class="pbtn" id="prevBtn" type="button" aria-label="الصفحة السابقة">‹</button>
+        <span class="pcount" id="pCount">1 / 1</span>
+        <button class="pbtn" id="nextBtn" type="button" aria-label="الصفحة التالية">›</button>
+      </div>
+
+      <div class="lesson-foot" id="lessonFoot"></div>
+    </main>
+
+    <!-- Player -->
+    <div class="player" id="player" hidden>
+      <div class="prow">
+        <button class="pplay" id="playBtn" type="button" aria-label="تشغيل"></button>
+        <div class="pinfo">
+          <span class="pname" id="pName"></span>
+          <span class="ptime" id="pTime">0:00 / 0:00</span>
+        </div>
+        <button class="pspeed" id="speedBtn" type="button" aria-label="سرعة القراءة">1×</button>
+      </div>
+      <div class="pbar" id="pBar" role="progressbar" aria-label="موضع التشغيل"><i id="pFill"></i></div>
+    </div>
+
+  </section>
+</div>
+
+<audio id="au" preload="metadata"></audio>
+
+<script src="content/lessons.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
