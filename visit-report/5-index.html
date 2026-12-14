@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>تقرير الزيارة الميدانية</title>
+<meta name="theme-color" content="#0a3b33">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+@font-face{font-family:'Readex Pro';font-style:normal;font-weight:200 700;font-display:swap;src:url('../readex-ar.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'Readex Pro';font-style:normal;font-weight:200 700;font-display:swap;src:url('../readex-lat.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{
+  --ink:#0b2545;--mut:#5b7286;--line:#dfe8ea;--bg:#eef4f3;--card:#fff;--soft:#f6faf9;
+  --head1:#0a3b33;--head2:#0c4a40;--teal:#0f7b63;--orange:#e07b18;--navy:#16294a;
+  --ok:#1f7a4f;--okbg:#e4f5ec;--navybg:#e8eef7;
+}
+html.dark{--ink:#e6f3f8;--mut:#9bb8c6;--line:#1e3f4f;--bg:#081a20;--card:#0f2a30;--soft:#0d2429;
+  --head1:#06231f;--head2:#0a332c;--teal:#3fbfa3;--orange:#f5a04a;--navy:#9fc2f0;
+  --ok:#4cc38a;--okbg:#0f3a2c;--navybg:#12283f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Readex Pro','Segoe UI',Tahoma,system-ui,Arial,sans-serif;font-size:15px;line-height:1.55;-webkit-text-size-adjust:100%}
+header{background:linear-gradient(180deg,var(--head1),var(--head2));color:#fff;padding:10px 14px 14px;position:sticky;top:0;z-index:20}
+.hrow{display:flex;align-items:center;gap:8px}
+.badge{width:34px;height:34px;border-radius:50%;background:var(--orange);color:#fff;font-weight:700;display:grid;place-items:center;flex:none;font-size:15px}
+.spacer{flex:1}
+.ico{width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;font-size:13px;cursor:pointer;text-decoration:none}
+.hmid{text-align:center;margin:6px 0 10px}
+.hmid h1{font-size:19px;margin:0;font-weight:700}
+.hmid p{margin:2px 0 0;font-size:11.5px;opacity:.82}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.meta .w{grid-column:1/-1}
+@media(min-width:560px){.meta{grid-template-columns:1fr 1fr 1fr}.meta .w{grid-column:auto}}
+.meta label{background:rgba(255,255,255,.09);border-radius:10px;padding:5px 8px;display:block;min-width:0}
+.meta label span{display:block;font-size:10.5px;opacity:.75;margin-bottom:1px}
+.meta input{width:100%;border:0;background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:700;padding:0;min-height:20px;text-align:center}
+.meta input[type=date]{font-size:12.5px;letter-spacing:0}
+.meta input[type=date]::-webkit-calendar-picker-indicator{width:13px;height:13px;opacity:.6;margin:0;padding:0}
+.meta input:focus{outline:0;border-bottom:1px solid rgba(255,255,255,.5)}
+main{max-width:860px;margin:0 auto;padding:12px 12px 108px}
+.card{background:var(--card);border-radius:16px;padding:12px 14px;margin:0 0 12px;box-shadow:0 1px 3px rgba(11,37,69,.06)}
+.st{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:16px;font-weight:700}
+.st::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--orange);flex:none}
+.st .n{font-size:13px;color:var(--mut);font-weight:600;margin-inline-start:auto}
+.f{display:block;margin:6px 0 0}
+.f>span{display:block;font-size:11.5px;color:var(--mut);margin-bottom:2px}
+input[type=text],input[type=date],textarea{width:100%;min-height:42px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;background:var(--card);color:var(--ink);text-align:center}
+textarea{text-align:start;min-height:80px;resize:vertical;line-height:1.6}
+@media print{textarea{resize:none}}
+input:focus,textarea:focus{outline:2px solid var(--teal);outline-offset:-1px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:430px){.g2{grid-template-columns:1fr 1fr}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 8px}
+.kpi .top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.kpi .kn{font-size:13px;color:var(--mut);font-weight:600}
+.kpi .kv{font-size:26px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:.3px}
+.kpi .kv input{width:150px;border:0;background:transparent;color:var(--ok);font:inherit;font-size:26px;font-weight:700;text-align:start;padding:0;min-height:0;font-variant-numeric:tabular-nums}
+.kpi .kv input:focus{outline:0;border-bottom:1px solid var(--teal)}
+.pills{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:8px;padding:3px 8px;font-size:11.5px;font-weight:600}
+.pill.ok{background:var(--okbg);color:var(--ok)}
+.pill.mid{background:#fff1e1;color:#c2570c}
+.pill.bad{background:#fdeaea;color:#c0262d}
+html.dark .pill.mid{background:#3a2a14;color:#f5a04a}
+html.dark .pill.bad{background:#3a1414;color:#ff8f8f}
+.pill.nv{background:var(--navybg);color:var(--navy)}
+.pill input{width:46px;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;text-align:center;padding:0;min-height:0}
+.pill input:focus{outline:0;border-bottom:1px solid currentColor}
+.btn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:active{transform:scale(.99)}
+.btn.navy{background:var(--navy);border-color:var(--navy);color:#fff;width:100%;font-size:15px}
+html.dark .btn.navy{color:#0b2545}
+.btn.green{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.dash{width:100%;border-style:dashed;color:var(--mut);font-weight:500;background:transparent}
+.ex{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.ex .btn{flex-direction:column;gap:2px;font-size:12px;padding:6px 4px;min-height:60px}
+.ex .btn b{font-size:20px;line-height:1}
+.bar{position:fixed;inset-inline:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:30;box-shadow:0 -2px 12px rgba(0,0,0,.07)}
+.bar .btn{flex:1}
+.hint{font-size:11px;color:var(--mut);text-align:center;margin:6px 0 0}
+.saved{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px;font-size:13px}
+.small{font-size:12px;color:var(--mut)}
+.toast{position:fixed;inset-inline:0;bottom:78px;display:flex;justify-content:center;pointer-events:none;z-index:40}
+.toast span{background:#0b2545;color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;opacity:0;transform:translateY(6px);transition:.25s}
+.toast span.on{opacity:1;transform:none}
+.custom .f{margin-top:8px}
+@media print{
+  header,.bar,.ex,.toast,.noprint,.btn{display:none!important}
+  body{background:#fff;color:#000;font-size:11pt}
+  main{padding:0;max-width:none}
+  .card{border:1px solid #ccc;box-shadow:none;break-inside:avoid;margin:0 0 6px}
+  input,textarea{border:0!important;padding:0;min-height:0;text-align:start}
+  textarea{height:auto;overflow:visible}
+  .kpi{border:1px solid #ddd}
+  @page{size:A4;margin:12mm}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <a class="ico" href="../" id="backLink" title="back">‹</a>
+    <div class="spacer"></div>
+    <button class="ico" id="langBtn" title="AR/EN">EN</button>
+    <button class="ico" id="darkBtn" title="dark">☾</button>
+    <div class="badge" id="badge">M</div>
+  </div>
+  <div class="hmid">
+    <h1 id="hTitle">تقرير الزيارة الميدانية</h1>
+    <p id="hSub">Daily Visit &amp; Sales Report — Upper Egypt Outdoor</p>
+  </div>
+  <div class="meta">
+    <label><span id="lDate">التاريخ</span><input type="date" id="date"></label>
+    <label><span id="lName">الاسم</span><input type="text" id="name" autocomplete="off"></label>
+    <label class="w"><span id="lRegion">المنطقة / الأريا</span><input type="text" id="region" autocomplete="off"></label>
+  </div>
+</header>
+
+<main>
+  <div class="card">
+    <div class="st"><span id="s1">بيانات الزيارة</span><span class="n">1</span></div>
+    <div class="g2">
+      <label class="f"><span id="l_f_where">المنطقة / الموقع</span><input type="text" id="f_where" placeholder="..."></label>
+      <label class="f"><span id="l_f_client">اسم العميل / التاجر</span><input type="text" id="f_client" placeholder="..."></label>
+    </div>
+    <div class="g2">
+      <label class="f"><span id="l_f_contact">الشخص المسؤول</span><input type="text" id="f_contact" placeholder="..."></label>
+      <label class="f"><span id="l_f_activity">نشاط العمل</span><input type="text" id="f_activity" placeholder="..."></label>
+    </div>
+    <label class="f"><span id="l_f_purpose">هدف الزيارة</span><input type="text" id="f_purpose" placeholder="..."></label>
+    <label class="f"><span id="l_f_outcome">نتيجة الزيارة</span><input type="text" id="f_outcome" placeholder="اكتب نتيجة الزيارة..."></label>
+    <label class="f"><span id="l_f_next">الإجراء التالي / تاريخ المتابعة</span><input type="text" id="f_next" placeholder="..."></label>
+  </div>
+
+  <div class="card">
+    <div class="st"><span id="s2">الأداء اليومي — أرقام الأريا</span><span class="n">2</span></div>
+    <div id="kbody"></div>
+    <button class="btn navy" id="refreshBtn">⟳ <span id="refreshLbl">تحديث الأرقام</span></button>
+    <p class="hint" id="calcHint"></p>
+  </div>
+
+  <div class="card">
+    <div class="st"><span id="s3">ملخص النشاط اليومي</span><span class="n">3</span></div>
+    <textarea id="s_summary" rows="3" placeholder="اكتب ملخص اليوم..."></textarea>
+  </div>
+
+  <div class="card">
+    <div class="st"><span id="s4">أهم الإنجازات</span><span class="n">4</span></div>
+    <textarea id="s_wins" rows="3" placeholder="اكتب أهم الإنجازات..."></textarea>
+  </div>
+
+  <div class="card">
+    <div class="st"><span id="s5">التحديات / المشاكل</span><span class="n">5</span></div>
+    <textarea id="s_issues" rows="3" placeholder="اكتب التحديات..."></textarea>
+  </div>
+
+  <div class="card">
+    <div class="st"><span id="s6">خطة بكرة</span><span class="n">6</span></div>
+    <textarea id="s_plan" rows="3" placeholder="اكتب خطة الغد..."></textarea>
+    <button class="btn dash" id="addBtn">+ <span id="addLbl">إضافة بند جديد للتقرير</span></button>
+  </div>
+
+  <div id="customWrap"></div>
+
+  <div class="card noprint">
+    <div class="st"><span id="s_exp">تصدير التقرير</span></div>
+    <div class="ex">
+      <button class="btn" id="docxBtn"><b>W</b><span>Word</span></button>
+      <button class="btn" id="pngBtn"><b>▣</b><span id="lblImg">صورة</span></button>
+      <button class="btn" id="pdfBtn"><b>▤</b><span>PDF</span></button>
+    </div>
+  </div>
+
+  <div class="card noprint" id="savedBox">
+    <div class="st"><span id="s_saved">التقارير المحفوظة</span></div>
+    <div id="savedList"></div>
+  </div>
+</main>
+
+<div class="bar">
+  <button class="btn green" id="saveBtn">حفظ التقرير</button>
+  <button class="btn" id="newBtn">إلغاء</button>
+</div>
+<div class="toast"><span id="toast"></span></div>
+<script src="vr.js"></script>
+</body>
+</html>
