@@ -56,10 +56,12 @@ react/cjs/react-jsx-runtime.production.min.js:
 */
 
 
+
 window.__pr=function(l,e,t,N,f,getF,setF){
   var dig=function(v){return String(v==null?"":v).replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-1632)}).replace(/[\u06f0-\u06f9]/g,function(d){return String(d.charCodeAt(0)-1776)}).replace(/([0-9]+)\s*%/g,"\u2066$1%\u2069")};
   var wrap=function(txt,w){var ws=String(txt).split(/\s+/).filter(Boolean),out=[],cur="";for(var i=0;i<ws.length;i++){var s2=cur?cur+" "+ws[i]:ws[i];if(l.measureText(s2).width<=w||!cur){cur=s2}else{out.push(cur);cur=ws[i]}}if(cur)out.push(cur);return out};
   var rtl=l.direction!=="ltr";
+  var L=function(a,b){return (t&&t.ltr)?b:a};
   var P=(e.__people&&e.__people.length?e.__people:(e.people&&e.people.length?e.people:[{contact:e.contact,cphone:e.cphone,occ:e.occ,note:e.note}]));
   var F=getF(), colW=Math.floor(f*0.46), gap=Math.floor(f*0.05);
   var xr=rtl?N:N+(f-colW), xl=rtl?N-colW-gap:N;
@@ -74,14 +76,16 @@ window.__pr=function(l,e,t,N,f,getF,setF){
   for(var i=0;i<P.length;i++){
     var p=P[i]||{};
     var name=(p.contact||"").trim(), ph=(p.cphone||"").trim(), job=(p.occ||"").trim();
-    var work=(e.n||"").trim(), note=(p.note||"").trim()||(i===0?((e.note||"").trim()):"");
+    var place=(e.n||"").trim();
+    var note=(p.note||"").trim()||(i===0?((e.note||"").trim()):"");
     if(!name&&!ph&&!job&&!note&&i>0) continue;
     F+=34;
-    var yA=draw(name||"—",xr,F,"700 28px Cairo","#0f6b4f");
-    var yB=draw(job?(t.job+": "+job):"",xl,F,"400 23px PlexArabic","#5a7784");
+    var yA=draw(L("الاسم","Name")+": "+(name||"—"),xr,F,"700 27px Cairo","#0f6b4f");
+    var yB=draw(L("المهنة","Job")+": "+(job||"—"),xl,F,"400 23px PlexArabic","#12313f");
     var y=Math.max(yA,yB)+4;
-    var yC=draw(ph,xr,y,"400 22px PlexLatin","#5a7784");
-    y=Math.max(yC,y)+8;
+    var yC=draw(L("الموبايل","Mobile")+": "+(ph||"—"),xr,y,"400 22px PlexArabic","#5a7784");
+    var yD=draw(L("الجهة","Place")+": "+(place||"—"),xl,y,"400 22px PlexArabic","#5a7784");
+    y=Math.max(yC,yD)+8;
     if(note){
       l.font="400 23px PlexArabic"; l.fillStyle="#12313f"; l.textAlign=align;
       var nl=wrap(dig(note),f);
