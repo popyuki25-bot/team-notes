@@ -197,9 +197,14 @@
     if (isFinite(saved) && saved >= 10) { state.threshold = saved; $('thrInput').value = saved; $('thrLabel').textContent = String(saved); }
   })();
 
-  function kpiCard(cls, icon, title, value, sub) {
-    return '<div class="kpi"><div class="kpi-ic ' + cls + '">' + icon + '</div><div class="kpi-b"><span class="kpi-t">' + title + '</span><span class="kpi-v">' + value + '</span><span class="kpi-s">' + (sub || '') + '</span></div></div>';
+  var KC = { 'c-navy': '#0b2545', 'c-petrol': '#0e6b7a', 'c-green': '#2f9e6b', 'c-orange': '#f5821f', 'c-sky': '#38b6e8', 'c-burg': '#7b2233' };
+  function kpiCard(cls, icon, title, value, sub, pct) {
+    var col = KC[cls] || '#0e6b7a';
+    var bar = (pct == null || !isFinite(pct)) ? '' :
+      '<span class="kpi-bar"><i style="width:' + Math.max(2, Math.min(100, pct)) + '%;background:' + col + '"></i></span>';
+    return '<div class="kpi"><div class="kpi-ic ' + cls + '">' + icon + '</div><div class="kpi-b"><span class="kpi-t">' + title + '</span><span class="kpi-v">' + value + '</span><span class="kpi-s">' + (sub || '') + '</span>' + bar + '</div></div>';
   }
+  function pctOf(a, b) { return b ? Math.round((a / b) * 100) : null; }
   var IC = {
     cal: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>',
     ok: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>',
@@ -222,19 +227,19 @@
     var k = m.kpi;
     var avgTxt = k.avgDur == null ? '—' : Core.fmtDuration(k.avgDur);
     var html = '';
-    html += kpiCard('c-petrol', IC.cal, 'إجمالي الزيارات', num(k.visits), k.completed + ' مكتملة');
-    html += kpiCard('c-green', IC.ok, 'زيارات مكتملة', num(k.completed), k.visits ? Math.round((k.completed / k.visits) * 100) + '% من الإجمالي' : '—');
-    html += kpiCard('c-orange', IC.pen, 'مسودات', num(k.drafts), k.visits ? Math.round((k.drafts / k.visits) * 100) + '% من الإجمالي' : '—');
-    html += kpiCard('c-sky', IC.clock, 'زيارات في الموعد', num(k.onTime), k.visits ? Math.round((k.onTime / k.visits) * 100) + '% من الإجمالي' : '—');
-    html += kpiCard('c-burg', IC.out, 'زيارات خارج الموعد', num(k.late), k.visits ? Math.round((k.late / k.visits) * 100) + '% من الإجمالي' : '—');
-    html += kpiCard('c-navy', IC.cal, 'سجلات الحضور', num(k.att), 'سجل حضور وانصراف');
-    html += kpiCard('c-green', IC.ok, 'سجّلوا انصراف', num(k.checkouts), k.att ? Math.round((k.checkouts / k.att) * 100) + '% من السجلات' : '—');
-    html += kpiCard('c-orange', IC.pen, 'حضروا بدون انصراف', num(k.missingCheckout), k.att ? Math.round((k.missingCheckout / k.att) * 100) + '% من السجلات' : '—');
-    html += kpiCard('c-petrol', IC.clock, 'متوسط مدة اليوم', avgTxt, 'ساعة · ' + k.durCount + ' سجل فيه انصراف');
-    html += kpiCard('c-sky', IC.sun, 'أبكر حضور', k.earliest ? Core.fmtTime(k.earliest.min) : '—', k.earliest ? k.earliest.name.split(' ').slice(0, 2).join(' ') : '—');
-    html += kpiCard('c-burg', IC.moon, 'أطول يوم', k.longest ? Core.fmtDuration(k.longest.min) : '—', k.longest ? 'ساعة · ' + k.longest.name.split(' ').slice(0, 2).join(' ') : '—');
+    html += kpiCard('c-petrol', IC.cal, 'إجمالي الزيارات', num(k.visits), k.completed + ' مكتملة', 100);
+    html += kpiCard('c-green', IC.ok, 'زيارات مكتملة', num(k.completed), pctOf(k.completed, k.visits) + '% من الإجمالي', pctOf(k.completed, k.visits));
+    html += kpiCard('c-orange', IC.pen, 'مسودات', num(k.drafts), pctOf(k.drafts, k.visits) + '% من الإجمالي', pctOf(k.drafts, k.visits));
+    html += kpiCard('c-sky', IC.clock, 'زيارات في الموعد', num(k.onTime), pctOf(k.onTime, k.visits) + '% من الإجمالي', pctOf(k.onTime, k.visits));
+    html += kpiCard('c-burg', IC.out, 'زيارات خارج الموعد', num(k.late), pctOf(k.late, k.visits) + '% من الإجمالي', pctOf(k.late, k.visits));
+    html += kpiCard('c-navy', IC.cal, 'سجلات الحضور', num(k.att), 'سجل حضور وانصراف', 100);
+    html += kpiCard('c-green', IC.ok, 'سجّلوا انصراف', num(k.checkouts), pctOf(k.checkouts, k.att) + '% من السجلات', pctOf(k.checkouts, k.att));
+    html += kpiCard('c-orange', IC.pen, 'حضروا بدون انصراف', num(k.missingCheckout), pctOf(k.missingCheckout, k.att) + '% من السجلات', pctOf(k.missingCheckout, k.att));
+    html += kpiCard('c-petrol', IC.clock, 'متوسط مدة اليوم', avgTxt, 'ساعة · ' + k.durCount + ' سجل فيه انصراف', null);
+    html += kpiCard('c-sky', IC.sun, 'أبكر حضور', k.earliest ? Core.fmtTime(k.earliest.min) : '—', k.earliest ? k.earliest.name.split(' ').slice(0, 2).join(' ') : '—', null);
+    html += kpiCard('c-burg', IC.moon, 'أطول يوم', k.longest ? Core.fmtDuration(k.longest.min) : '—', k.longest ? 'ساعة · ' + k.longest.name.split(' ').slice(0, 2).join(' ') : '—', null);
     var dist = m.totals.match + m.totals.mismatch;
-    html += kpiCard('c-green', IC.ok, 'زيارات مطابقة للموقع', num(m.totals.match), dist ? 'من ' + num(dist) + ' ليها مسافة' : 'مفيش مسافات');
+    html += kpiCard('c-green', IC.ok, 'زيارات مطابقة للموقع', num(m.totals.match), dist ? 'من ' + num(dist) + ' ليها مسافة' : 'مفيش مسافات', pctOf(m.totals.match, dist));
     $('kpis').innerHTML = html;
 
     /* جدول الالتزام */
@@ -293,11 +298,12 @@
         ? { label: p.name, value: p.visits, color: dark ? '#2b9fb0' : '#0e6b7a' }
         : { label: p.name, value: p.att, color: dark ? '#4cc38a' : '#2f9e6b' };
     }).sort(function (a, b) { return b.value - a.value; });
-    var shown = state.showAll ? all : all.slice(0, 12);
+    var shown = state.showAll ? all : all.slice(0, 15);
     barItems = shown;
     $('barSub').textContent = (state.mode === 'visits' ? 'عدد الزيارات' : 'عدد سجلات الحضور') +
-      (all.length > 12 ? (state.showAll ? ' · كل المندوبين (' + all.length + ')' : ' · أعلى 12 من ' + all.length) : '');
-    $('barToggle').hidden = all.length <= 12;
+      (all.length > 15 ? (state.showAll ? ' · كل المندوبين (' + all.length + ')' : ' · أعلى 15 من ' + all.length) : '');
+    $('barToggle').hidden = all.length <= 15;
+    $('barNote').hidden = !(all.length > 15 && !state.showAll);
     $('barToggle').textContent = state.showAll ? 'اعرض أعلى 12 بس' : 'اعرض كل المندوبين';
     Charts.barH($('barChart'), barItems, { rowH: 26 });
 
@@ -306,6 +312,13 @@
       { name: 'زيارات', color: dark ? '#4cc0ee' : '#0e6b7a', values: m.daily.map(function (d) { return d.visits; }) },
       { name: 'حضور', color: dark ? '#4cc38a' : '#2f9e6b', values: m.daily.map(function (d) { return d.att; }) }
     ], labels, { h: 220 });
+
+    var t2 = m.totals;
+    Charts.donut($('donutChart'), [
+      { label: 'مطابق', value: t2.match, color: dark ? '#4cc38a' : '#2f9e6b' },
+      { label: 'مش مطابق', value: t2.mismatch, color: dark ? '#e2705f' : '#d64541' },
+      { label: 'بيانات ناقصة', value: t2.missing + t2.review, color: dark ? '#5d7686' : '#b8c4cc' }
+    ], { h: 250 });
 
     var g = m.byGov.slice(0, 12).map(function (x, i) {
       var pal = ['#0e6b7a', '#f5821f', '#2f9e6b', '#38b6e8', '#0b2545', '#7b2233'];
@@ -345,6 +358,7 @@
     var list = [
       { canvas: $('barChart'), name: 'aman-visits-by-person-' + st + '.png' },
       { canvas: $('lineChart'), name: 'aman-daily-trend-' + st + '.png' },
+      { canvas: $('donutChart'), name: 'aman-location-compliance-' + st + '.png' },
       { canvas: $('govChart'), name: 'aman-visits-by-gov-' + st + '.png' }
     ];
     toast('جاري تنزيل الصور…');
