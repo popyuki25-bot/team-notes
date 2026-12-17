@@ -230,6 +230,13 @@
     return '<div class="kpi"><div class="kpi-ic ' + cls + '">' + icon + '</div><div class="kpi-b"><span class="kpi-t">' + title + '</span><span class="kpi-v">' + value + '</span><span class="kpi-s">' + (sub || '') + '</span>' + bar + '</div></div>';
   }
   function pctOf(a, b) { return b ? Math.round((a / b) * 100) : null; }
+  function confTxt(c) {
+    if (c === 'confirmed') return T('مؤكد', 'Confirmed');
+    if (c === 'likely') return T('تقريبي', 'Likely');
+    if (c === 'mixed') return T('مخلوط', 'Mixed');
+    return T('غير محدد', 'Not set');
+  }
+  function pctTxt(v) { return v == null ? '—' : (v % 1 === 0 ? v : v.toFixed(1)) + '%'; }
   var IC = {
     cal: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>',
     ok: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>',
@@ -266,20 +273,28 @@
     html += kpiCard('c-petrol', IC.clock, T('متوسط مدة اليوم', 'Average day'), avgTxt, HRS + ' · ' + k.durCount + ' ' + T('سجل فيه انصراف', 'records with a check-out'), null);
     html += kpiCard('c-sky', IC.sun, T('أبكر حضور', 'Earliest check-in'), k.earliest ? Core.fmtTime(k.earliest.min) : '—', k.earliest ? k.earliest.name.split(' ').slice(0, 2).join(' ') : '—', null);
     html += kpiCard('c-burg', IC.moon, T('أطول يوم', 'Longest day'), k.longest ? Core.fmtDuration(k.longest.min) : '—', k.longest ? HRS + ' · ' + k.longest.name.split(' ').slice(0, 2).join(' ') : '—', null);
-    var dist = m.totals.match + m.totals.mismatch;
-    html += kpiCard('c-green', IC.ok, T('زيارات مطابقة للموقع', 'Location matches'), num(m.totals.match), dist ? T('من ', 'out of ') + num(dist) + T(' ليها مسافة', ' with a distance') : T('مفيش مسافات', 'No distances'), pctOf(m.totals.match, dist));
+    var t3 = m.totals;
+    html += kpiCard('c-green', IC.ok, T('التزام مؤكد', 'Confirmed compliance'), pctTxt(t3.pctC),
+      num(t3.matchC) + T(' من ', ' of ') + num(t3.matchC + t3.mismatchC) + T(' مرجعها مؤكد', ' confirmed refs'), t3.pctC);
+    html += kpiCard('c-orange', IC.clock, T('التزام مخلوط (مؤكد + تقريبي)', 'Mixed compliance (confirmed + likely)'), pctTxt(t3.pctAll),
+      T('رقم مخلوط · ', 'Mixed · ') + num(t3.matchL + t3.mismatchL) + T(' زيارة تقريبية', ' likely refs'), t3.pctAll);
     $('kpis').innerHTML = html;
 
     /* جدول الالتزام */
     var lc = $('locList');
     lc.innerHTML = '';
     m.compliance.forEach(function (c) {
-      var pct = c.pct == null ? '—' : (c.pct % 1 === 0 ? c.pct : c.pct.toFixed(1)) + '%';
       var el = document.createElement('div');
       el.className = 'loc-item';
       el.innerHTML = '<div class="loc-main"><div class="loc-name">' + esc(c.name) + '</div>' +
-        '<div class="loc-meta">' + T('زيارات', 'Visits') + ' <b>' + num(c.visits) + '</b> · ' + T('مطابق', 'Match') + ' <b>' + num(c.match) + '</b> · ' + T('مش مطابق', 'Mismatch') + ' <b>' + num(c.mismatch) + '</b> · ' + T('مراجعة', 'Review') + ' <b>' + num(c.review) + '</b> · ' + T('ناقص', 'Missing') + ' <b>' + num(c.missing) + '</b></div></div>' +
-        '<div class="loc-end"><span class="pill b-' + c.band + '">' + pct + '</span><span class="verdict v-' + c.band + '">' + T(c.verdict) + '</span></div>';
+        '<div class="loc-meta">' + T('زيارات', 'Visits') + ' <b>' + num(c.visits) + '</b> · ' +
+        T('مؤكد', 'Confirmed') + ' <b>' + num(c.matchC) + '</b>/<b>' + num(c.matchC + c.mismatchC) + '</b> · ' +
+        T('تقريبي', 'Likely') + ' <b>' + num(c.matchL) + '</b>/<b>' + num(c.matchL + c.mismatchL) + '</b> · ' +
+        T('ناقص', 'Missing') + ' <b>' + num(c.missing) + '</b> · ' + T('ثقة المرجع: ', 'Reference: ') + '<b>' + confTxt(c.conf) + '</b></div></div>' +
+        '<div class="loc-end">' +
+        '<span class="pill b-' + c.band + '">' + pctTxt(c.pctC) + ' <small>' + T('مؤكد', 'conf.') + '</small></span>' +
+        '<span class="pill pill-mix">' + pctTxt(c.pctAll) + ' <small>' + T('مخلوط', 'mixed') + '</small></span>' +
+        '<span class="verdict v-' + c.band + '">' + T(c.verdict) + '</span></div>';
       lc.appendChild(el);
     });
     if (!m.compliance.length) lc.innerHTML = '<p class="hint">' + T('مفيش زيارات في الفلتر الحالي', 'No visits in this filter') + '</p>';
@@ -289,13 +304,19 @@
     pb.innerHTML = '';
     m.people.forEach(function (p) {
       var tr = document.createElement('tr');
+      var denC = p.matchC + p.mismatchC, denL = p.matchL + p.mismatchL, denA = denC + denL;
+      var pc = denC ? Math.round((p.matchC / denC) * 1000) / 10 : null;
+      var pa = denA ? Math.round(((p.matchC + p.matchL) / denA) * 1000) / 10 : null;
+      var cf = (denC && denL) ? 'mixed' : denC ? 'confirmed' : denL ? 'likely' : 'none';
       tr.innerHTML = '<td>' + esc(p.name) + '</td><td>' + esc(regionLabel(p.region) || '—') + '</td>' +
         '<td>' + num(p.visits) + '</td><td>' + num(p.completed) + '</td><td>' + num(p.drafts) + '</td><td>' + num(p.onTime) + '</td>' +
         '<td>' + num(p.att) + '</td><td>' + num(p.checkouts) + '</td>' +
-        '<td>' + (p.avgDur == null ? '—' : Core.fmtDuration(p.avgDur)) + '</td><td>' + (p.earliestTxt || '—') + '</td>';
+        '<td>' + (p.avgDur == null ? '—' : Core.fmtDuration(p.avgDur)) + '</td><td>' + (p.earliestTxt || '—') + '</td>' +
+        '<td><span class="cf cf-' + cf + '">' + confTxt(cf) + '</span></td>' +
+        '<td>' + pctTxt(pc) + '</td><td>' + pctTxt(pa) + '</td>';
       pb.appendChild(tr);
     });
-    if (!m.people.length) pb.innerHTML = '<tr><td colspan="10">' + T('مفيش بيانات', 'No data') + '</td></tr>';
+    if (!m.people.length) pb.innerHTML = '<tr><td colspan="13">' + T('مفيش بيانات', 'No data') + '</td></tr>';
 
     /* ملاحظة المصدر */
     var tt = m.totals;
@@ -305,7 +326,8 @@
     ) +
       T('السماحية ', 'Tolerance ') + '<b>' + m.threshold + T(' متر', ' m') + '</b>. ' +
       T('في الفلتر الحالي: ', 'In this filter: ') + num(tt.match) + T(' مطابق · ', ' match · ') + num(tt.mismatch) + T(' مش مطابق · ', ' mismatch · ') + num(tt.review) + T(' مراجعة · ', ' review · ') + num(tt.missing) + T(' بيانات ناقصة. ', ' missing. ') +
-      T('النسبة = مطابق ÷ (مطابق + مش مطابق).', 'Percentage = match / (match + mismatch).') + '<br>' +
+      T('في الفلتر الحالي — مؤكد: ', 'In this filter, confirmed: ') + num(tt.matchC) + T(' مطابق · ', ' match · ') + num(tt.mismatchC) + T(' مش مطابق. تقريبي: ', ' mismatch. Likely: ') + num(tt.matchL) + T(' مطابق · ', ' match · ') + num(tt.mismatchL) + T(' مش مطابق. ', ' mismatch. ') +
+      T('نسبة الالتزام المؤكدة = مطابق مؤكد ÷ (مطابق مؤكد + مش مطابق مؤكد). النسبة المخلوطة بتضم التقريبي وبتتكتب جنبها كلمة «مخلوط».', 'Confirmed compliance = confirmed match / (confirmed match + confirmed mismatch). The mixed percentage includes likely references and is always labelled mixed.') + '<br>' +
       T('إحداثيات فعلية: ', 'Actual coordinates: ') + '<b>' + num(tt.withCoord) + '</b> ' + T('زيارة · إحداثيات مخططة: ', 'visits · planned coordinates: ') + '<b>' + num(tt.withPlan) + '</b> ' + T('زيارة · ', 'visits · ') +
       T('اتحسبت من الخطة: ', 'from the plan sheet: ') + '<b>' + num(tt.srcPlan) + '</b> · ' + T('من ملف الجهات: ', 'from the entity file: ') + '<b>' + num(tt.srcEntity) + '</b> · ' + T('من النظام: ', 'from the system: ') + '<b>' + num(tt.srcSystem) + '</b> · ' + T('من دليل الأماكن: ', 'from the places directory: ') + '<b>' + num(tt.srcDir) + '</b>' +
       (tt.unverified ? T(' · جهات غير محددة (مش متحقق): ', ' · unverified entities: ') + '<b>' + num(tt.unverified) + '</b>' : '');
@@ -355,7 +377,7 @@
     var warnCol = dark ? '#f5a04a' : '#d9650b';
     Charts.barH($('hoursChart'), shownH.map(function (h) { return { label: h.label, value: h.value, color: h.low ? warnCol : null }; }), { rowH: 30, unit: T('س', 'h') });
     var tt0 = m.totals;
-    $('hoursSub').textContent = (tt0.hoursCount ? T('المتوسط ', 'Average ') + tt0.hoursAvg + T(' س · الوسيط ', ' h · median ') + tt0.hoursMedian + T(' س · ', ' h · ') + tt0.hoursCount + T(' موظف', ' employees') : T('مفيش سجلات حضور مكتملة', 'No complete attendance records')) +
+    $('hoursSub').textContent = (tt0.hoursCount ? T('المتوسط ', 'Average ') + tt0.hoursAvg + T(' س · الوسيط ', ' h · median ') + tt0.hoursMedian + T(' س · محسوب على ', ' h · based on ') + tt0.hoursCount + T(' سجل مكتمل من ', ' complete records out of ') + m.kpi.att + T(' سجل حضور', ' attendance records') : T('مفيش سجلات حضور مكتملة', 'No complete attendance records')) +
       (hours.length > 15 ? (state.hoursAll ? T(' · كل الموظفين', ' · all employees') : T(' · أعلى 15 من ', ' · top 15 of ') + hours.length) : '');
     $('hoursToggle').hidden = hours.length <= 15;
     $('hoursToggle').textContent = state.hoursAll ? T('اعرض أعلى 15 بس', 'Show top 15 only') : T('اعرض كل الموظفين', 'Show all employees');
@@ -365,10 +387,12 @@
 
     var t2 = m.totals;
     Charts.donut($('donutChart'), [
-      { label: T('مطابق', 'Match'), value: t2.match, color: dark ? '#4cc38a' : '#2f9e6b' },
-      { label: T('مش مطابق', 'Mismatch'), value: t2.mismatch, color: dark ? '#e2705f' : '#d64541' },
+      { label: T('مطابق مؤكد', 'Match, confirmed'), value: t2.matchC, color: dark ? '#4cc38a' : '#2f9e6b' },
+      { label: T('مطابق تقريبي', 'Match, likely'), value: t2.matchL, color: dark ? '#7fd6ae' : '#8fd3b0' },
+      { label: T('مش مطابق مؤكد', 'Mismatch, confirmed'), value: t2.mismatchC, color: dark ? '#e2705f' : '#d64541' },
+      { label: T('مش مطابق تقريبي', 'Mismatch, likely'), value: t2.mismatchL, color: dark ? '#f0a58f' : '#eda58f' },
       { label: T('بيانات ناقصة', 'Missing'), value: t2.missing + t2.review, color: dark ? '#5d7686' : '#b8c4cc' }
-    ], { h: 250 });
+    ], { h: 268, center: pctTxt(t2.pctC), centerLabel: T('التزام مؤكد', 'Confirmed compliance') });
 
     var g = m.byGov.slice(0, 12).map(function (x, i) {
       var pal = ['#0e6b7a', '#f5821f', '#2f9e6b', '#38b6e8', '#0b2545', '#7b2233'];

@@ -6,6 +6,12 @@
 
   function T(ar, en) { return root.I18N ? root.I18N.t(ar, en) : ar; }
   function cols(pairs) { return pairs.map(function (p) { return T(p[0], p[1]); }); }
+  function confTxt(c) {
+    if (c === 'confirmed') return T('مؤكد', 'Confirmed');
+    if (c === 'likely') return T('تقريبي', 'Likely');
+    if (c === 'mixed') return T('مخلوط', 'Mixed');
+    return T('غير محدد', 'Not set');
+  }
 
   function cellStyle(o) { return o; }
 
@@ -15,8 +21,10 @@
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
   }
 
-  function sheetFrom(title, header, rows, widths, numCols) {
-    var aoa = [[title]].concat([header], rows);
+  function sheetFrom(title, header, rows, widths, numCols, note) {
+    var head = note ? [[title], [note], header] : [[title], header];
+    var aoa = head.concat(rows);
+    var headerRow = note ? 2 : 1;
     var ws = XLSX.utils.aoa_to_sheet(aoa);
     ws['!cols'] = widths.map(function (w) { return { wch: w }; });
     ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: header.length - 1 } }];
@@ -24,15 +32,20 @@
     // عنوان
     var t = ws[XLSX.utils.encode_cell({ r: 0, c: 0 })];
     if (t) t.s = { font: { bold: true, sz: 14, color: { rgb: WHITE } }, fill: { patternType: 'solid', fgColor: { rgb: NAVY } }, alignment: { horizontal: 'center', vertical: 'center', readingOrder: 2 } };
-    ws['!rows'] = [{ hpt: 26 }];
+    ws['!rows'] = note ? [{ hpt: 26 }, { hpt: 30 }] : [{ hpt: 26 }];
+    if (note) {
+      ws['!merges'].push({ s: { r: 1, c: 0 }, e: { r: 1, c: header.length - 1 } });
+      var nt = ws[XLSX.utils.encode_cell({ r: 1, c: 0 })];
+      if (nt) nt.s = { font: { sz: 9.5, italic: true, color: { rgb: 'FF7B2233' } }, alignment: { horizontal: 'center', vertical: 'center', readingOrder: 2 } };
+    }
     // الهيدر
     for (var c = 0; c < nCols; c++) {
-      var a = XLSX.utils.encode_cell({ r: 1, c: c });
+      var a = XLSX.utils.encode_cell({ r: headerRow, c: c });
       if (!ws[a]) continue;
       ws[a].s = { font: { bold: true, color: { rgb: WHITE }, sz: 11 }, fill: { patternType: 'solid', fgColor: { rgb: PETROL } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true, readingOrder: 2 }, border: thin() };
     }
     // البيانات
-    for (var r = 2; r < nRows; r++) {
+    for (var r = headerRow + 1; r < nRows; r++) {
       for (var c2 = 0; c2 < nCols; c2++) {
         var ad = XLSX.utils.encode_cell({ r: r, c: c2 });
         if (!ws[ad]) continue;
@@ -44,7 +57,7 @@
         };
       }
     }
-    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 1, c: 0 }, e: { r: nRows - 1, c: nCols - 1 } }) };
+    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: headerRow, c: 0 }, e: { r: nRows - 1, c: nCols - 1 } }) };
     return ws;
   }
 
@@ -57,14 +70,17 @@
     var wb = XLSX.utils.book_new();
     wb.Workbook = { Views: [{ RTL: (root.I18N ? root.I18N.isRTL() : true) }] };
 
-    var vHead = cols([['اسم المندوب', 'Rep'], ['رقم الموظف', 'Employee ID'], ['المنطقة', 'Region'], ['التاريخ', 'Date'], ['نوع الزيارة', 'Visit type'], ['الجهة', 'Entity'], ['المحافظة', 'Governorate'], ['وقت الزيارة', 'Visit time'], ['الالتزام', 'Punctuality'], ['حالة الزيارة', 'Visit status'], ['المسافة (متر)', 'Distance (m)'], ['مصدر المسافة', 'Distance source'], ['نتيجة الموقع', 'Location result']]);
+    var vHead = cols([['اسم المندوب', 'Rep'], ['رقم الموظف', 'Employee ID'], ['المنطقة', 'Region'], ['التاريخ', 'Date'], ['نوع الزيارة', 'Visit type'], ['الجهة', 'Entity'], ['المحافظة', 'Governorate'], ['وقت الزيارة', 'Visit time'], ['الالتزام', 'Punctuality'], ['حالة الزيارة', 'Visit status'], ['المسافة (متر)', 'Distance (m)'], ['مصدر المسافة', 'Distance source'], ['نصف قطر المرجع (متر)', 'Reference radius (m)'], ['ثقة المرجع', 'Reference confidence'], ['نتيجة الموقع', 'Location result']]);
     var vRows = model.visits.map(function (v) {
       var cls = v._cls || { kind: 'missing' };
       var res = cls.kind === 'match' ? T('مطابق', 'Match') : cls.kind === 'mismatch' ? T('مش مطابق', 'Mismatch') : cls.kind === 'review' ? T('مراجعة', 'Review') : (cls.unverified ? T('مش متحقق', 'Unverified') : T('بيانات ناقصة', 'Missing data'));
       return [v.name, v.empId, v.region, v.date || '', v.vtype, v.entity, v.gov, Core.fmtTime(v.time), v.onTime, v.status,
-        cls.meters == null ? '' : cls.meters, T(cls.source || ''), res];
+        cls.meters == null ? '' : cls.meters, T(cls.source || ''), cls.radius == null ? '' : cls.radius, confTxt(cls.conf), res];
     });
-    var ws1 = sheetFrom(T('زيارات ', 'Visits ') + meta.period + ' · ' + meta.regionTxt, vHead, vRows, [34, 12, 13, 11, 24, 26, 12, 9, 11, 10, 11, 14, 13]);
+    var ws1 = sheetFrom(T('زيارات ', 'Visits ') + meta.period + ' · ' + meta.regionTxt, vHead, vRows, [34, 12, 13, 11, 24, 26, 12, 9, 11, 10, 11, 14, 13, 13, 13],
+      null,
+      T('ملاحظة: الإحداثيات التقريبية (مرجّح) مساحة القبول بتاعتها هي نصف قطر المرجع radius_m، مش 150 متر. النسب محسوبة منفصلة: مؤكد لوحده، ومخلوط (مؤكد + تقريبي).',
+        'Note: for approximate (likely) references the acceptance area is that reference radius_m, not 150 m. Percentages are reported separately: confirmed only, and mixed (confirmed + likely).'));
     XLSX.utils.book_append_sheet(wb, ws1, T('الزيارات', 'Visits'));
 
     var pHead = cols([['اسم المندوب', 'Rep'], ['رقم الموظف', 'Employee ID'], ['المنطقة', 'Region'], ['عدد الزيارات', 'Visits'], ['مكتملة', 'Completed'], ['مسودات', 'Drafts'], ['في الموعد', 'On time'], ['خارج الموعد', 'Late'], ['سجلات الحضور', 'Check-ins'], ['سجلوا انصراف', 'Check-outs'], ['بدون انصراف', 'No check-out'], ['متوسط مدة اليوم', 'Average day'], ['أبكر حضور', 'Earliest in'], ['ساعات العمل', 'Work hours'], ['أيام مكتملة', 'Complete days'], ['أيام بدون انصراف', 'Days without check-out']]);
@@ -82,14 +98,18 @@
     hRows.push([]);
     hRows.push([T('المتوسط', 'Average'), model.totals.hoursAvg == null ? '' : model.totals.hoursAvg]);
     hRows.push([T('الوسيط', 'Median'), model.totals.hoursMedian == null ? '' : model.totals.hoursMedian]);
-    var wsH = sheetFrom(T('ساعات العمل', 'Work hours') + ' · ' + T('المتوسط ', 'avg ') + (model.totals.hoursAvg == null ? '—' : model.totals.hoursAvg) + T(' س · الوسيط ', ' h · median ') + (model.totals.hoursMedian == null ? '—' : model.totals.hoursMedian) + T(' س', ' h'), hHead, hRows, [34, 12, 13, 12, 11, 13]);
+    var wsH = sheetFrom(T('ساعات العمل', 'Work hours') + ' · ' + T('المتوسط ', 'avg ') + (model.totals.hoursAvg == null ? '—' : model.totals.hoursAvg) + T(' س · الوسيط ', ' h · median ') + (model.totals.hoursMedian == null ? '—' : model.totals.hoursMedian) + T(' س · محسوب على ', ' h · based on ') + model.totals.hoursCount + T(' سجل مكتمل من ', ' complete records out of ') + model.kpi.att + T(' سجل حضور', ' attendance records'), hHead, hRows, [34, 12, 13, 12, 11, 13]);
     XLSX.utils.book_append_sheet(wb, wsH, T('ساعات العمل', 'Work hours'));
 
-    var cHead = cols([['اسم المندوب', 'Rep'], ['رقم الموظف', 'Employee ID'], ['المنطقة', 'Region'], ['عدد الزيارات', 'Visits'], ['مطابق', 'Match'], ['مش مطابق', 'Mismatch'], ['مراجعة', 'Review'], ['بيانات ناقصة', 'Missing data'], ['نسبة الالتزام %', 'Compliance %'], ['الحكم', 'Verdict']]);
+    var cHead = cols([['اسم المندوب', 'Rep'], ['رقم الموظف', 'Employee ID'], ['المنطقة', 'Region'], ['عدد الزيارات', 'Visits'], ['مطابق مؤكد', 'Match confirmed'], ['مش مطابق مؤكد', 'Mismatch confirmed'], ['نسبة مؤكدة %', 'Confirmed %'], ['مطابق تقريبي', 'Match likely'], ['مش مطابق تقريبي', 'Mismatch likely'], ['نسبة مخلوطة %', 'Mixed %'], ['مراجعة', 'Review'], ['بيانات ناقصة', 'Missing data'], ['ثقة المرجع', 'Reference confidence'], ['الحكم', 'Verdict']]);
     var cRows = model.compliance.map(function (c) {
-      return [c.name, c.empId, c.region, c.visits, c.match, c.mismatch, c.review, c.missing, c.pct == null ? '' : c.pct, T(c.verdict)];
+      return [c.name, c.empId, c.region, c.visits, c.matchC, c.mismatchC, c.pctC == null ? '' : c.pctC,
+        c.matchL, c.mismatchL, c.pctAll == null ? '' : c.pctAll, c.review, c.missing, confTxt(c.conf), T(c.verdict)];
     });
-    var ws3 = sheetFrom(T('الالتزام بالموقع', 'Location compliance') + ' · ' + T('سماحية ', 'tolerance ') + model.threshold + T(' متر', ' m'), cHead, cRows, [34, 12, 13, 10, 9, 10, 9, 12, 14, 12]);
+    var ws3 = sheetFrom(T('الالتزام بالموقع', 'Location compliance') + ' · ' + T('سماحية ', 'tolerance ') + model.threshold + T(' متر', ' m'), cHead, cRows, [34, 12, 13, 10, 11, 13, 11, 11, 13, 11, 9, 12, 13, 12],
+      null,
+      T('الحكم والنسبة المؤكدة مبنيين على المراجع المؤكدة بس. النسبة المخلوطة بتحسب المؤكد + التقريبي، وممنوع تستخدمها لوحدها من غير ما تقول إنها مخلوطة.',
+        'The verdict and confirmed % use confirmed references only. Mixed % adds likely references and must always be labelled mixed.'));
     XLSX.utils.book_append_sheet(wb, ws3, T('الالتزام', 'Compliance'));
 
     return wb;

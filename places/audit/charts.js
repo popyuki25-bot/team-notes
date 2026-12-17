@@ -360,43 +360,60 @@
     var h = opts.h || 250;
     var s = setup(cv, h), ctx = s.ctx, t = s.t;
     var total = parts.reduce(function (a, p) { return a + p.value; }, 0);
-    var cx = s.w / 2, cy = h / 2 - 8;
-    var R = Math.min(s.w * 0.30, h * 0.38);
-    var thick = Math.max(14, R * 0.30);
+
+    // تخطيط المفتاح: ممكن يبقى أكتر من سطر
+    ctx.font = FS;
+    var padL2 = 10, maxW = s.w - padL2 * 2, rows = [], cur = [], curW = 0;
+    parts.forEach(function (p) {
+      var txt = p.label + ' ' + p.value;
+      var w = 14 + ctx.measureText(txt).width + 16;
+      if (cur.length && curW + w > maxW) { rows.push(cur); cur = []; curW = 0; }
+      cur.push({ txt: txt, w: w, color: p.color }); curW += w;
+    });
+    if (cur.length) rows.push(cur);
+
+    var legendH = rows.length * 18;
+    var ringSpace = h - legendH - 8;
+    var cx = s.w / 2, cy = 4 + ringSpace / 2;
+    var R = Math.min(s.w * 0.30, ringSpace * 0.46);
+    var thick = Math.max(13, R * 0.30);
 
     ctx.beginPath(); ctx.arc(cx, cy, R - thick / 2, 0, Math.PI * 2);
     ctx.strokeStyle = t.track; ctx.lineWidth = thick; ctx.stroke();
 
     if (total > 0) {
-      var start = -Math.PI / 2;
+      var startA = -Math.PI / 2;
       parts.forEach(function (p) {
         if (!p.value) return;
         var ang = (p.value / total) * Math.PI * 2;
         var gap = 0.02;
         ctx.beginPath();
-        ctx.arc(cx, cy, R - thick / 2, start + gap / 2, start + ang - gap / 2);
+        ctx.arc(cx, cy, R - thick / 2, startA + gap / 2, startA + ang - gap / 2);
         ctx.strokeStyle = p.color; ctx.lineWidth = thick; ctx.lineCap = 'butt';
         ctx.stroke();
-        start += ang;
+        startA += ang;
       });
     }
 
-    var pct = total ? Math.round((parts[0].value / total) * 100) : 0;
     ctx.textAlign = 'center';
-    ctx.fillStyle = t.ink; ctx.font = "700 26px " + FF;
-    ctx.fillText(total ? pct + '%' : '—', cx, cy - 2);
+    ctx.fillStyle = t.ink; ctx.font = "700 25px " + FF;
+    var head = opts.center == null ? (total ? Math.round((parts[0].value / total) * 100) + '%' : '—') : opts.center;
+    ctx.fillText(head, cx, cy - 2);
     ctx.fillStyle = t.mut; ctx.font = FS;
-    ctx.fillText(total ? T('التزام بالموقع', 'Location match') : T('لا توجد بيانات', 'No data'), cx, cy + 20);
+    ctx.fillText(opts.centerLabel || (total ? T('التزام بالموقع', 'Location match') : T('لا توجد بيانات', 'No data')), cx, cy + 19);
 
-    // مفتاح أسفل الرسم
-    var lx = 10, ly = h - 14;
-    ctx.textAlign = 'left'; ctx.font = FS;
-    parts.forEach(function (p) {
-      ctx.fillStyle = p.color; rr(ctx, lx, ly - 5, 10, 10, 3); ctx.fill();
-      ctx.fillStyle = t.ink;
-      var txt = p.label + ' ' + p.value;
-      ctx.fillText(txt, lx + 14, ly);
-      lx += 14 + ctx.measureText(txt).width + 16;
+    // المفتاح أسفل الرسم
+    var ly = h - 8 - (rows.length - 1) * 18;
+    rows.forEach(function (row) {
+      var lx = padL2;
+      ctx.textAlign = 'left'; ctx.font = FS;
+      row.forEach(function (it) {
+        ctx.fillStyle = it.color; rr(ctx, lx, ly - 5, 10, 10, 3); ctx.fill();
+        ctx.fillStyle = t.ink;
+        ctx.fillText(it.txt, lx + 14, ly);
+        lx += it.w;
+      });
+      ly += 18;
     });
     return h;
   }
