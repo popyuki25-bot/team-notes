@@ -8,7 +8,7 @@
   var state = {
     visits: [], attendance: [], regions: [], dates: [],
     region: 'all', from: '', to: '',
-    threshold: 150, locIndex: null, entities: null, fileName: '', sheetInfo: '', mode: 'visits', model: null, showAll: false, hoursAll: false, plan: []
+    threshold: 150, locIndex: null, entities: null, fileName: '', sheetInfo: '', mode: 'visits', model: null, showAll: false, hoursAll: false, govAll: false, plan: []
   };
 
   /* ---------- أدوات ---------- */
@@ -394,12 +394,25 @@
       { label: T('بيانات ناقصة', 'Missing'), value: t2.missing + t2.review, color: dark ? '#5d7686' : '#b8c4cc' }
     ], { h: 268, center: pctTxt(t2.pctC), centerLabel: T('التزام مؤكد', 'Confirmed compliance') });
 
-    var g = m.byGov.slice(0, 12).map(function (x, i) {
+    // الزيارات حسب المحافظة: بارات أفقية زي شارت المندوبين
+    var allGov = m.byGov.map(function (x, i) {
       var pal = ['#0e6b7a', '#f5821f', '#2f9e6b', '#38b6e8', '#0b2545', '#7b2233'];
       return { label: x.gov, value: x.visits, color: pal[i % pal.length] };
     });
-    Charts.barV($('govChart'), g, { h: 240 });
+    var shownGov = state.govAll ? allGov : allGov.slice(0, 10);
+    Charts.barH($('govChart'), shownGov, { rowH: 28 });
+    $('govSub').textContent = T('عدد الزيارات', 'Visit count') +
+      (allGov.length > 10 ? (state.govAll ? T(' · كل المحافظات (', ' · all governorates (') + allGov.length + ')' : T(' · أعلى 10 من ', ' · top 10 of ') + allGov.length) : '');
+    $('govToggle').hidden = allGov.length <= 10;
+    $('govToggle').textContent = state.govAll ? T('اعرض أعلى 10 بس', 'Show top 10 only') : T('اعرض كل المحافظات', 'Show all governorates');
+    $('govNote').hidden = !(allGov.length > 10 && !state.govAll);
+    $('govNote').textContent = T('والباقي في الإكسل', 'The rest are in the Excel file');
   }
+
+  $('govToggle').addEventListener('click', function () {
+    state.govAll = !state.govAll;
+    renderCharts();
+  });
 
   $('hoursToggle').addEventListener('click', function () {
     state.hoursAll = !state.hoursAll;

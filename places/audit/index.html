@@ -140,8 +140,10 @@
     </div>
 
     <div class="card chart-card">
-      <div class="card-head"><div><h3 data-en="Visits by governorate">الزيارات حسب المحافظة</h3><p data-en="Highest to lowest">مرتبة من الأعلى للأقل</p></div></div>
+      <div class="card-head"><div><h3 data-en="Visits by governorate">الزيارات حسب المحافظة</h3><p id="govSub">مرتبة من الأعلى للأقل</p></div></div>
       <canvas id="govChart" height="240"></canvas>
+      <p class="chart-note" id="govNote" hidden></p>
+      <button id="govToggle" class="png-btn" type="button" hidden data-en="Show all governorates">اعرض كل المحافظات</button>
       <button class="png-btn" data-png="govChart" type="button" data-en="Download chart PNG">تنزيل الرسم PNG</button>
     </div>
 
