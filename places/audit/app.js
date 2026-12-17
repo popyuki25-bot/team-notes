@@ -319,6 +319,49 @@
     });
     if (!m.people.length) pb.innerHTML = '<tr><td colspan="13">' + T('مفيش بيانات', 'No data') + '</td></tr>';
 
+    /* التغطية */
+    var cov = m.coverage || { total: 0, covered: 0, noVisit: [], unmatched: [], all: [], pct: null };
+    var noPct = cov.total ? Math.round((cov.noVisit.length / cov.total) * 1000) / 10 : null;
+    var ch = '';
+    ch += kpiCard('c-orange', IC.pen, T('ماعندهمش زيارات', 'No visits'), num(cov.noVisit.length),
+      T('من ', 'of ') + num(cov.total) + T(' في الخطة', ' in the plan'), noPct);
+    ch += kpiCard('c-green', IC.ok, T('غطّوا الفترة', 'Covered'), num(cov.covered),
+      T('نسبة التغطية ', 'Coverage ') + pctTxt(cov.pct), cov.pct);
+    ch += kpiCard('c-sky', IC.clock, T('محتاجين مطابقة يدوية', 'Need manual match'), num(cov.unmatched.length),
+      T('مش محسوبين «ماعملش زيارة»', 'Never counted as "no visit"'), null);
+    $('covKpis').innerHTML = ch;
+
+    var cb = $('covTbl').querySelector('tbody');
+    cb.innerHTML = '';
+    cov.noVisit.forEach(function (c) {
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + esc(c.name) + '</td><td>' + esc(V(c.gov) || '—') + '</td>' +
+        '<td>' + (c.lastDate ? esc(c.lastDate) : '<span class="muted">' + T('مفيش', 'None') + '</span>') + '</td>' +
+        '<td>' + num(c.visits) + '</td>';
+      cb.appendChild(tr);
+    });
+    if (!cov.noVisit.length) cb.innerHTML = '<tr><td colspan="4">' + T('كل اللي في الخطة عندهم زيارات في الفترة دي', 'Everyone in the plan has visits in this period') + '</td></tr>';
+
+    $('covHint').innerHTML = T(
+      'المطابقة بين «الخطة الأسبوعية» و«الزيارات» بتتم برقم الموظف الأول، وبعدين بالاسم بعد تطبيعه (شيل المسافات الزيادة وتوحيد الحروف) ومقارنة أول اسمين + آخر اسم. أي اسم نسبة تشابهه أقل من 88% مابيتحسبش «ماعملش زيارة» — بيروح قسم المطابقة اليدوية تحت.',
+      'Plan rows are matched to visits by employee ID first, then by normalized name (extra spaces removed, letters unified, first two names plus the last name compared). Any name below 88% similarity is never counted as "no visit": it goes to the manual matching list below.'
+    ) + ' ' + T('في الفلتر الحالي: ', 'In this filter: ') + num(cov.covered) + T(' عندهم زيارات · ', ' have visits · ') + num(cov.noVisit.length) + T(' ماعندهمش · ', ' have none · ') + num(cov.unmatched.length) + T(' محتاجين مطابقة.', ' need matching.');
+
+    $('covUnmCard').hidden = !cov.unmatched.length;
+    $('covUnmSub').textContent = cov.unmatched.length + T(' اسم في الخطة ملوش مطابقة مؤكدة مع أي مندوب في الزيارات', ' plan names without a confident match to any rep in the visits');
+    var ul = $('covUnmList');
+    ul.innerHTML = '';
+    cov.unmatched.forEach(function (u) {
+      var el = document.createElement('div');
+      el.className = 'cov-unm';
+      var best = u.bestName ? esc(u.bestName) : T('مفيش مرشح', 'No candidate');
+      var pctv = Math.round((u.bestScore || 0) * 100);
+      el.innerHTML = '<div><div class="n">' + esc(u.name) + '</div><div class="s">' +
+        T('أقرب مرشح: ', 'Closest: ') + best + ' · ' + T('تشابه ', 'similarity ') + pctv + '%</div></div>' +
+        '<span class="cf cf-none">' + T('مطابقة يدوية', 'Manual') + '</span>';
+      ul.appendChild(el);
+    });
+
     /* ملاحظة المصدر */
     var tt = m.totals;
     $('locHint').innerHTML = T(

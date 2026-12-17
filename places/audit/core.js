@@ -228,6 +228,8 @@
   var P_COLS = {
     name: ['اسم المندوب', 'المندوب'],
     empId: ['رقم الموظف', 'كود الموظف', 'HRID'],
+    region: ['المنطقة', 'منطقة'],
+    gov: ['المحافظة'],
     date: ['التاريخ'],
     entity: ['الجهة المخططة', 'الجهة'],
     window: ['الوقت المحدد', 'وقت الزيارة'],
@@ -343,7 +345,10 @@
       }
       if (!coord) coord = parseCoord(clean(pick(r, P_COLS.entity)), link);
       return {
+        name: clean(pick(r, P_COLS.name)),
         empId: clean(pick(r, P_COLS.empId)),
+        region: clean(pick(r, P_COLS.region)),
+        gov: clean(pick(r, P_COLS.gov)),
         date: parseDateCell(pick(r, P_COLS.date)),
         entity: ent,
         normEntity: normText(ent),
@@ -433,6 +438,35 @@
       out.ent = ent;
     }
     return out;
+  }
+
+  /* ---------- مطابقة أسماء المندوبين (الخطة ↔ الزيارات) ---------- */
+  function lev(a, b) {
+    a = String(a || ''); b = String(b || '');
+    var n = a.length, m = b.length;
+    if (!n) return m;
+    if (!m) return n;
+    var prev = [], cur = [], i, j;
+    for (j = 0; j <= m; j++) prev[j] = j;
+    for (i = 1; i <= n; i++) {
+      cur[0] = i;
+      for (j = 1; j <= m; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+      }
+      var tmp = prev; prev = cur; cur = tmp;
+    }
+    return prev[m];
+  }
+  function simRatio(a, b) {
+    a = String(a || ''); b = String(b || '');
+    var L = Math.max(a.length, b.length);
+    return L ? 1 - lev(a, b) / L : 0;
+  }
+  function nameKey(name) {
+    var t = normText(name).split(' ').filter(Boolean);
+    if (!t.length) return '';
+    if (t.length <= 3) return t.join(' ');
+    return t.slice(0, 2).join(' ') + '|' + t[t.length - 1];
   }
 
   function analyze(visits, attendance, opts) {
@@ -556,6 +590,111 @@
       return b.visits - a.visits;
     });
 
+
+    /* ---------- التغطية: مندوبين في الخطة بدون أي زيارة في الفترة ---------- */
+    var repRows = {};
+    visits.forEach(function (v) {
+      var k = String(v.empId || '').trim() + '|' + normText(v.name);
+      if (!repRows[k]) repRows[k] = { name: v.name, empId: v.empId, all: [] };
+      repRows[k].all.push(v);
+    });
+    var repKeys = Object.keys(repRows);
+    var byName = {}, byEmp = {};
+    repKeys.forEach(function (k) {
+      var nk = normText(repRows[k].name);
+      (byName[nk] = byName[nk] || []).push(k);
+      var e = String(repRows[k].empId || '').trim();
+      if (e) (byEmp[e] = byEmp[e] || []).push(k);
+    });
+
+    function resolveRep(pName, pEmp) {
+      var e = String(pEmp || '').trim();
+      var n = normText(pName);
+      var best = null, bestS = 0, how = '';
+      for (var i = 0; i < repKeys.length; i++) {
+        var k = repKeys[i], rn = repRows[k].name, sc = 0, m2 = '';
+        if (n && normText(rn) === n) { sc = 1; m2 = 'exact'; }
+        else if (nameKey(pName) && nameKey(rn) === nameKey(pName)) { sc = 0.95; m2 = 'name-parts'; }
+        else { sc = simRatio(n, normText(rn)); m2 = 'similar'; }
+        if (sc > bestS) { bestS = sc; best = k; how = m2; }
+      }
+      bestS = Math.round(bestS * 100) / 100;
+      if (e && byEmp[e]) return { key: byEmp[e][0], score: 1, method: 'empId', kind: 'empId' };
+      if (e) {
+        /* رقم الموظف مش موجود في الزيارات: لو الاسم قريب جداً يبقى تعارض ومحتاج تأكيد */
+        if (best && bestS >= 0.88) return { key: null, kind: 'conflict', bestKey: best, bestScore: bestS };
+        return { key: null, kind: 'noId', bestKey: best, bestScore: bestS };
+      }
+      if (best && bestS >= 0.88) return { key: best, score: bestS, method: how, kind: how };
+      return { key: null, kind: 'manual', bestKey: best, bestScore: bestS };
+    }
+
+    var planSeen = {}, planPeople = [];
+    (plan || []).forEach(function (p) {
+      var nm = clean(p.name || ''), eid = clean(p.empId || '');
+      if (!nm && !eid) return;
+      var k = eid ? 'e:' + eid : 'n:' + normText(nm);
+      if (planSeen[k]) {
+        if (!planSeen[k].gov && p.gov) planSeen[k].gov = clean(p.gov);
+        if (!planSeen[k].region && p.region) planSeen[k].region = clean(p.region);
+        return;
+      }
+      var rec = { name: nm, empId: eid, region: clean(p.region || ''), gov: clean(p.gov || '') };
+      planSeen[k] = rec; planPeople.push(rec);
+    });
+
+    var covNoVisit = [], covUnmatched = [], covAll = [], covCovered = 0;
+    planPeople.forEach(function (pp) {
+      var res = resolveRep(pp.name, pp.empId);
+
+      if (!res.key) {
+        if (res.kind === 'noId') {
+          /* رقم الموظف موجود في الخطة ومش موجود في أي زيارة: مفيش زيارات بثقة عالية */
+          covNoVisit.push({
+            name: pp.name, empId: pp.empId, region: pp.region, gov: pp.gov,
+            visits: 0, lastDate: null, score: 1, method: 'empId', byId: true, matchedTo: ''
+          });
+          covAll.push({ name: pp.name, empId: pp.empId, region: pp.region, gov: pp.gov,
+            status: 'novisit', visits: 0, lastDate: null, score: 1, matchedTo: '' });
+          return;
+        }
+        covUnmatched.push({
+          name: pp.name, empId: pp.empId, region: pp.region, gov: pp.gov,
+          bestName: res.bestKey ? repRows[res.bestKey].name : '', bestScore: res.bestScore || 0,
+          conflict: res.kind === 'conflict'
+        });
+        covAll.push({ name: pp.name, empId: pp.empId, region: pp.region, gov: pp.gov,
+          status: 'unmatched', visits: null, lastDate: null, score: res.bestScore || 0,
+          matchedTo: res.bestKey ? repRows[res.bestKey].name : '' });
+        return;
+      }
+
+      var rep = repRows[res.key];
+      var inPeriod = 0, lastAll = null;
+      rep.all.forEach(function (v) {
+        if (v.date && (!lastAll || v.date > lastAll)) lastAll = v.date;
+        if ((!region || v.region === region) && inRange(v.date, from, to)) inPeriod++;
+      });
+      var mt = (normText(rep.name) !== normText(pp.name)) ? rep.name : '';
+      if (inPeriod > 0) {
+        covCovered++;
+        covAll.push({ name: rep.name || pp.name, empId: rep.empId || pp.empId, region: pp.region || '', gov: pp.gov || '',
+          status: 'covered', visits: inPeriod, lastDate: lastAll, score: res.score, matchedTo: mt });
+        return;
+      }
+      covNoVisit.push({
+        name: rep.name || pp.name, empId: rep.empId || pp.empId,
+        region: pp.region || '', gov: pp.gov || '',
+        visits: 0, lastDate: lastAll, score: res.score, method: res.method, byId: false, matchedTo: mt
+      });
+      covAll.push({ name: rep.name || pp.name, empId: rep.empId || pp.empId, region: pp.region || '', gov: pp.gov || '',
+        status: 'novisit', visits: 0, lastDate: lastAll, score: res.score, matchedTo: mt });
+    });
+    covNoVisit.sort(function (a, b) {
+      return String(a.gov || '~').localeCompare(String(b.gov || '~')) || String(a.name).localeCompare(String(b.name));
+    });
+    covUnmatched.sort(function (a, b) { return b.bestScore - a.bestScore; });
+
     var days = {};
     V.forEach(function (v) { if (v.date) { days[v.date] = days[v.date] || { date: v.date, visits: 0, att: 0 }; days[v.date].visits++; } });
     A.forEach(function (a) { if (a.date) { days[a.date] = days[a.date] || { date: a.date, visits: 0, att: 0 }; days[a.date].att++; } });
@@ -577,6 +716,14 @@
       types: types,
       visits: V,
       attendance: A,
+      coverage: {
+        total: planPeople.length,
+        covered: covCovered,
+        noVisit: covNoVisit,
+        unmatched: covUnmatched,
+        all: covAll,
+        pct: planPeople.length ? Math.round((covCovered / planPeople.length) * 1000) / 10 : null
+      },
       threshold: threshold,
       totals: {
         match: V.filter(function (v) { return v._cls && v._cls.kind === 'match'; }).length,

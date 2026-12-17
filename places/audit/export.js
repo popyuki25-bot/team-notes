@@ -113,6 +113,21 @@
         'The verdict and confirmed % use confirmed references only. Mixed % adds likely references and must always be labelled mixed.'));
     XLSX.utils.book_append_sheet(wb, ws3, T('الالتزام', 'Compliance'));
 
+    var cov = model.coverage || { all: [] };
+    if (cov.all && cov.all.length) {
+      var cvHead = cols([['اسم المندوب', 'Rep'], ['رقم الموظف', 'Employee ID'], ['المنطقة', 'Region'], ['المحافظة', 'Governorate'], ['عدد الزيارات في الفترة', 'Visits in period'], ['آخر زيارة', 'Last visit'], ['الحالة', 'Status'], ['تشابه الاسم %', 'Name similarity %'], ['مطابق لاسم', 'Matched to']]);
+      var st = { covered: T('عنده زيارات', 'Has visits'), novisit: T('مفيش زيارات', 'No visits'), unmatched: T('محتاج مطابقة يدوية', 'Needs manual match') };
+      var cvRows = cov.all.map(function (c) {
+        return [c.name, c.empId, c.region, V(c.gov), c.visits == null ? '' : c.visits, c.lastDate || '',
+          st[c.status] || c.status, Math.round((c.score || 0) * 100), c.matchedTo || ''];
+      });
+      var wsC = sheetFrom(T('التغطية', 'Coverage') + ' · ' + meta.period + ' · ' + meta.regionTxt, cvHead, cvRows,
+        [34, 12, 13, 14, 12, 12, 20, 14, 26], null,
+        T('المطابقة برقم الموظف أولاً ثم بالاسم المطبّع (أول اسمين + آخر اسم). اللي نسبة تشابهه أقل من 88% بيتحسب «محتاج مطابقة يدوية» ومش «مفيش زيارات».',
+          'Matched by employee ID first, then by normalized name (first two names + last). Anything under 88% similarity is marked "needs manual match", never "no visits".'));
+      XLSX.utils.book_append_sheet(wb, wsC, T('التغطية', 'Coverage'));
+    }
+
     return wb;
   }
 
