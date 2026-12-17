@@ -1,0 +1,125 @@
+/* تصدير إكسل + صور PNG */
+(function (root) {
+  'use strict';
+
+  var PETROL = 'FF0E6B7A', NAVY = 'FF0B2545', LIGHT = 'FFE3F2F4', WHITE = 'FFFFFFFF';
+
+  function cellStyle(o) { return o; }
+
+  function stamp() {
+    var d = new Date();
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+  }
+
+  function sheetFrom(title, header, rows, widths, numCols) {
+    var aoa = [[title]].concat([header], rows);
+    var ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = widths.map(function (w) { return { wch: w }; });
+    ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: header.length - 1 } }];
+    var nRows = aoa.length, nCols = header.length;
+    // عنوان
+    var t = ws[XLSX.utils.encode_cell({ r: 0, c: 0 })];
+    if (t) t.s = { font: { bold: true, sz: 14, color: { rgb: WHITE } }, fill: { patternType: 'solid', fgColor: { rgb: NAVY } }, alignment: { horizontal: 'center', vertical: 'center', readingOrder: 2 } };
+    ws['!rows'] = [{ hpt: 26 }];
+    // الهيدر
+    for (var c = 0; c < nCols; c++) {
+      var a = XLSX.utils.encode_cell({ r: 1, c: c });
+      if (!ws[a]) continue;
+      ws[a].s = { font: { bold: true, color: { rgb: WHITE }, sz: 11 }, fill: { patternType: 'solid', fgColor: { rgb: PETROL } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true, readingOrder: 2 }, border: thin() };
+    }
+    // البيانات
+    for (var r = 2; r < nRows; r++) {
+      for (var c2 = 0; c2 < nCols; c2++) {
+        var ad = XLSX.utils.encode_cell({ r: r, c: c2 });
+        if (!ws[ad]) continue;
+        ws[ad].s = {
+          font: { sz: 10.5, color: { rgb: 'FF0B2545' } },
+          alignment: { horizontal: c2 === 0 ? 'right' : 'center', vertical: 'center', wrapText: c2 === 0, readingOrder: 2 },
+          border: thin(),
+          fill: r % 2 === 0 ? { patternType: 'solid', fgColor: { rgb: 'FFF6FAFB' } } : undefined
+        };
+      }
+    }
+    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 1, c: 0 }, e: { r: nRows - 1, c: nCols - 1 } }) };
+    return ws;
+  }
+
+  function thin() {
+    var b = { style: 'thin', color: { rgb: 'FFD7E3EA' } };
+    return { top: b, bottom: b, left: b, right: b };
+  }
+
+  function build(model, meta) {
+    var wb = XLSX.utils.book_new();
+    wb.Workbook = { Views: [{ RTL: true }] };
+
+    var vHead = ['اسم المندوب', 'رقم الموظف', 'المنطقة', 'التاريخ', 'نوع الزيارة', 'الجهة', 'المحافظة', 'وقت الزيارة', 'الالتزام', 'حالة الزيارة', 'المسافة (متر)', 'مصدر المسافة', 'نتيجة الموقع'];
+    var vRows = model.visits.map(function (v) {
+      var cls = v._cls || { kind: 'missing' };
+      var res = cls.kind === 'match' ? 'مطابق' : cls.kind === 'mismatch' ? 'مش مطابق' : cls.kind === 'review' ? 'مراجعة' : 'بيانات ناقصة';
+      return [v.name, v.empId, v.region, v.date || '', v.vtype, v.entity, v.gov, Core.fmtTime(v.time), v.onTime, v.status,
+        cls.meters == null ? '' : cls.meters, cls.source || '', res];
+    });
+    var ws1 = sheetFrom('زيارات ' + meta.period + ' — ' + meta.regionTxt, vHead, vRows, [26, 11, 13, 11, 22, 24, 12, 9, 11, 10, 11, 14, 13]);
+    XLSX.utils.book_append_sheet(wb, ws1, 'الزيارات');
+
+    var pHead = ['اسم المندوب', 'رقم الموظف', 'المنطقة', 'عدد الزيارات', 'مكتملة', 'مسودات', 'في الموعد', 'خارج الموعد', 'سجلات الحضور', 'سجلوا انصراف', 'بدون انصراف', 'متوسط مدة اليوم', 'أبكر حضور'];
+    var pRows = model.people.map(function (p) {
+      return [p.name, p.empId, p.region, p.visits, p.completed, p.drafts, p.onTime, p.late, p.att, p.checkouts, p.missingCheckout,
+        p.avgDur == null ? '' : Core.fmtDuration(p.avgDur), p.earliestTxt || ''];
+    });
+    var ws2 = sheetFrom('ملخص لكل مندوب — ' + meta.period, pHead, pRows, [26, 11, 13, 9, 8, 8, 9, 10, 11, 10, 10, 12, 10]);
+    XLSX.utils.book_append_sheet(wb, ws2, 'ملخص لكل مندوب');
+
+    var cHead = ['اسم المندوب', 'رقم الموظف', 'المنطقة', 'عدد الزيارات', 'مطابق', 'مش مطابق', 'مراجعة', 'بيانات ناقصة', 'نسبة الالتزام %', 'الحكم'];
+    var cRows = model.compliance.map(function (c) {
+      return [c.name, c.empId, c.region, c.visits, c.match, c.mismatch, c.review, c.missing, c.pct == null ? '' : c.pct, c.verdict];
+    });
+    var ws3 = sheetFrom('الالتزام بالموقع — سماحية ' + model.threshold + ' متر', cHead, cRows, [26, 11, 13, 9, 8, 9, 8, 11, 13, 12]);
+    XLSX.utils.book_append_sheet(wb, ws3, 'الالتزام');
+
+    return wb;
+  }
+
+  function downloadExcel(model, meta) {
+    var wb = build(model, meta);
+    var out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    saveBlob(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+      'aman-visits-analysis-' + stamp() + '.xlsx');
+  }
+
+  function saveBlob(blob, name) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 4000);
+  }
+
+  function png(canvas, name) {
+    return new Promise(function (res) {
+      canvas.toBlob(function (b) {
+        if (!b) return res(false);
+        saveBlob(b, name);
+        res(true);
+      }, 'image/png');
+    });
+  }
+
+  function pngAll(list) {
+    // list: [{canvas, name}]
+    var i = 0;
+    function next() {
+      if (i >= list.length) return Promise.resolve(true);
+      var it = list[i++];
+      return png(it.canvas, it.name).then(function (ok) {
+        return new Promise(function (r) { setTimeout(function () { r(ok); }, 700); }).then(next);
+      });
+    }
+    return next();
+  }
+
+  root.Exporter = { downloadExcel: downloadExcel, png: png, pngAll: pngAll, stamp: stamp };
+})(typeof self !== 'undefined' ? self : this);
