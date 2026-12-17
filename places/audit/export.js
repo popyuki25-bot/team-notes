@@ -57,7 +57,7 @@
     var vHead = ['اسم المندوب', 'رقم الموظف', 'المنطقة', 'التاريخ', 'نوع الزيارة', 'الجهة', 'المحافظة', 'وقت الزيارة', 'الالتزام', 'حالة الزيارة', 'المسافة (متر)', 'مصدر المسافة', 'نتيجة الموقع'];
     var vRows = model.visits.map(function (v) {
       var cls = v._cls || { kind: 'missing' };
-      var res = cls.kind === 'match' ? 'مطابق' : cls.kind === 'mismatch' ? 'مش مطابق' : cls.kind === 'review' ? 'مراجعة' : 'بيانات ناقصة';
+      var res = cls.kind === 'match' ? 'مطابق' : cls.kind === 'mismatch' ? 'مش مطابق' : cls.kind === 'review' ? 'مراجعة' : (cls.unverified ? 'مش متحقق' : 'بيانات ناقصة');
       return [v.name, v.empId, v.region, v.date || '', v.vtype, v.entity, v.gov, Core.fmtTime(v.time), v.onTime, v.status,
         cls.meters == null ? '' : cls.meters, cls.source || '', res];
     });

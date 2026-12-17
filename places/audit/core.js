@@ -136,6 +136,30 @@
     return { list: list, byGov: byGov, size: list.length };
   }
 
+  /* فهرس ملف إحداثيات الجهات (entity|governorate) */
+  function buildEntityIndex(raw) {
+    var list = (raw && raw.entries) || (Array.isArray(raw) ? raw : []);
+    var byKey = {}, byName = {};
+    list.forEach(function (e) {
+      var ent = clean(e.entity), gov = clean(e.governorate);
+      if (!ent) return;
+      var rec = { entity: ent, gov: gov, level: e.level || 'unknown', lat: e.lat, lon: e.lon, radius_m: e.radius_m || null, note: e.note || '' };
+      byKey[ent + '|' + gov] = rec;
+      var k2 = normText(ent) + '|' + normText(gov);
+      if (!byName[k2]) byName[k2] = rec;
+      var k3 = normText(ent);
+      if (!byName['*' + k3]) byName['*' + k3] = rec;
+    });
+    return {
+      size: list.length,
+      lookup: function (entity, gov) {
+        var ent = clean(entity), g = clean(gov);
+        if (!ent) return null;
+        return byKey[ent + '|' + g] || byName[normText(ent) + '|' + normText(g)] || byName['*' + normText(ent)] || null;
+      }
+    };
+  }
+
   /* مطابقة اسم الجهة مع فهرس الأماكن داخل نفس المحافظة */
   function matchEntity(index, gov, entityName) {
     if (!index || !gov || !entityName) return { status: 'none', candidates: [] };
@@ -352,13 +376,23 @@
   }
 
   /* أولوية المسافة: إحداثيات مخططة من الشيت ← عمود مسافة النظام ← دليل الأماكن */
-  function classifyVisit(v, threshold, index, planned) {
-    var out = { kind: 'missing', meters: null, source: '', match: null, note: '', planned: null };
+  function classifyVisit(v, threshold, index, planned, ents) {
+    var out = { kind: 'missing', meters: null, source: '', match: null, note: '', planned: null, unverified: false };
     if (v.coord && planned) {
       out.meters = haversine(v.coord.lat, v.coord.lon, planned.lat, planned.lon);
       out.source = 'خطة';
       out.planned = planned;
       out.kind = out.meters <= threshold ? 'match' : 'mismatch';
+      return out;
+    }
+    var ent = (ents && ents.lookup) ? ents.lookup(v.entity, v.gov) : null;
+    if (v.coord && ent && ent.lat != null && ent.lon != null && (ent.level === 'confirmed' || ent.level === 'likely')) {
+      out.meters = haversine(v.coord.lat, v.coord.lon, ent.lat, ent.lon);
+      var r = (ent.radius_m && ent.radius_m > 0) ? ent.radius_m : threshold;
+      out.radius = r;
+      out.source = 'ملف الجهات';
+      out.ent = ent;
+      out.kind = out.meters <= r ? 'match' : 'mismatch';
       return out;
     }
     if (v.dist != null) {
@@ -381,6 +415,11 @@
       return out;
     }
     if (v.coord && m && m.status === 'none') out.note = 'الجهة مش في فهرس الأماكن';
+    if (ent && ent.level === 'unknown') {
+      out.unverified = true;
+      out.note = 'الجهة مش محددة في ملف الجهات';
+      out.ent = ent;
+    }
     return out;
   }
 
@@ -391,6 +430,7 @@
     var from = opts.from || null, to = opts.to || null;
     var index = opts.locIndex || null;
     var plan = opts.plan || [];
+    var ents = opts.entities || null;
 
     var V = visits.filter(function (v) { return (!region || v.region === region) && inRange(v.date, from, to); });
     var A = attendance.filter(function (a) { return (!region || a.region === region) && inRange(a.date, from, to); });
@@ -428,7 +468,7 @@
       if (!people[k]) people[k] = { name: name, empId: empId, region: region || '', visits: 0, completed: 0, drafts: 0, onTime: 0, late: 0, att: 0, checkouts: 0, missingCheckout: 0, durs: [], earliest: null, match: 0, mismatch: 0, review: 0, missing: 0, meters: [] };
       return people[k];
     }
-    var src = { plan: 0, system: 0, directory: 0 };
+    var src = { plan: 0, system: 0, directory: 0, entities: 0, unverified: 0 };
     V.forEach(function (v) {
       var p = person(v.name, v.empId, v.region);
       p.visits++;
@@ -438,11 +478,13 @@
       else if (/خارج الموعد/.test(v.onTime)) p.late++;
       var planned = v.planCoord || (matchPlan(plan, v) || {}).coord || null;
       v._planned = planned;
-      var c = classifyVisit(v, threshold, index, planned);
+      var c = classifyVisit(v, threshold, index, planned, ents);
       v._cls = c;
       if (c.source === 'خطة') src.plan++;
+      else if (c.source === 'ملف الجهات') src.entities++;
       else if (c.source === 'النظام') src.system++;
       else if (c.source === 'دليل الأماكن') src.directory++;
+      if (c.unverified) src.unverified++;
       if (c.kind === 'match') { p.match++; p.meters.push(c.meters); }
       else if (c.kind === 'mismatch') { p.mismatch++; p.meters.push(c.meters); }
       else if (c.kind === 'review') p.review++;
@@ -510,7 +552,7 @@
         withCoord: V.filter(function (v) { return !!v.coord; }).length,
         withPlan: V.filter(function (v) { return !!v._planned; }).length,
         withDist: V.filter(function (v) { return v.dist != null; }).length,
-        srcPlan: src.plan, srcSystem: src.system, srcDir: src.directory
+        srcPlan: src.plan, srcSystem: src.system, srcDir: src.directory, srcEntity: src.entities, unverified: src.unverified
       }
     };
   }
@@ -519,7 +561,7 @@
     clean: clean, west: west, normText: normText, toks: toks,
     parseDateCell: parseDateCell, parseTimeCell: parseTimeCell, parseDurationCell: parseDurationCell,
     parseCoord: parseCoord, haversine: haversine,
-    buildLocIndex: buildLocIndex, matchEntity: matchEntity,
+    buildLocIndex: buildLocIndex, buildEntityIndex: buildEntityIndex, matchEntity: matchEntity,
     toVisits: toVisits, toAttendance: toAttendance, toPlan: toPlan, matchPlan: matchPlan, parsePair: parsePair, analyze: analyze,
     fmtTime: fmtTime, fmtDuration: fmtDuration, pad: pad
   };

@@ -6,7 +6,7 @@
   var state = {
     visits: [], attendance: [], regions: [], dates: [],
     region: 'all', from: '', to: '',
-    threshold: 150, locIndex: null, fileName: '', sheetInfo: '', mode: 'visits', model: null, showAll: false, plan: []
+    threshold: 150, locIndex: null, entities: null, fileName: '', sheetInfo: '', mode: 'visits', model: null, showAll: false, plan: []
   };
 
   /* ---------- أدوات ---------- */
@@ -75,6 +75,17 @@
     return { rows: rows, links: links };
   }
 
+  function loadEntities() {
+    if (state.entities || state.entities === false) return Promise.resolve(state.entities);
+    return fetch('../app/entities-coords.json', { cache: 'no-cache' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (raw) {
+        state.entities = raw ? Core.buildEntityIndex(raw) : false;
+        return state.entities;
+      })
+      .catch(function () { state.entities = false; return false; });
+  }
+
   function loadIndex() {
     if (state.locIndex || state.locIndex === false) return Promise.resolve(state.locIndex);
     return fetch('loc-index.json', { cache: 'force-cache' })
@@ -116,7 +127,7 @@
         state.from = state.dates[0] || '';
         state.to = state.dates[state.dates.length - 1] || '';
         $('upNote').textContent = 'xlsx / xls / csv';
-        loadIndex().then(function () { showReport(); });
+        Promise.all([loadIndex(), loadEntities()]).then(function () { showReport(); });
       } catch (err) {
         $('upNote').textContent = 'xlsx / xls / csv';
         toast(err.message || 'تعذر قراءة الملف', true);
@@ -218,7 +229,7 @@
   function render() {
     var m = Core.analyze(state.visits, state.attendance, {
       region: state.region, from: state.from, to: state.to,
-      threshold: state.threshold, locIndex: state.locIndex || null, plan: state.plan || []
+      threshold: state.threshold, locIndex: state.locIndex || null, plan: state.plan || [], entities: state.entities || null
     });
     state.model = m;
     $('hdrSub').textContent = periodTxt() + ' · ' + (state.region === 'all' ? 'كل المناطق' : regionLabel(state.region));
@@ -271,11 +282,12 @@
 
     /* ملاحظة المصدر */
     var tt = m.totals;
-    $('locHint').innerHTML = 'المسافة بتتحسب بالأولوية: (1) إحداثيات الجهة المخططة من الشيت، (2) عمود «بعد موقع الانتهاء (متر)» من النظام، (3) دليل الأماكن. السماحية <b>' + m.threshold + ' متر</b>. ' +
+    $('locHint').innerHTML = 'المسافة بتتحسب بالأولوية: (1) إحداثيات الجهة المخططة من الشيت، (2) ملف إحداثيات الجهات، (3) عمود «بعد موقع الانتهاء (متر)» من النظام، (4) دليل الأماكن. ولو الجهة في الملف بدرجة «غير محدد» بتتحسب «مش متحقق» وبتتعامل كبيانات ناقصة، والجهات المؤكدة/المرجّحة بتستخدم نصف قطرها الخاص. السماحية <b>' + m.threshold + ' متر</b>. ' +
       'في الفلتر الحالي: ' + num(tt.match) + ' مطابق · ' + num(tt.mismatch) + ' مش مطابق · ' + num(tt.review) + ' مراجعة · ' + num(tt.missing) + ' بيانات ناقصة. ' +
       'النسبة = مطابق ÷ (مطابق + مش مطابق).<br>' +
       'إحداثيات فعلية: <b>' + num(tt.withCoord) + '</b> زيارة · إحداثيات مخططة: <b>' + num(tt.withPlan) + '</b> زيارة · ' +
-      'اتحسبت من الخطة: <b>' + num(tt.srcPlan) + '</b> · من النظام: <b>' + num(tt.srcSystem) + '</b> · من دليل الأماكن: <b>' + num(tt.srcDir) + '</b>';
+      'اتحسبت من الخطة: <b>' + num(tt.srcPlan) + '</b> · من ملف الجهات: <b>' + num(tt.srcEntity) + '</b> · من النظام: <b>' + num(tt.srcSystem) + '</b> · من دليل الأماكن: <b>' + num(tt.srcDir) + '</b>' +
+      (tt.unverified ? ' · جهات غير محددة (مش متحقق): <b>' + num(tt.unverified) + '</b>' : '');
 
     $('fileName').textContent = state.fileName;
     $('runAt').textContent = new Date().toLocaleString('ar-EG', { hour12: false });
