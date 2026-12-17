@@ -232,7 +232,7 @@
     html += kpiCard('c-orange', IC.pen, 'مسودات', num(k.drafts), pctOf(k.drafts, k.visits) + '% من الإجمالي', pctOf(k.drafts, k.visits));
     html += kpiCard('c-sky', IC.clock, 'زيارات في الموعد', num(k.onTime), pctOf(k.onTime, k.visits) + '% من الإجمالي', pctOf(k.onTime, k.visits));
     html += kpiCard('c-burg', IC.out, 'زيارات خارج الموعد', num(k.late), pctOf(k.late, k.visits) + '% من الإجمالي', pctOf(k.late, k.visits));
-    html += kpiCard('c-navy', IC.cal, 'سجلات الحضور', num(k.att), 'سجل حضور وانصراف', 100);
+    html += kpiCard('c-navy', IC.cal, 'سجلات الحضور', num(k.att), 'سجل حضور', 100);
     html += kpiCard('c-green', IC.ok, 'سجّلوا انصراف', num(k.checkouts), pctOf(k.checkouts, k.att) + '% من السجلات', pctOf(k.checkouts, k.att));
     html += kpiCard('c-orange', IC.pen, 'حضروا بدون انصراف', num(k.missingCheckout), pctOf(k.missingCheckout, k.att) + '% من السجلات', pctOf(k.missingCheckout, k.att));
     html += kpiCard('c-petrol', IC.clock, 'متوسط مدة اليوم', avgTxt, 'ساعة · ' + k.durCount + ' سجل فيه انصراف', null);

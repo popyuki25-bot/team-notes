@@ -72,8 +72,16 @@
     var s = setup(cv, h), ctx = s.ctx, t = s.t;
     if (!n) { ctx.fillStyle = t.mut; ctx.font = F; ctx.textAlign = 'center'; ctx.fillText('لا توجد بيانات', s.w / 2, h / 2); return h; }
     var max = niceMax(Math.max.apply(null, items.map(function (i) { return i.value; })));
-    var labelW = Math.min(148, Math.max(92, s.w * 0.38));
+    var labelW = Math.min(190, Math.max(110, s.w * 0.46));
     var valW = 30;
+    // أكبر حجم خط يخلي كل الأسماء تبان
+    var sizes = [12, 11.5, 11, 10.5, 10, 9.5];
+    var lfs = 9.5;
+    for (var si = 0; si < sizes.length; si++) {
+      ctx.font = '500 ' + sizes[si] + 'px ' + FF;
+      var fits = items.every(function (it) { return ctx.measureText(String(it.label)).width <= labelW - 2; });
+      if (fits) { lfs = sizes[si]; break; }
+    }
     var x0 = s.w - 4;
     var barMax = Math.max(40, x0 - labelW - valW - 10);
     var trackX = x0 - labelW - barMax;
@@ -88,7 +96,8 @@
     var y = 8;
     items.forEach(function (it) {
       // الاسم (يمين)
-      ctx.font = F; ctx.fillStyle = t.ink; ctx.textAlign = 'right';
+      ctx.font = '500 ' + lfs + 'px ' + FF; ctx.fillStyle = t.ink; ctx.textAlign = 'right';
+      ctx.direction = 'ltr';
       ctx.fillText(ell(ctx, it.label, labelW), x0, y + rowH / 2);
       // مسار خفيف
       ctx.fillStyle = t.track;
