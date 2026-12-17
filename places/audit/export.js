@@ -4,6 +4,9 @@
 
   var PETROL = 'FF0E6B7A', NAVY = 'FF0B2545', LIGHT = 'FFE3F2F4', WHITE = 'FFFFFFFF';
 
+  function T(ar, en) { return root.I18N ? root.I18N.t(ar, en) : ar; }
+  function cols(pairs) { return pairs.map(function (p) { return T(p[0], p[1]); }); }
+
   function cellStyle(o) { return o; }
 
   function stamp() {
@@ -52,42 +55,42 @@
 
   function build(model, meta) {
     var wb = XLSX.utils.book_new();
-    wb.Workbook = { Views: [{ RTL: true }] };
+    wb.Workbook = { Views: [{ RTL: (root.I18N ? root.I18N.isRTL() : true) }] };
 
-    var vHead = ['اسم المندوب', 'رقم الموظف', 'المنطقة', 'التاريخ', 'نوع الزيارة', 'الجهة', 'المحافظة', 'وقت الزيارة', 'الالتزام', 'حالة الزيارة', 'المسافة (متر)', 'مصدر المسافة', 'نتيجة الموقع'];
+    var vHead = cols([['اسم المندوب', 'Rep'], ['رقم الموظف', 'Employee ID'], ['المنطقة', 'Region'], ['التاريخ', 'Date'], ['نوع الزيارة', 'Visit type'], ['الجهة', 'Entity'], ['المحافظة', 'Governorate'], ['وقت الزيارة', 'Visit time'], ['الالتزام', 'Punctuality'], ['حالة الزيارة', 'Visit status'], ['المسافة (متر)', 'Distance (m)'], ['مصدر المسافة', 'Distance source'], ['نتيجة الموقع', 'Location result']]);
     var vRows = model.visits.map(function (v) {
       var cls = v._cls || { kind: 'missing' };
-      var res = cls.kind === 'match' ? 'مطابق' : cls.kind === 'mismatch' ? 'مش مطابق' : cls.kind === 'review' ? 'مراجعة' : (cls.unverified ? 'مش متحقق' : 'بيانات ناقصة');
+      var res = cls.kind === 'match' ? T('مطابق', 'Match') : cls.kind === 'mismatch' ? T('مش مطابق', 'Mismatch') : cls.kind === 'review' ? T('مراجعة', 'Review') : (cls.unverified ? T('مش متحقق', 'Unverified') : T('بيانات ناقصة', 'Missing data'));
       return [v.name, v.empId, v.region, v.date || '', v.vtype, v.entity, v.gov, Core.fmtTime(v.time), v.onTime, v.status,
-        cls.meters == null ? '' : cls.meters, cls.source || '', res];
+        cls.meters == null ? '' : cls.meters, T(cls.source || ''), res];
     });
-    var ws1 = sheetFrom('زيارات ' + meta.period + ' — ' + meta.regionTxt, vHead, vRows, [34, 12, 13, 11, 24, 26, 12, 9, 11, 10, 11, 14, 13]);
-    XLSX.utils.book_append_sheet(wb, ws1, 'الزيارات');
+    var ws1 = sheetFrom(T('زيارات ', 'Visits ') + meta.period + ' · ' + meta.regionTxt, vHead, vRows, [34, 12, 13, 11, 24, 26, 12, 9, 11, 10, 11, 14, 13]);
+    XLSX.utils.book_append_sheet(wb, ws1, T('الزيارات', 'Visits'));
 
-    var pHead = ['اسم المندوب', 'رقم الموظف', 'المنطقة', 'عدد الزيارات', 'مكتملة', 'مسودات', 'في الموعد', 'خارج الموعد', 'سجلات الحضور', 'سجلوا انصراف', 'بدون انصراف', 'متوسط مدة اليوم', 'أبكر حضور', 'ساعات العمل', 'أيام مكتملة', 'أيام بدون انصراف'];
+    var pHead = cols([['اسم المندوب', 'Rep'], ['رقم الموظف', 'Employee ID'], ['المنطقة', 'Region'], ['عدد الزيارات', 'Visits'], ['مكتملة', 'Completed'], ['مسودات', 'Drafts'], ['في الموعد', 'On time'], ['خارج الموعد', 'Late'], ['سجلات الحضور', 'Check-ins'], ['سجلوا انصراف', 'Check-outs'], ['بدون انصراف', 'No check-out'], ['متوسط مدة اليوم', 'Average day'], ['أبكر حضور', 'Earliest in'], ['ساعات العمل', 'Work hours'], ['أيام مكتملة', 'Complete days'], ['أيام بدون انصراف', 'Days without check-out']]);
     var pRows = model.people.map(function (p) {
       return [p.name, p.empId, p.region, p.visits, p.completed, p.drafts, p.onTime, p.late, p.att, p.checkouts, p.missingCheckout,
         p.avgDur == null ? '' : Core.fmtDuration(p.avgDur), p.earliestTxt || '', p.workHours == null ? '' : p.workHours, p.workDays, p.openDays];
     });
-    var ws2 = sheetFrom('ملخص لكل مندوب — ' + meta.period, pHead, pRows, [34, 12, 13, 10, 9, 9, 10, 11, 12, 11, 11, 13, 11, 12, 11, 13]);
-    XLSX.utils.book_append_sheet(wb, ws2, 'ملخص لكل مندوب');
+    var ws2 = sheetFrom(T('ملخص لكل مندوب', 'Summary per rep') + ' · ' + meta.period, pHead, pRows, [34, 12, 13, 10, 9, 9, 10, 11, 12, 11, 11, 13, 11, 12, 11, 13]);
+    XLSX.utils.book_append_sheet(wb, ws2, T('ملخص لكل مندوب', 'People summary'));
 
-    var hHead = ['اسم المندوب', 'رقم الموظف', 'المنطقة', 'ساعات العمل', 'أيام مكتملة', 'أيام بدون انصراف'];
+    var hHead = cols([['اسم المندوب', 'Rep'], ['رقم الموظف', 'Employee ID'], ['المنطقة', 'Region'], ['ساعات العمل', 'Work hours'], ['أيام مكتملة', 'Complete days'], ['أيام بدون انصراف', 'Days without check-out']]);
     var hRows = model.people.filter(function (p) { return p.workHours != null || p.openDays > 0; })
       .sort(function (a, b) { return (b.workHours || 0) - (a.workHours || 0); })
-      .map(function (p) { return [p.name, p.empId, p.region, p.workHours == null ? 'غير مكتمل' : p.workHours, p.workDays, p.openDays]; });
+      .map(function (p) { return [p.name, p.empId, p.region, p.workHours == null ? T('غير مكتمل', 'Incomplete') : p.workHours, p.workDays, p.openDays]; });
     hRows.push([]);
-    hRows.push(['المتوسط', model.totals.hoursAvg == null ? '' : model.totals.hoursAvg]);
-    hRows.push(['الوسيط', model.totals.hoursMedian == null ? '' : model.totals.hoursMedian]);
-    var wsH = sheetFrom('ساعات العمل — المتوسط ' + (model.totals.hoursAvg == null ? '—' : model.totals.hoursAvg) + ' س · الوسيط ' + (model.totals.hoursMedian == null ? '—' : model.totals.hoursMedian) + ' س', hHead, hRows, [34, 12, 13, 12, 11, 13]);
-    XLSX.utils.book_append_sheet(wb, wsH, 'ساعات العمل');
+    hRows.push([T('المتوسط', 'Average'), model.totals.hoursAvg == null ? '' : model.totals.hoursAvg]);
+    hRows.push([T('الوسيط', 'Median'), model.totals.hoursMedian == null ? '' : model.totals.hoursMedian]);
+    var wsH = sheetFrom(T('ساعات العمل', 'Work hours') + ' · ' + T('المتوسط ', 'avg ') + (model.totals.hoursAvg == null ? '—' : model.totals.hoursAvg) + T(' س · الوسيط ', ' h · median ') + (model.totals.hoursMedian == null ? '—' : model.totals.hoursMedian) + T(' س', ' h'), hHead, hRows, [34, 12, 13, 12, 11, 13]);
+    XLSX.utils.book_append_sheet(wb, wsH, T('ساعات العمل', 'Work hours'));
 
-    var cHead = ['اسم المندوب', 'رقم الموظف', 'المنطقة', 'عدد الزيارات', 'مطابق', 'مش مطابق', 'مراجعة', 'بيانات ناقصة', 'نسبة الالتزام %', 'الحكم'];
+    var cHead = cols([['اسم المندوب', 'Rep'], ['رقم الموظف', 'Employee ID'], ['المنطقة', 'Region'], ['عدد الزيارات', 'Visits'], ['مطابق', 'Match'], ['مش مطابق', 'Mismatch'], ['مراجعة', 'Review'], ['بيانات ناقصة', 'Missing data'], ['نسبة الالتزام %', 'Compliance %'], ['الحكم', 'Verdict']]);
     var cRows = model.compliance.map(function (c) {
-      return [c.name, c.empId, c.region, c.visits, c.match, c.mismatch, c.review, c.missing, c.pct == null ? '' : c.pct, c.verdict];
+      return [c.name, c.empId, c.region, c.visits, c.match, c.mismatch, c.review, c.missing, c.pct == null ? '' : c.pct, T(c.verdict)];
     });
-    var ws3 = sheetFrom('الالتزام بالموقع — سماحية ' + model.threshold + ' متر', cHead, cRows, [34, 12, 13, 10, 9, 10, 9, 12, 14, 12]);
-    XLSX.utils.book_append_sheet(wb, ws3, 'الالتزام');
+    var ws3 = sheetFrom(T('الالتزام بالموقع', 'Location compliance') + ' · ' + T('سماحية ', 'tolerance ') + model.threshold + T(' متر', ' m'), cHead, cRows, [34, 12, 13, 10, 9, 10, 9, 12, 14, 12]);
+    XLSX.utils.book_append_sheet(wb, ws3, T('الالتزام', 'Compliance'));
 
     return wb;
   }

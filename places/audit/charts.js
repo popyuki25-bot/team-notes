@@ -1,8 +1,11 @@
-/* رسوم الكانفس — RTL، تصدير 2x، تصميم موحّد مع هوية التطبيقات */
+/* رسوم الكانفس — عربي/إنجليزي، تصدير 2x، تصميم موحّد مع هوية التطبيقات */
 (function (root) {
   'use strict';
   var FF = "'Readex Pro', Tahoma, sans-serif";
   var F = "500 12px " + FF, FB = "700 13px " + FF, FS = "500 10.5px " + FF, FXS = "500 9.5px " + FF;
+
+  function T(ar, en) { return (root.I18N && root.I18N.t) ? root.I18N.t(ar, en) : ar; }
+  function RTL() { return !(root.I18N && root.I18N.lang === 'en'); }
 
   function theme() {
     var d = document.body.classList.contains('dark');
@@ -57,67 +60,161 @@
     return o + '…';
   }
 
+  function wrapText(ctx, s, maxW) {
+    var words = String(s).split(/\s+/).filter(function (w) { return w.length; });
+    var lines = [], cur = '';
+    for (var i = 0; i < words.length; i++) {
+      var test = cur ? cur + ' ' + words[i] : words[i];
+      if (!cur || ctx.measureText(test).width <= maxW) cur = test;
+      else { lines.push(cur); cur = words[i]; }
+    }
+    if (cur) lines.push(cur);
+    // كلمة واحدة أطول من العرض: نقصّرها بالحرف
+    return lines.map(function (l) { return ell(ctx, l, maxW); });
+  }
+
   function gradient(ctx, x1, y1, x2, y2, a, b) {
     var g = ctx.createLinearGradient(x1, y1, x2, y2);
     g.addColorStop(0, a); g.addColorStop(1, b);
     return g;
   }
 
-  /* ===== بار أفقي مدوّر بتدرج ===== */
+  function noData(s, ctx, h) {
+    ctx.fillStyle = s.t.mut; ctx.font = F; ctx.textAlign = 'center';
+    ctx.fillText(T('لا توجد بيانات', 'No data'), s.w / 2, h / 2);
+  }
+
+  /* ===== بار أفقي مدوّر بتدرج =====
+     موبايل (عرض < 520): الاسم في سطر لوحده فوق البار، والبار بعرض الشاشة كامل.
+     ديسك توب: الاسم جانب البار. */
   function barH(cv, items, opts) {
     opts = opts || {};
-    var rowH = opts.rowH || 30;
     var n = items.length;
-    var h = Math.max(120, n * rowH + 30);
-    var s = setup(cv, h), ctx = s.ctx, t = s.t;
-    if (!n) { ctx.fillStyle = t.mut; ctx.font = F; ctx.textAlign = 'center'; ctx.fillText('لا توجد بيانات', s.w / 2, h / 2); return h; }
-    var max = niceMax(Math.max.apply(null, items.map(function (i) { return i.value; })));
-    var labelW = Math.min(190, Math.max(110, s.w * 0.46));
-    var valW = 30;
-    // أكبر حجم خط يخلي كل الأسماء تبان
-    var sizes = [12, 11.5, 11, 10.5, 10, 9.5];
-    var lfs = 9.5;
-    for (var si = 0; si < sizes.length; si++) {
-      ctx.font = '500 ' + sizes[si] + 'px ' + FF;
-      var fits = items.every(function (it) { return ctx.measureText(String(it.label)).width <= labelW - 2; });
-      if (fits) { lfs = sizes[si]; break; }
-    }
-    var x0 = s.w - 4;
-    var barMax = Math.max(40, x0 - labelW - valW - 10);
-    var trackX = x0 - labelW - barMax;
+    var W = Math.max(240, cv.clientWidth || cv.parentElement.clientWidth || 300);
+    var rtl = RTL();
+    var stacked = opts.stacked != null ? opts.stacked : W < 520;
+    var mctx = cv.getContext('2d');
+    var h, i, it;
 
-    // خطوط شبكة رأسية خفيفة
-    ctx.strokeStyle = t.grid; ctx.lineWidth = 1;
-    for (var g = 1; g <= 3; g++) {
-      var gx = trackX + (barMax * g) / 4;
-      ctx.beginPath(); ctx.moveTo(gx, 6); ctx.lineTo(gx, h - 6); ctx.stroke();
+    if (!n) {
+      var s0 = setup(cv, 120);
+      noData(s0, s0.ctx, 120);
+      return 120;
     }
 
-    var y = 8;
-    items.forEach(function (it) {
-      // الاسم (يمين)
-      ctx.font = '500 ' + lfs + 'px ' + FF; ctx.fillStyle = t.ink; ctx.textAlign = 'right';
-      ctx.direction = 'ltr';
-      ctx.fillText(ell(ctx, it.label, labelW), x0, y + rowH / 2);
-      // مسار خفيف
-      ctx.fillStyle = t.track;
-      rr(ctx, trackX, y + 7, barMax, rowH - 16, (rowH - 16) / 2); ctx.fill();
-      // البار
-      var bw = Math.max(4, (it.value / max) * barMax);
-      var bx = x0 - labelW - bw;
-      ctx.fillStyle = it.color || gradient(ctx, x0 - labelW, 0, bx, 0, t.c1, t.c2);
-      rr(ctx, bx, y + 7, bw, rowH - 16, (rowH - 16) / 2); ctx.fill();
-      // القيمة
-      ctx.font = FB;
-      var vtxt = String(it.value) + (opts.unit ? ' ' + opts.unit : '');
-      if (bw > ctx.measureText(vtxt).width + 18) {
-        ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
-        ctx.fillText(vtxt, bx + bw / 2, y + rowH / 2);
-      } else {
-        ctx.fillStyle = t.ink; ctx.textAlign = 'right';
-        ctx.fillText(vtxt, bx - 6, y + rowH / 2);
+    if (stacked) {
+      /* ---- تخطيط الموبايل: اسم فوق البار ---- */
+      var padX = 4, nameW = W - padX * 2;
+      var sizes = [13, 12.5, 12, 11.5, 11, 10.5, 10, 9.5];
+      var fs = 10, linesOf = [];
+      for (var si = 0; si < sizes.length; si++) {
+        mctx.font = '500 ' + sizes[si] + 'px ' + FF;
+        linesOf = items.map(function (x) { return wrapText(mctx, x.label, nameW); });
+        var maxL = linesOf.reduce(function (a, l) { return Math.max(a, l.length); }, 0);
+        if (maxL <= 2) { fs = sizes[si]; break; }
       }
-      y += rowH;
+      if (!linesOf.length) linesOf = items.map(function (x) { return [String(x.label)]; });
+      var lineH = fs + 5;
+      var barHgt = 14;
+      var gapName = 5, gapRow = 12;
+      var heights = linesOf.map(function (l) { return l.length * lineH + gapName + barHgt + gapRow; });
+      var total = 8 + heights.reduce(function (a, b) { return a + b; }, 0);
+      h = Math.max(120, total);
+
+      var s = setup(cv, h), ctx = s.ctx, t = s.t;
+      var max = niceMax(Math.max.apply(null, items.map(function (x) { return x.value; })));
+
+      // شبكة رأسية خفيفة
+      ctx.strokeStyle = t.grid; ctx.lineWidth = 1;
+      for (var g = 1; g <= 3; g++) {
+        var gx = padX + ((W - padX * 2) * g) / 4;
+        ctx.beginPath(); ctx.moveTo(gx, 6); ctx.lineTo(gx, h - 6); ctx.stroke();
+      }
+
+      var y = 8;
+      items.forEach(function (x, idx) {
+        var lines = linesOf[idx];
+        ctx.font = '500 ' + fs + 'px ' + FF;
+        ctx.fillStyle = t.ink;
+        ctx.textAlign = rtl ? 'right' : 'left';
+        ctx.direction = 'ltr';
+        var lx = rtl ? W - padX : padX;
+        lines.forEach(function (ln, li) {
+          ctx.fillText(ln, lx, y + lineH / 2 + li * lineH);
+        });
+        var by = y + lines.length * lineH + gapName;
+        // مسار كامل العرض
+        ctx.fillStyle = t.track;
+        rr(ctx, padX, by, W - padX * 2, barHgt, barHgt / 2); ctx.fill();
+        // البار
+        var bw = Math.max(6, (x.value / max) * (W - padX * 2));
+        var bx = rtl ? W - padX - bw : padX;
+        ctx.fillStyle = x.color || gradient(ctx, rtl ? W - padX : padX, 0, rtl ? W - padX - bw : padX + bw, 0, t.c1, t.c2);
+        rr(ctx, bx, by, bw, barHgt, barHgt / 2); ctx.fill();
+        // القيمة
+        ctx.font = FB;
+        var vtxt = String(x.value) + (opts.unit ? ' ' + opts.unit : '');
+        var vw = ctx.measureText(vtxt).width;
+        if (bw > vw + 20) {
+          ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+          ctx.fillText(vtxt, bx + bw / 2, by + barHgt / 2);
+        } else {
+          ctx.fillStyle = t.ink;
+          ctx.textAlign = rtl ? 'left' : 'right';
+          ctx.fillText(vtxt, rtl ? bx - 6 : bx + bw + 6, by + barHgt / 2);
+        }
+        y += heights[idx];
+      });
+      return h;
+    }
+
+    /* ---- تخطيط الديسك توب: الاسم جانب البار ---- */
+    var rowH = opts.rowH || 30;
+    h = Math.max(120, n * rowH + 30);
+    var s2 = setup(cv, h), ctx2 = s2.ctx, t2 = s2.t;
+    var max2 = niceMax(Math.max.apply(null, items.map(function (x) { return x.value; })));
+    var labelW = Math.min(190, Math.max(110, s2.w * 0.46));
+    var valW = 30;
+    var sizes2 = [12, 11.5, 11, 10.5, 10, 9.5];
+    var lfs = 9.5;
+    for (var sj = 0; sj < sizes2.length; sj++) {
+      ctx2.font = '500 ' + sizes2[sj] + 'px ' + FF;
+      var fits = items.every(function (x) { return ctx2.measureText(String(x.label)).width <= labelW - 2; });
+      if (fits) { lfs = sizes2[sj]; break; }
+    }
+    var barMax = Math.max(40, s2.w - labelW - valW - 14);
+    var labelX = rtl ? s2.w - 4 : 4;
+    var trackX = rtl ? labelX - labelW - barMax : labelX + labelW;
+
+    ctx2.strokeStyle = t2.grid; ctx2.lineWidth = 1;
+    for (var gg = 1; gg <= 3; gg++) {
+      var gx2 = trackX + (barMax * gg) / 4;
+      ctx2.beginPath(); ctx2.moveTo(gx2, 6); ctx2.lineTo(gx2, h - 6); ctx2.stroke();
+    }
+
+    var yy2 = 8;
+    items.forEach(function (x) {
+      ctx2.font = '500 ' + lfs + 'px ' + FF; ctx2.fillStyle = t2.ink;
+      ctx2.textAlign = rtl ? 'right' : 'left';
+      ctx2.direction = 'ltr';
+      ctx2.fillText(ell(ctx2, x.label, labelW), labelX, yy2 + rowH / 2);
+      ctx2.fillStyle = t2.track;
+      rr(ctx2, trackX, yy2 + 7, barMax, rowH - 16, (rowH - 16) / 2); ctx2.fill();
+      var bw2 = Math.max(4, (x.value / max2) * barMax);
+      var bx2 = rtl ? labelX - labelW - bw2 : trackX;
+      ctx2.fillStyle = x.color || gradient(ctx2, rtl ? labelX - labelW : trackX, 0, rtl ? labelX - labelW - bw2 : trackX + bw2, 0, t2.c1, t2.c2);
+      rr(ctx2, bx2, yy2 + 7, bw2, rowH - 16, (rowH - 16) / 2); ctx2.fill();
+      ctx2.font = FB;
+      var vtxt2 = String(x.value) + (opts.unit ? ' ' + opts.unit : '');
+      if (bw2 > ctx2.measureText(vtxt2).width + 18) {
+        ctx2.fillStyle = '#fff'; ctx2.textAlign = 'center';
+        ctx2.fillText(vtxt2, bx2 + bw2 / 2, yy2 + rowH / 2);
+      } else {
+        ctx2.fillStyle = t2.ink;
+        ctx2.textAlign = rtl ? 'left' : 'right';
+        ctx2.fillText(vtxt2, rtl ? bx2 - 6 : bx2 + bw2 + 6, yy2 + rowH / 2);
+      }
+      yy2 += rowH;
     });
     return h;
   }
@@ -153,11 +250,13 @@
   function line(cv, series, labels, opts) {
     opts = opts || {};
     var h = opts.h || 230;
+    var rtl = RTL();
     var s = setup(cv, h), ctx = s.ctx, t = s.t;
-    var padT = 26, padB = 30, padL = 32, padR = 12;
+    var padT = 26, padB = 30;
+    var padL = 34, padR = 14;
     var plotW = s.w - padL - padR, plotH = h - padT - padB;
     var n = labels.length;
-    if (!n) { ctx.fillStyle = t.mut; ctx.font = F; ctx.textAlign = 'center'; ctx.fillText('لا توجد بيانات', s.w / 2, h / 2); return h; }
+    if (!n) { noData(s, ctx, h); return h; }
     var all = [];
     series.forEach(function (se) { se.values.forEach(function (v) { all.push(v); }); });
     var max = niceMax(Math.max.apply(null, all.concat([1])));
@@ -166,11 +265,11 @@
     for (var g = 0; g <= 4; g++) {
       var yy = padT + (plotH * g) / 4;
       ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(padL + plotW, yy); ctx.stroke();
-      ctx.fillStyle = t.mut; ctx.font = FS; ctx.textAlign = 'right';
-      ctx.fillText(String(Math.round(max - (max * g) / 4)), padL - 6, yy);
+      ctx.fillStyle = t.mut; ctx.font = FS; ctx.textAlign = rtl ? 'right' : 'left';
+      ctx.fillText(String(Math.round(max - (max * g) / 4)), rtl ? padL - 6 : padL + 4, yy);
     }
 
-    function X(i) { return n === 1 ? padL + plotW / 2 : padL + plotW - (plotW * i) / (n - 1); }
+    function X(i) { return n === 1 ? padL + plotW / 2 : (rtl ? padL + plotW - (plotW * i) / (n - 1) : padL + (plotW * i) / (n - 1)); }
     function Y(v) { return padT + plotH - (v / max) * plotH; }
 
     labels.forEach(function (lb, i) {
@@ -179,7 +278,6 @@
       ctx.fillText(String(lb).slice(5), X(i), padT + plotH + 13);
     });
 
-    // مساحة متدرجة للسلسلة الأولى
     var first = series[0];
     if (first && n > 1) {
       var pts = first.values.map(function (v, i) { return { x: X(i), y: Y(v) }; });
@@ -197,8 +295,8 @@
 
     series.forEach(function (se) {
       var pts = se.values.map(function (v, i) { return { x: X(i), y: Y(v) }; });
-      var mm = monotone(pts);
-      ctx.beginPath(); pathSmooth(ctx, mm);
+      var mm2 = monotone(pts);
+      ctx.beginPath(); pathSmooth(ctx, mm2);
       ctx.strokeStyle = se.color; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       ctx.stroke();
       pts.forEach(function (p) {
@@ -228,13 +326,23 @@
       ctx.fillText(lab, bx + tw / 2, by + 9.5);
     }
 
-    var lx = padL + 2, ly = 8;
-    ctx.textAlign = 'left';
+    var lx = rtl ? s.w - 14 : padL + 2, ly = 8;
+    ctx.textAlign = rtl ? 'right' : 'left';
     series.forEach(function (se) {
-      ctx.fillStyle = se.color; rr(ctx, lx, ly - 4, 9, 9, 3); ctx.fill();
-      ctx.fillStyle = t.ink; ctx.font = FS;
-      ctx.fillText(se.name, lx + 13, ly + 1);
-      lx += 13 + ctx.measureText(se.name).width + 14;
+      var tx = lx;
+      if (rtl) {
+        // المفتاح من اليمين للشمال
+        ctx.fillStyle = t.ink; ctx.font = FS;
+        ctx.fillText(se.name, tx, ly + 1);
+        var w0 = ctx.measureText(se.name).width;
+        ctx.fillStyle = se.color; rr(ctx, tx - w0 - 13, ly - 4, 9, 9, 3); ctx.fill();
+        lx = tx - w0 - 27;
+      } else {
+        ctx.fillStyle = se.color; rr(ctx, tx, ly - 4, 9, 9, 3); ctx.fill();
+        ctx.fillStyle = t.ink; ctx.font = FS;
+        ctx.fillText(se.name, tx + 13, ly + 1);
+        lx += 13 + ctx.measureText(se.name).width + 14;
+      }
     });
     return h;
   }
@@ -255,7 +363,6 @@
     var cx = s.w / 2, cy = h / 2 - 8;
     var R = Math.min(s.w * 0.30, h * 0.38);
     var thick = Math.max(14, R * 0.30);
-    var inner = R - thick;
 
     ctx.beginPath(); ctx.arc(cx, cy, R - thick / 2, 0, Math.PI * 2);
     ctx.strokeStyle = t.track; ctx.lineWidth = thick; ctx.stroke();
@@ -279,7 +386,7 @@
     ctx.fillStyle = t.ink; ctx.font = "700 26px " + FF;
     ctx.fillText(total ? pct + '%' : '—', cx, cy - 2);
     ctx.fillStyle = t.mut; ctx.font = FS;
-    ctx.fillText(total ? 'التزام بالموقع' : 'لا توجد بيانات', cx, cy + 20);
+    ctx.fillText(total ? T('التزام بالموقع', 'Location match') : T('لا توجد بيانات', 'No data'), cx, cy + 20);
 
     // مفتاح أسفل الرسم
     var lx = 10, ly = h - 14;
@@ -298,22 +405,23 @@
   function barV(cv, items, opts) {
     opts = opts || {};
     var h = opts.h || 240;
+    var rtl = RTL();
     var s = setup(cv, h), ctx = s.ctx, t = s.t;
-    var padT = 20, padB = 48, padL = 32, padR = 10;
+    var padT = 20, padB = 48, padL = 34, padR = 12;
     var plotW = s.w - padL - padR, plotH = h - padT - padB;
     var n = items.length;
-    if (!n) { ctx.fillStyle = t.mut; ctx.font = F; ctx.textAlign = 'center'; ctx.fillText('لا توجد بيانات', s.w / 2, h / 2); return h; }
+    if (!n) { noData(s, ctx, h); return h; }
     var max = niceMax(Math.max.apply(null, items.map(function (i) { return i.value; })));
     ctx.strokeStyle = t.grid;
     for (var g = 0; g <= 3; g++) {
       var yy = padT + (plotH * g) / 3;
       ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(padL + plotW, yy); ctx.stroke();
-      ctx.fillStyle = t.mut; ctx.font = FS; ctx.textAlign = 'right';
-      ctx.fillText(String(Math.round(max - (max * g) / 3)), padL - 6, yy);
+      ctx.fillStyle = t.mut; ctx.font = FS; ctx.textAlign = rtl ? 'right' : 'left';
+      ctx.fillText(String(Math.round(max - (max * g) / 3)), rtl ? padL - 6 : padL + 4, yy);
     }
     var slot = plotW / n, bw = Math.min(30, slot * 0.6);
     items.forEach(function (it, i) {
-      var x = padL + plotW - slot * (i + 0.5);
+      var x = rtl ? padL + plotW - slot * (i + 0.5) : padL + slot * (i + 0.5);
       var bh = max ? (it.value / max) * plotH : 0;
       var grd = ctx.createLinearGradient(0, padT + plotH - bh, 0, padT + plotH);
       grd.addColorStop(0, t.c1); grd.addColorStop(1, t.c2);
@@ -323,8 +431,8 @@
       ctx.fillText(String(it.value), x, padT + plotH - Math.max(3, bh) - 10);
       ctx.save();
       ctx.translate(x, padT + plotH + 9);
-      ctx.rotate(-Math.PI / 3.4);
-      ctx.fillStyle = t.mut; ctx.font = FS; ctx.textAlign = 'left';
+      ctx.rotate(rtl ? -Math.PI / 3.4 : Math.PI / 3.4);
+      ctx.fillStyle = t.mut; ctx.font = FS; ctx.textAlign = rtl ? 'left' : 'right';
       ctx.fillText(ell(ctx, it.label, 64), 0, 0);
       ctx.restore();
     });

@@ -173,3 +173,10 @@ body.dark .v-warn{color:var(--orange)}
 .kpi-bar{display:block;height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:9px;width:100%}
 .kpi-bar i{display:block;height:100%;border-radius:3px}
 .chart-note{font-size:11px;color:var(--mut);margin-top:6px;text-align:center}
+
+/* ===== زر اللغة + وضع إنجليزي ===== */
+.hdr-btn.txt{font-size:12.5px;font-weight:700;letter-spacing:.4px;font-family:'Readex Pro',Tahoma,sans-serif}
+#gateLang{margin-top:14px;font-size:12px;opacity:.85}
+body.en .hdr-txt h1{font-size:15px;letter-spacing:.1px}
+@media (max-width:430px){.hdr-txt h1{font-size:15px}body.en .hdr-txt h1{font-size:14.5px}.hdr-btn{width:38px;height:38px}}
+body.en .kpi-t{letter-spacing:.1px}

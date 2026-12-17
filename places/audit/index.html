@@ -20,24 +20,25 @@
     <p id="gateSub" class="gate-sub">اختار رمز من 4 إلى 8 أرقام. الرمز بيتخزن مشفّر على الجهاز ده بس.</p>
 
     <div id="setupForm">
-      <label class="fld"><span>الرمز</span>
+      <label class="fld"><span data-en="PIN">الرمز</span>
         <input id="pin1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="••••" aria-label="الرمز">
       </label>
-      <label class="fld"><span>تأكيد الرمز</span>
+      <label class="fld"><span data-en="Confirm PIN">تأكيد الرمز</span>
         <input id="pin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="••••" aria-label="تأكيد الرمز">
       </label>
-      <button id="createBtn" class="btn btn-main gate-btn" type="button">حفظ وفتح</button>
+      <button id="createBtn" class="btn btn-main gate-btn" type="button" data-en="Save and open">حفظ وفتح</button>
     </div>
 
     <div id="unlockForm" hidden>
-      <label class="fld"><span>الرمز</span>
+      <label class="fld"><span data-en="PIN">الرمز</span>
         <input id="pin3" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="••••" aria-label="الرمز">
       </label>
-      <button id="openBtn" class="btn btn-main gate-btn" type="button">دخول</button>
-      <button id="forgotBtn" class="link-btn" type="button">نسيت الرمز</button>
+      <button id="openBtn" class="btn btn-main gate-btn" type="button" data-en="Open">دخول</button>
+      <button id="forgotBtn" class="link-btn" type="button" data-en="Forgot PIN">نسيت الرمز</button>
     </div>
 
     <p id="gateMsg" class="gate-msg" role="status"></p>
+    <button id="gateLang" class="link-btn" type="button">English</button>
   </div>
 </section>
 
@@ -49,12 +50,13 @@
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 11h18"/><path d="M8 15l2 2 4-4"/></svg>
     </div>
     <div class="hdr-txt">
-      <h1>تقرير تحليل الزيارات والحضور</h1>
+      <h1 data-en="Visits &amp; attendance">تحليل الزيارات والحضور</h1>
       <p id="hdrSub">ارفع شيت النظام لتحصل على الأرقام والرسوم</p>
     </div>
-    <button id="themeBtn" class="hdr-btn" type="button" aria-label="الوضع الليلي" title="الوضع الليلي">
+    <button id="themeBtn" class="hdr-btn" type="button" data-en-aria="Dark mode" aria-label="الوضع الليلي" title="الوضع الليلي">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg>
     </button>
+    <button id="langBtn" class="hdr-btn txt" type="button" aria-label="Switch to English" title="Switch to English">EN</button>
   </div>
   <div class="hdr-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 </header>
@@ -62,10 +64,10 @@
 <main class="wrap">
 
   <section class="notice" id="notice">
-    <strong>الأرقام محسوبة من الملف اللي اترفع بس.</strong>
-    <span>مفيش أي داتا تانية داخلة في الحساب.</span>
-    <span class="thr-line">سماحية الموقع: <b id="thrLabel">150</b> متر
-      <label class="thr-edit">تعديل
+    <strong data-en="Every number here is computed from the uploaded file only.">الأرقام محسوبة من الملف اللي اترفع بس.</strong>
+    <span data-en="No other data goes into the calculation.">مفيش أي داتا تانية داخلة في الحساب.</span>
+    <span class="thr-line"><span data-en="Location tolerance:">سماحية الموقع:</span> <b id="thrLabel">150</b> <span data-en="m">متر</span>
+      <label class="thr-edit"><span data-en="edit">تعديل</span>
         <input id="thrInput" type="number" inputmode="numeric" min="10" max="5000" step="10" value="150" aria-label="سماحية الموقع بالمتر">
       </label>
     </span>
@@ -75,86 +77,86 @@
     <div class="up-ico" aria-hidden="true">
       <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
     </div>
-    <h2>ارفع شيت النظام</h2>
-    <p>ملف Excel فيه شيتات «الزيارات» و«الحضور والانصراف»</p>
-    <button id="pickBtn" class="btn btn-main" type="button">اختار الملف</button>
+    <h2 data-en="Upload the system sheet">ارفع شيت النظام</h2>
+    <p data-en="Excel file with the Visits and Attendance sheets">ملف Excel فيه شيتات «الزيارات» و«الحضور والانصراف»</p>
+    <button id="pickBtn" class="btn btn-main" type="button" data-en="Choose file">اختار الملف</button>
     <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" hidden>
     <p class="up-note" id="upNote">xlsx / xls / csv</p>
   </section>
 
   <div id="filters" class="filters" hidden>
     <div class="f-row">
-      <span class="f-lbl">المنطقة</span>
+      <span class="f-lbl" data-en="Region">المنطقة</span>
       <div class="chips" id="regionChips"></div>
     </div>
     <div class="f-dates">
-      <label><span>من</span><input type="date" id="fromDate"></label>
-      <label><span>إلى</span><input type="date" id="toDate"></label>
-      <button id="resetDates" class="mini" type="button">كل الفترة</button>
+      <label><span data-en="From">من</span><input type="date" id="fromDate"></label>
+      <label><span data-en="To">إلى</span><input type="date" id="toDate"></label>
+      <button id="resetDates" class="mini" type="button" data-en="All dates">كل الفترة</button>
     </div>
     <p class="f-meta" id="fMeta"></p>
   </div>
 
   <div id="report" hidden>
 
-    <h2 class="sec">الأرقام الأساسية</h2>
+    <h2 class="sec" data-en="Key numbers">الأرقام الأساسية</h2>
     <div class="kpis" id="kpis"></div>
 
-    <h2 class="sec">الرسوم</h2>
+    <h2 class="sec" data-en="Charts">الرسوم</h2>
     <div class="card chart-card">
       <div class="card-head">
-        <div><h3>السجلات حسب المندوب</h3><p id="barSub">عدد الزيارات</p></div>
+        <div><h3 data-en="Records by rep">السجلات حسب المندوب</h3><p id="barSub">عدد الزيارات</p></div>
         <div class="seg" role="group">
-          <button class="seg-b on" data-mode="visits" type="button">زيارات</button>
-          <button class="seg-b" data-mode="att" type="button">حضور</button>
+          <button class="seg-b on" data-mode="visits" type="button" data-en="Visits">زيارات</button>
+          <button class="seg-b" data-mode="att" type="button" data-en="Attendance">حضور</button>
         </div>
       </div>
       <canvas id="barChart" height="240"></canvas>
       <p class="chart-note" id="barNote" hidden>والباقي في الإكسل</p>
-      <button id="barToggle" class="png-btn" type="button" hidden>اعرض كل المندوبين</button>
-      <button class="png-btn" data-png="barChart" type="button">تنزيل الرسم PNG</button>
+      <button id="barToggle" class="png-btn" type="button" hidden data-en="Show all reps">اعرض كل المندوبين</button>
+      <button class="png-btn" data-png="barChart" type="button" data-en="Download chart PNG">تنزيل الرسم PNG</button>
     </div>
 
     <div class="card chart-card">
       <div class="card-head">
-        <div><h3>ساعات العمل لكل موظف</h3><p id="hoursSub">—</p></div>
+        <div><h3 data-en="Work hours per employee">ساعات العمل لكل موظف</h3><p id="hoursSub">—</p></div>
       </div>
       <canvas id="hoursChart" height="240"></canvas>
       <p class="chart-note" id="hoursNote" hidden></p>
-      <button id="hoursToggle" class="png-btn" type="button" hidden>اعرض كل الموظفين</button>
-      <button class="png-btn" data-png="hoursChart" type="button">تنزيل الرسم PNG</button>
+      <button id="hoursToggle" class="png-btn" type="button" hidden data-en="Show all employees">اعرض كل الموظفين</button>
+      <button class="png-btn" data-png="hoursChart" type="button" data-en="Download chart PNG">تنزيل الرسم PNG</button>
     </div>
 
     <div class="card chart-card">
-      <div class="card-head"><div><h3>الاتجاه اليومي</h3><p>الزيارات وسجلات الحضور لكل يوم</p></div></div>
+      <div class="card-head"><div><h3 data-en="Daily trend">الاتجاه اليومي</h3><p data-en="Visits and attendance records per day">الزيارات وسجلات الحضور لكل يوم</p></div></div>
       <canvas id="lineChart" height="220"></canvas>
-      <button class="png-btn" data-png="lineChart" type="button">تنزيل الرسم PNG</button>
+      <button class="png-btn" data-png="lineChart" type="button" data-en="Download chart PNG">تنزيل الرسم PNG</button>
     </div>
 
     <div class="card chart-card">
-      <div class="card-head"><div><h3>الالتزام بالموقع</h3><p>مطابق · مش مطابق · بيانات ناقصة</p></div></div>
+      <div class="card-head"><div><h3 data-en="Location compliance">الالتزام بالموقع</h3><p data-en="Match · Mismatch · Missing data">مطابق · مش مطابق · بيانات ناقصة</p></div></div>
       <canvas id="donutChart" height="250"></canvas>
-      <button class="png-btn" data-png="donutChart" type="button">تنزيل الرسم PNG</button>
+      <button class="png-btn" data-png="donutChart" type="button" data-en="Download chart PNG">تنزيل الرسم PNG</button>
     </div>
 
     <div class="card chart-card">
-      <div class="card-head"><div><h3>الزيارات حسب المحافظة</h3><p>مرتبة من الأعلى للأقل</p></div></div>
+      <div class="card-head"><div><h3 data-en="Visits by governorate">الزيارات حسب المحافظة</h3><p data-en="Highest to lowest">مرتبة من الأعلى للأقل</p></div></div>
       <canvas id="govChart" height="240"></canvas>
-      <button class="png-btn" data-png="govChart" type="button">تنزيل الرسم PNG</button>
+      <button class="png-btn" data-png="govChart" type="button" data-en="Download chart PNG">تنزيل الرسم PNG</button>
     </div>
 
-    <h2 class="sec">الالتزام بالموقع</h2>
+    <h2 class="sec" data-en="Location compliance">الالتزام بالموقع</h2>
     <div class="card">
       <p class="hint" id="locHint"></p>
       <div class="loc-list" id="locList"></div>
     </div>
 
-    <h2 class="sec">تفصيل المندوبين</h2>
+    <h2 class="sec" data-en="Rep breakdown">تفصيل المندوبين</h2>
     <div class="card">
       <div class="tbl-wrap">
         <table class="tbl tbl-people" id="peopleTbl">
           <thead><tr>
-            <th>المندوب</th><th>المنطقة</th><th>زيارات</th><th>مكتملة</th><th>مسودات</th><th>في الموعد</th><th>حضور</th><th>انصراف</th><th>متوسط اليوم</th><th>أبكر حضور</th>
+            <th data-en="Rep">المندوب</th><th data-en="Region">المنطقة</th><th data-en="Visits">زيارات</th><th data-en="Done">مكتملة</th><th data-en="Drafts">مسودات</th><th data-en="On time">في الموعد</th><th data-en="In">حضور</th><th data-en="Out">انصراف</th><th data-en="Avg day">متوسط اليوم</th><th data-en="First in">أبكر حضور</th>
           </tr></thead>
           <tbody></tbody>
         </table>
@@ -162,15 +164,15 @@
     </div>
 
     <div class="dl">
-      <button id="dlExcel" class="btn btn-main" type="button">تنزيل إكسل</button>
-      <button id="dlPng" class="btn btn-alt" type="button">تنزيل الصور</button>
+      <button id="dlExcel" class="btn btn-main" type="button" data-en="Download Excel">تنزيل إكسل</button>
+      <button id="dlPng" class="btn btn-alt" type="button" data-en="Download images">تنزيل الصور</button>
     </div>
-    <p class="foot">الشيت بيترفع ويتقرأ جوه المتصفح بس — مفيش أي رفع لأي سيرفر، والداتا مش بتطلع من الموبايل.</p>
-    <p class="foot">الملف اللي اترفع: <span id="fileName">—</span> · آخر تحليل: <span id="runAt">—</span></p>
+    <p class="foot" data-en="The sheet is opened and read inside this browser only. Nothing is uploaded to any server, and the data never leaves the phone.">الشيت بيترفع ويتقرأ جوه المتصفح بس — مفيش أي رفع لأي سيرفر، والداتا مش بتطلع من الموبايل.</p>
+    <p class="foot"><span data-en="File:">الملف اللي اترفع:</span> <span id="fileName">—</span> · <span data-en="Last analysis:">آخر تحليل:</span> <span id="runAt">—</span></p>
   </div>
 
   <div id="empty" class="empty">
-    <p>لسه مفيش شيت مرفوع. اختار ملف التصدير من النظام وابدأ.</p>
+    <p data-en="No sheet uploaded yet. Choose the system export file to start.">لسه مفيش شيت مرفوع. اختار ملف التصدير من النظام وابدأ.</p>
   </div>
 </main>
 </div>
@@ -178,6 +180,7 @@
 <div id="toast" class="toast" hidden></div>
 
 <script src="xlsx.min.js"></script>
+<script src="i18n.js"></script>
 <script src="core.js"></script>
 <script src="charts.js"></script>
 <script src="export.js"></script>

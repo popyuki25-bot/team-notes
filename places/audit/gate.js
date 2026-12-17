@@ -48,6 +48,7 @@
 
   var rec = read(KEY);
   var tries = read(TRY) || { n: 0, until: 0 };
+  function T(ar, en) { return window.I18N ? I18N.t(ar, en) : ar; }
   var timer = null;
 
   function lockLeft() { return Math.max(0, (tries.until || 0) - Date.now()); }
@@ -58,7 +59,8 @@
     if (left > 0) {
       $('openBtn').disabled = true;
       $('pin3').disabled = true;
-      say('الرمز غلط ' + MAX_TRIES + ' مرات. جرّب تاني بعد ' + Math.ceil(left / 1000) + ' ثانية.');
+      say(T('الرمز غلط ' + MAX_TRIES + ' مرات. جرّب تاني بعد ' + Math.ceil(left / 1000) + ' ثانية.',
+        'Wrong PIN ' + MAX_TRIES + ' times. Try again in ' + Math.ceil(left / 1000) + ' seconds.'));
       clearInterval(timer);
       timer = setInterval(function () {
         var l = lockLeft();
@@ -69,7 +71,8 @@
           $('pin3').focus();
           say('');
         } else {
-          say('الرمز غلط ' + MAX_TRIES + ' مرات. جرّب تاني بعد ' + Math.ceil(l / 1000) + ' ثانية.');
+          say(T('الرمز غلط ' + MAX_TRIES + ' مرات. جرّب تاني بعد ' + Math.ceil(l / 1000) + ' ثانية.',
+            'Wrong PIN ' + MAX_TRIES + ' times. Try again in ' + Math.ceil(l / 1000) + ' seconds.'));
         }
       }, 500);
     } else {
@@ -81,14 +84,14 @@
   function mode() {
     rec = read(KEY);
     if (rec && rec.hash) {
-      $('gateTitle').textContent = 'ادخل الرمز';
-      $('gateSub').textContent = 'الصفحة دي محمية برمز على الجهاز ده.';
+      $('gateTitle').textContent = T('ادخل الرمز', 'Enter PIN');
+      $('gateSub').textContent = T('الصفحة دي محمية برمز على الجهاز ده.', 'This page is protected by a PIN on this device.');
       show(setupForm, false); show(unlockForm, true);
       renderLock();
       setTimeout(function () { if (!$('pin3').disabled) $('pin3').focus(); }, 120);
     } else {
-      $('gateTitle').textContent = 'إعداد رمز الدخول';
-      $('gateSub').textContent = 'اختار رمز من 4 إلى 8 أرقام. الرمز بيتخزن مشفّر على الجهاز ده بس.';
+      $('gateTitle').textContent = T('إعداد رمز الدخول', 'Set your PIN');
+      $('gateSub').textContent = T('اختار رمز من 4 إلى 8 أرقام. الرمز بيتخزن مشفّر على الجهاز ده بس.', 'Choose a 4 to 8 digit PIN. It is stored hashed on this device only.');
       show(setupForm, true); show(unlockForm, false);
       say('');
       setTimeout(function () { $('pin1').focus(); }, 120);
@@ -105,8 +108,8 @@
 
   $('createBtn').addEventListener('click', function () {
     var p1 = digits($('pin1')), p2 = digits($('pin2'));
-    if (p1.length < 4 || p1.length > 8) return say('الرمز لازم يكون من 4 إلى 8 أرقام.');
-    if (p1 !== p2) return say('الرمزين مش زي بعض.');
+    if (p1.length < 4 || p1.length > 8) return say(T('الرمز لازم يكون من 4 إلى 8 أرقام.', 'The PIN must be 4 to 8 digits.'));
+    if (p1 !== p2) return say(T('الرمزين مش زي بعض.', 'The two PINs do not match.'));
     var salt = randSalt();
     $('createBtn').disabled = true;
     hash(p1, salt).then(function (h) {
@@ -114,11 +117,11 @@
       write(TRY, { n: 0, until: 0 });
       $('pin1').value = ''; $('pin2').value = '';
       $('createBtn').disabled = false;
-      say('تم حفظ الرمز.', true);
+      say(T('تم حفظ الرمز.', 'PIN saved.'), true);
       open();
     }).catch(function () {
       $('createBtn').disabled = false;
-      say('تعذر حفظ الرمز على الجهاز ده.');
+      say(T('تعذر حفظ الرمز على الجهاز ده.', 'Could not save the PIN on this device.'));
     });
   });
 
@@ -128,7 +131,7 @@
   function attempt() {
     if (lockLeft() > 0) return renderLock();
     var p = digits($('pin3'));
-    if (p.length < 4) return say('ادخل الرمز كامل.');
+    if (p.length < 4) return say(T('ادخل الرمز كامل.', 'Enter the full PIN.'));
     var r = read(KEY);
     if (!r || !r.hash) return mode();
     $('openBtn').disabled = true;
@@ -148,18 +151,18 @@
         } else {
           write(TRY, { n: n, until: 0 });
           $('pin3').value = '';
-          say('الرمز غلط. باقي ' + (MAX_TRIES - n) + ' محاولة.');
+          say(T('الرمز غلط. باقي ' + (MAX_TRIES - n) + ' محاولة.', 'Wrong PIN. ' + (MAX_TRIES - n) + ' tries left.'));
           $('pin3').focus();
         }
       }
     }).catch(function () {
       $('openBtn').disabled = false;
-      say('تعذر التحقق من الرمز.');
+      say(T('تعذر التحقق من الرمز.', 'Could not verify the PIN.'));
     });
   }
 
   $('forgotBtn').addEventListener('click', function () {
-    if (!window.confirm('هيتشال الرمز المحفوظ وترجع لإعداد رمز جديد. تكمل؟')) return;
+    if (!window.confirm(T('هيتشال الرمز المحفوظ وترجع لإعداد رمز جديد. تكمل؟', 'The saved PIN will be removed and you will set a new one. Continue?'))) return;
     drop(KEY); drop(TRY);
     $('pin1').value = ''; $('pin2').value = '';
     mode();
@@ -170,6 +173,17 @@
     el.addEventListener('input', function () { el.value = digits(el); say(''); });
     if (pair[1]) el.addEventListener('keydown', function (e) { if (e.key === 'Enter') $(pair[1]).focus(); });
   });
+
+  var gl = document.getElementById('gateLang');
+  if (gl) {
+    gl.addEventListener('click', function () { if (window.I18N) I18N.set(I18N.lang === 'en' ? 'ar' : 'en'); });
+  }
+  document.addEventListener('aman-lang', function () {
+    if (gl) gl.textContent = (window.I18N && I18N.lang === 'en') ? 'عربي' : 'English';
+    if (!app.hidden) return;
+    mode();
+  });
+  if (gl) gl.textContent = (window.I18N && I18N.lang === 'en') ? 'عربي' : 'English';
 
   mode();
 })();

@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var T = function (ar, en) { return window.I18N ? I18N.t(ar, en) : ar; };
+  var isEN = function () { return window.I18N && I18N.lang === 'en'; };
 
   var state = {
     visits: [], attendance: [], regions: [], dates: [],
@@ -24,12 +26,14 @@
   }
   function regionLabel(r) {
     var map = { 'Upper Egypt': 'صعيد مصر', 'Greater Cairo': 'القاهرة الكبرى', 'Delta': 'الدلتا', 'Canal': 'القناة', 'Giza': 'الجيزة', 'Cairo': 'القاهرة', 'Alexandria': 'الإسكندرية' };
+    if (isEN()) return r;
     return map[r] || r;
   }
+  function allRegions() { return T('كل المناطق', 'All regions'); }
   function periodTxt() {
     if (state.from && state.to && state.from === state.to) return state.from;
     if (state.from && state.to) return state.from + ' → ' + state.to;
-    return state.from || state.to || 'كل الفترة';
+    return state.from || state.to || T('كل الفترة', 'All dates');
   }
 
   /* ---------- الثيم ---------- */
@@ -46,6 +50,16 @@
   $('themeBtn').addEventListener('click', function () {
     applyTheme(!document.body.classList.contains('dark'));
     if (state.model) renderCharts();
+  });
+
+  /* ---------- اللغة ---------- */
+  $('langBtn').addEventListener('click', function () {
+    if (!window.I18N) return;
+    I18N.set(I18N.lang === 'en' ? 'ar' : 'en');
+  });
+  document.addEventListener('aman-lang', function () {
+    if (state.model) { renderRegions(); render(); }
+    else { $('hdrSub').textContent = T('ارفع شيت النظام لتحصل على الأرقام والرسوم', 'Upload the system sheet to get the numbers and charts'); }
   });
 
   /* ---------- قراءة الملف ---------- */
@@ -99,14 +113,14 @@
 
   function handleFile(file) {
     if (!file) return;
-    $('upNote').textContent = 'بيقرأ الملف…';
+    $('upNote').textContent = T('بيقرأ الملف…', 'Reading file…');
     var reader = new FileReader();
     reader.onload = function (e) {
       try {
         var wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: true });
         var vName = findSheet(wb, ['الزيارات', 'زيار']);
         var aName = findSheet(wb, ['الحضور', 'انصراف']);
-        if (!vName && !aName) throw new Error('مفيش شيت «الزيارات» ولا «الحضور والانصراف» في الملف');
+        if (!vName && !aName) throw new Error(T('مفيش شيت «الزيارات» ولا «الحضور والانصراف» في الملف', 'This file has no "Visits" or "Attendance" sheet'));
         var pName = findSheet(wb, ['الخطة', 'خطه', 'خطة']);
         var vv = vName ? rowsAndLinks(wb.Sheets[vName]) : { rows: [], links: [] };
         var aa = aName ? rowsAndLinks(wb.Sheets[aName]) : { rows: [] };
@@ -114,7 +128,7 @@
         state.visits = Core.toVisits(vv.rows, vv.links);
         state.attendance = Core.toAttendance(aa.rows);
         state.plan = Core.toPlan(pp.rows, pp.links);
-        if (!state.visits.length && !state.attendance.length) throw new Error('الشيتات موجودة بس مفيش صفوف بيانات');
+        if (!state.visits.length && !state.attendance.length) throw new Error(T('الشيتات موجودة بس مفيش صفوف بيانات', 'The sheets are there but have no data rows'));
         state.fileName = file.name;
         var regs = {}, dts = {};
         state.visits.concat(state.attendance).forEach(function (x) {
@@ -130,10 +144,10 @@
         Promise.all([loadIndex(), loadEntities()]).then(function () { showReport(); });
       } catch (err) {
         $('upNote').textContent = 'xlsx / xls / csv';
-        toast(err.message || 'تعذر قراءة الملف', true);
+        toast(err.message || T('تعذر قراءة الملف', 'Could not read the file'), true);
       }
     };
-    reader.onerror = function () { toast('تعذر قراءة الملف من الجهاز', true); };
+    reader.onerror = function () { toast(T('تعذر قراءة الملف من الجهاز', 'Could not read the file from this device'), true); };
     reader.readAsArrayBuffer(file);
   }
 
@@ -150,7 +164,7 @@
     $('empty').hidden = true;
     $('filters').hidden = false;
     $('report').hidden = false;
-    $('hdrSub').textContent = periodTxt() + ' · ' + (state.region === 'all' ? 'كل المناطق' : regionLabel(state.region));
+    $('hdrSub').textContent = periodTxt() + ' · ' + (state.region === 'all' ? allRegions() : regionLabel(state.region));
     renderRegions();
     render();
   }
@@ -158,7 +172,7 @@
   function renderRegions() {
     var box = $('regionChips');
     box.innerHTML = '';
-    var items = [{ k: 'all', t: 'الكل' }].concat(state.regions.map(function (r) { return { k: r, t: regionLabel(r) }; }));
+    var items = [{ k: 'all', t: T('الكل', 'All') }].concat(state.regions.map(function (r) { return { k: r, t: regionLabel(r) }; }));
     items.forEach(function (it) {
       var b = document.createElement('button');
       b.type = 'button';
@@ -232,25 +246,28 @@
       threshold: state.threshold, locIndex: state.locIndex || null, plan: state.plan || [], entities: state.entities || null
     });
     state.model = m;
-    $('hdrSub').textContent = periodTxt() + ' · ' + (state.region === 'all' ? 'كل المناطق' : regionLabel(state.region));
+    $('hdrSub').textContent = periodTxt() + ' · ' + (state.region === 'all' ? allRegions() : regionLabel(state.region));
 
     /* كروت */
     var k = m.kpi;
+    var PCT_T = T('% من الإجمالي', '% of total');
+    var PCT_R = T('% من السجلات', '% of records');
+    var HRS = T('ساعة', 'hours');
     var avgTxt = k.avgDur == null ? '—' : Core.fmtDuration(k.avgDur);
     var html = '';
-    html += kpiCard('c-petrol', IC.cal, 'إجمالي الزيارات', num(k.visits), k.completed + ' مكتملة', 100);
-    html += kpiCard('c-green', IC.ok, 'زيارات مكتملة', num(k.completed), pctOf(k.completed, k.visits) + '% من الإجمالي', pctOf(k.completed, k.visits));
-    html += kpiCard('c-orange', IC.pen, 'مسودات', num(k.drafts), pctOf(k.drafts, k.visits) + '% من الإجمالي', pctOf(k.drafts, k.visits));
-    html += kpiCard('c-sky', IC.clock, 'زيارات في الموعد', num(k.onTime), pctOf(k.onTime, k.visits) + '% من الإجمالي', pctOf(k.onTime, k.visits));
-    html += kpiCard('c-burg', IC.out, 'زيارات خارج الموعد', num(k.late), pctOf(k.late, k.visits) + '% من الإجمالي', pctOf(k.late, k.visits));
-    html += kpiCard('c-navy', IC.cal, 'سجلات الحضور', num(k.att), 'سجل حضور', 100);
-    html += kpiCard('c-green', IC.ok, 'سجّلوا انصراف', num(k.checkouts), pctOf(k.checkouts, k.att) + '% من السجلات', pctOf(k.checkouts, k.att));
-    html += kpiCard('c-orange', IC.pen, 'حضروا بدون انصراف', num(k.missingCheckout), pctOf(k.missingCheckout, k.att) + '% من السجلات', pctOf(k.missingCheckout, k.att));
-    html += kpiCard('c-petrol', IC.clock, 'متوسط مدة اليوم', avgTxt, 'ساعة · ' + k.durCount + ' سجل فيه انصراف', null);
-    html += kpiCard('c-sky', IC.sun, 'أبكر حضور', k.earliest ? Core.fmtTime(k.earliest.min) : '—', k.earliest ? k.earliest.name.split(' ').slice(0, 2).join(' ') : '—', null);
-    html += kpiCard('c-burg', IC.moon, 'أطول يوم', k.longest ? Core.fmtDuration(k.longest.min) : '—', k.longest ? 'ساعة · ' + k.longest.name.split(' ').slice(0, 2).join(' ') : '—', null);
+    html += kpiCard('c-petrol', IC.cal, T('إجمالي الزيارات', 'Total visits'), num(k.visits), k.completed + ' ' + T('مكتملة', 'completed'), 100);
+    html += kpiCard('c-green', IC.ok, T('زيارات مكتملة', 'Completed visits'), num(k.completed), pctOf(k.completed, k.visits) + PCT_T, pctOf(k.completed, k.visits));
+    html += kpiCard('c-orange', IC.pen, T('مسودات', 'Drafts'), num(k.drafts), pctOf(k.drafts, k.visits) + PCT_T, pctOf(k.drafts, k.visits));
+    html += kpiCard('c-sky', IC.clock, T('زيارات في الموعد', 'Visits on time'), num(k.onTime), pctOf(k.onTime, k.visits) + PCT_T, pctOf(k.onTime, k.visits));
+    html += kpiCard('c-burg', IC.out, T('زيارات خارج الموعد', 'Visits late'), num(k.late), pctOf(k.late, k.visits) + PCT_T, pctOf(k.late, k.visits));
+    html += kpiCard('c-navy', IC.cal, T('سجلات الحضور', 'Attendance records'), num(k.att), T('سجل حضور', 'check-ins'), 100);
+    html += kpiCard('c-green', IC.ok, T('سجّلوا انصراف', 'Checked out'), num(k.checkouts), pctOf(k.checkouts, k.att) + PCT_R, pctOf(k.checkouts, k.att));
+    html += kpiCard('c-orange', IC.pen, T('حضروا بدون انصراف', 'No check-out'), num(k.missingCheckout), pctOf(k.missingCheckout, k.att) + PCT_R, pctOf(k.missingCheckout, k.att));
+    html += kpiCard('c-petrol', IC.clock, T('متوسط مدة اليوم', 'Average day'), avgTxt, HRS + ' · ' + k.durCount + ' ' + T('سجل فيه انصراف', 'records with a check-out'), null);
+    html += kpiCard('c-sky', IC.sun, T('أبكر حضور', 'Earliest check-in'), k.earliest ? Core.fmtTime(k.earliest.min) : '—', k.earliest ? k.earliest.name.split(' ').slice(0, 2).join(' ') : '—', null);
+    html += kpiCard('c-burg', IC.moon, T('أطول يوم', 'Longest day'), k.longest ? Core.fmtDuration(k.longest.min) : '—', k.longest ? HRS + ' · ' + k.longest.name.split(' ').slice(0, 2).join(' ') : '—', null);
     var dist = m.totals.match + m.totals.mismatch;
-    html += kpiCard('c-green', IC.ok, 'زيارات مطابقة للموقع', num(m.totals.match), dist ? 'من ' + num(dist) + ' ليها مسافة' : 'مفيش مسافات', pctOf(m.totals.match, dist));
+    html += kpiCard('c-green', IC.ok, T('زيارات مطابقة للموقع', 'Location matches'), num(m.totals.match), dist ? T('من ', 'out of ') + num(dist) + T(' ليها مسافة', ' with a distance') : T('مفيش مسافات', 'No distances'), pctOf(m.totals.match, dist));
     $('kpis').innerHTML = html;
 
     /* جدول الالتزام */
@@ -261,11 +278,11 @@
       var el = document.createElement('div');
       el.className = 'loc-item';
       el.innerHTML = '<div class="loc-main"><div class="loc-name">' + esc(c.name) + '</div>' +
-        '<div class="loc-meta">زيارات <b>' + num(c.visits) + '</b> · مطابق <b>' + num(c.match) + '</b> · مش مطابق <b>' + num(c.mismatch) + '</b> · مراجعة <b>' + num(c.review) + '</b> · ناقص <b>' + num(c.missing) + '</b></div></div>' +
-        '<div class="loc-end"><span class="pill b-' + c.band + '">' + pct + '</span><span class="verdict v-' + c.band + '">' + c.verdict + '</span></div>';
+        '<div class="loc-meta">' + T('زيارات', 'Visits') + ' <b>' + num(c.visits) + '</b> · ' + T('مطابق', 'Match') + ' <b>' + num(c.match) + '</b> · ' + T('مش مطابق', 'Mismatch') + ' <b>' + num(c.mismatch) + '</b> · ' + T('مراجعة', 'Review') + ' <b>' + num(c.review) + '</b> · ' + T('ناقص', 'Missing') + ' <b>' + num(c.missing) + '</b></div></div>' +
+        '<div class="loc-end"><span class="pill b-' + c.band + '">' + pct + '</span><span class="verdict v-' + c.band + '">' + T(c.verdict) + '</span></div>';
       lc.appendChild(el);
     });
-    if (!m.compliance.length) lc.innerHTML = '<p class="hint">مفيش زيارات في الفلتر الحالي</p>';
+    if (!m.compliance.length) lc.innerHTML = '<p class="hint">' + T('مفيش زيارات في الفلتر الحالي', 'No visits in this filter') + '</p>';
 
     /* جدول المندوبين */
     var pb = $('peopleTbl').querySelector('tbody');
@@ -278,20 +295,24 @@
         '<td>' + (p.avgDur == null ? '—' : Core.fmtDuration(p.avgDur)) + '</td><td>' + (p.earliestTxt || '—') + '</td>';
       pb.appendChild(tr);
     });
-    if (!m.people.length) pb.innerHTML = '<tr><td colspan="10">مفيش بيانات</td></tr>';
+    if (!m.people.length) pb.innerHTML = '<tr><td colspan="10">' + T('مفيش بيانات', 'No data') + '</td></tr>';
 
     /* ملاحظة المصدر */
     var tt = m.totals;
-    $('locHint').innerHTML = 'المسافة بتتحسب بالأولوية: (1) إحداثيات الجهة المخططة من الشيت، (2) ملف إحداثيات الجهات، (3) عمود «بعد موقع الانتهاء (متر)» من النظام، (4) دليل الأماكن. ولو الجهة في الملف بدرجة «غير محدد» بتتحسب «مش متحقق» وبتتعامل كبيانات ناقصة، والجهات المؤكدة/المرجّحة بتستخدم نصف قطرها الخاص. السماحية <b>' + m.threshold + ' متر</b>. ' +
-      'في الفلتر الحالي: ' + num(tt.match) + ' مطابق · ' + num(tt.mismatch) + ' مش مطابق · ' + num(tt.review) + ' مراجعة · ' + num(tt.missing) + ' بيانات ناقصة. ' +
-      'النسبة = مطابق ÷ (مطابق + مش مطابق).<br>' +
-      'إحداثيات فعلية: <b>' + num(tt.withCoord) + '</b> زيارة · إحداثيات مخططة: <b>' + num(tt.withPlan) + '</b> زيارة · ' +
-      'اتحسبت من الخطة: <b>' + num(tt.srcPlan) + '</b> · من ملف الجهات: <b>' + num(tt.srcEntity) + '</b> · من النظام: <b>' + num(tt.srcSystem) + '</b> · من دليل الأماكن: <b>' + num(tt.srcDir) + '</b>' +
-      (tt.unverified ? ' · جهات غير محددة (مش متحقق): <b>' + num(tt.unverified) + '</b>' : '');
+    $('locHint').innerHTML = T(
+      'المسافة بتتحسب بالأولوية: (1) إحداثيات الجهة المخططة من الشيت، (2) ملف إحداثيات الجهات، (3) عمود «بعد موقع الانتهاء (متر)» من النظام، (4) دليل الأماكن. ولو الجهة في الملف بدرجة «غير محدد» بتتحسب «مش متحقق» وبتتعامل كبيانات ناقصة، والجهات المؤكدة/المرجّحة بتستخدم نصف قطرها الخاص. ',
+      'Distance is resolved in this order: (1) planned-entity coordinates from the sheet, (2) the entity coordinates file, (3) the system\u2019s “distance from end location (m)” column, (4) the places directory. An entity marked “not set” in the file counts as unverified and is treated as missing data, and confirmed/likely entities use their own radius. '
+    ) +
+      T('السماحية ', 'Tolerance ') + '<b>' + m.threshold + T(' متر', ' m') + '</b>. ' +
+      T('في الفلتر الحالي: ', 'In this filter: ') + num(tt.match) + T(' مطابق · ', ' match · ') + num(tt.mismatch) + T(' مش مطابق · ', ' mismatch · ') + num(tt.review) + T(' مراجعة · ', ' review · ') + num(tt.missing) + T(' بيانات ناقصة. ', ' missing. ') +
+      T('النسبة = مطابق ÷ (مطابق + مش مطابق).', 'Percentage = match / (match + mismatch).') + '<br>' +
+      T('إحداثيات فعلية: ', 'Actual coordinates: ') + '<b>' + num(tt.withCoord) + '</b> ' + T('زيارة · إحداثيات مخططة: ', 'visits · planned coordinates: ') + '<b>' + num(tt.withPlan) + '</b> ' + T('زيارة · ', 'visits · ') +
+      T('اتحسبت من الخطة: ', 'from the plan sheet: ') + '<b>' + num(tt.srcPlan) + '</b> · ' + T('من ملف الجهات: ', 'from the entity file: ') + '<b>' + num(tt.srcEntity) + '</b> · ' + T('من النظام: ', 'from the system: ') + '<b>' + num(tt.srcSystem) + '</b> · ' + T('من دليل الأماكن: ', 'from the places directory: ') + '<b>' + num(tt.srcDir) + '</b>' +
+      (tt.unverified ? T(' · جهات غير محددة (مش متحقق): ', ' · unverified entities: ') + '<b>' + num(tt.unverified) + '</b>' : '');
 
     $('fileName').textContent = state.fileName;
-    $('runAt').textContent = new Date().toLocaleString('ar-EG', { hour12: false });
-    $('fMeta').textContent = 'الفلتر: ' + (state.region === 'all' ? 'كل المناطق' : regionLabel(state.region)) + ' · ' + periodTxt() + ' · ' + num(k.visits) + ' زيارة و' + num(k.att) + ' سجل حضور';
+    $('runAt').textContent = new Date().toLocaleString(isEN() ? 'en-GB' : 'ar-EG-u-nu-latn', { hour12: false });
+    $('fMeta').textContent = T('الفلتر: ', 'Filter: ') + (state.region === 'all' ? allRegions() : regionLabel(state.region)) + ' · ' + periodTxt() + ' · ' + num(k.visits) + T(' زيارة و', ' visits and ') + num(k.att) + T(' سجل حضور', ' attendance records');
 
     renderCharts();
   }
@@ -312,17 +333,18 @@
     }).sort(function (a, b) { return b.value - a.value; });
     var shown = state.showAll ? all : all.slice(0, 15);
     barItems = shown;
-    $('barSub').textContent = (state.mode === 'visits' ? 'عدد الزيارات' : 'عدد سجلات الحضور') +
-      (all.length > 15 ? (state.showAll ? ' · كل المندوبين (' + all.length + ')' : ' · أعلى 15 من ' + all.length) : '');
+    $('barSub').textContent = (state.mode === 'visits' ? T('عدد الزيارات', 'Visit count') : T('عدد سجلات الحضور', 'Attendance records')) +
+      (all.length > 15 ? (state.showAll ? T(' · كل المندوبين (', ' · all reps (') + all.length + ')' : T(' · أعلى 15 من ', ' · top 15 of ') + all.length) : '');
     $('barToggle').hidden = all.length <= 15;
     $('barNote').hidden = !(all.length > 15 && !state.showAll);
-    $('barToggle').textContent = state.showAll ? 'اعرض أعلى 12 بس' : 'اعرض كل المندوبين';
+    $('barNote').textContent = T('والباقي في الإكسل', 'The rest are in the Excel file');
+    $('barToggle').textContent = state.showAll ? T('اعرض أعلى 15 بس', 'Show top 15 only') : T('اعرض كل المندوبين', 'Show all reps');
     Charts.barH($('barChart'), barItems, { rowH: 26 });
 
     var labels = m.daily.map(function (d) { return d.date; });
     Charts.line($('lineChart'), [
-      { name: 'زيارات', color: dark ? '#4cc0ee' : '#0e6b7a', values: m.daily.map(function (d) { return d.visits; }) },
-      { name: 'حضور', color: dark ? '#4cc38a' : '#2f9e6b', values: m.daily.map(function (d) { return d.att; }) }
+      { name: T('زيارات', 'Visits'), color: dark ? '#4cc0ee' : '#0e6b7a', values: m.daily.map(function (d) { return d.visits; }) },
+      { name: T('حضور', 'Attendance'), color: dark ? '#4cc38a' : '#2f9e6b', values: m.daily.map(function (d) { return d.att; }) }
     ], labels, { h: 220 });
 
     // ساعات العمل
@@ -331,21 +353,21 @@
       .sort(function (a, b) { return b.value - a.value; });
     var shownH = state.hoursAll ? hours : hours.slice(0, 15);
     var warnCol = dark ? '#f5a04a' : '#d9650b';
-    Charts.barH($('hoursChart'), shownH.map(function (h) { return { label: h.label, value: h.value, color: h.low ? warnCol : null }; }), { rowH: 30, unit: 'س' });
+    Charts.barH($('hoursChart'), shownH.map(function (h) { return { label: h.label, value: h.value, color: h.low ? warnCol : null }; }), { rowH: 30, unit: T('س', 'h') });
     var tt0 = m.totals;
-    $('hoursSub').textContent = (tt0.hoursCount ? 'المتوسط ' + tt0.hoursAvg + ' س · الوسيط ' + tt0.hoursMedian + ' س · ' + tt0.hoursCount + ' موظف' : 'مفيش سجلات حضور مكتملة') +
-      (hours.length > 15 ? (state.hoursAll ? ' · كل الموظفين' : ' · أعلى 15 من ' + hours.length) : '');
+    $('hoursSub').textContent = (tt0.hoursCount ? T('المتوسط ', 'Average ') + tt0.hoursAvg + T(' س · الوسيط ', ' h · median ') + tt0.hoursMedian + T(' س · ', ' h · ') + tt0.hoursCount + T(' موظف', ' employees') : T('مفيش سجلات حضور مكتملة', 'No complete attendance records')) +
+      (hours.length > 15 ? (state.hoursAll ? T(' · كل الموظفين', ' · all employees') : T(' · أعلى 15 من ', ' · top 15 of ') + hours.length) : '');
     $('hoursToggle').hidden = hours.length <= 15;
-    $('hoursToggle').textContent = state.hoursAll ? 'اعرض أعلى 15 بس' : 'اعرض كل الموظفين';
+    $('hoursToggle').textContent = state.hoursAll ? T('اعرض أعلى 15 بس', 'Show top 15 only') : T('اعرض كل الموظفين', 'Show all employees');
     var openN = m.people.filter(function (p) { return p.openDays > 0; }).length;
     $('hoursNote').hidden = !openN;
-    $('hoursNote').textContent = openN ? 'غير مكتمل: ' + openN + ' موظف عندهم حضور من غير انصراف — مش محسوبين في الساعات.' : '';
+    $('hoursNote').textContent = openN ? T('غير مكتمل: ', 'Incomplete: ') + openN + T(' موظف عندهم حضور من غير انصراف — مش محسوبين في الساعات.', ' employees checked in without checking out, not counted in the hours.') : '';
 
     var t2 = m.totals;
     Charts.donut($('donutChart'), [
-      { label: 'مطابق', value: t2.match, color: dark ? '#4cc38a' : '#2f9e6b' },
-      { label: 'مش مطابق', value: t2.mismatch, color: dark ? '#e2705f' : '#d64541' },
-      { label: 'بيانات ناقصة', value: t2.missing + t2.review, color: dark ? '#5d7686' : '#b8c4cc' }
+      { label: T('مطابق', 'Match'), value: t2.match, color: dark ? '#4cc38a' : '#2f9e6b' },
+      { label: T('مش مطابق', 'Mismatch'), value: t2.mismatch, color: dark ? '#e2705f' : '#d64541' },
+      { label: T('بيانات ناقصة', 'Missing'), value: t2.missing + t2.review, color: dark ? '#5d7686' : '#b8c4cc' }
     ], { h: 250 });
 
     var g = m.byGov.slice(0, 12).map(function (x, i) {
@@ -380,10 +402,10 @@
     try {
       Exporter.downloadExcel(state.model, {
         period: periodTxt(),
-        regionTxt: state.region === 'all' ? 'كل المناطق' : regionLabel(state.region)
+        regionTxt: state.region === 'all' ? allRegions() : regionLabel(state.region)
       });
-      toast('جاري تنزيل ملف الإكسل');
-    } catch (e) { toast('تعذر إنشاء ملف الإكسل: ' + e.message, true); }
+      toast(T('جاري تنزيل ملف الإكسل', 'Downloading the Excel file'));
+    } catch (e) { toast(T('تعذر إنشاء ملف الإكسل: ', 'Could not build the Excel file: ') + e.message, true); }
   });
 
   $('dlPng').addEventListener('click', function () {
@@ -395,8 +417,8 @@
       { canvas: $('donutChart'), name: 'aman-location-compliance-' + st + '.png' },
       { canvas: $('govChart'), name: 'aman-visits-by-gov-' + st + '.png' }
     ];
-    toast('جاري تنزيل الصور…');
-    Exporter.pngAll(list).then(function () { toast('الصور اتنزلت'); });
+    toast(T('جاري تنزيل الصور…', 'Downloading the images…'));
+    Exporter.pngAll(list).then(function () { toast(T('الصور اتنزلت', 'Images downloaded')); });
   });
 
   document.querySelectorAll('[data-png]').forEach(function (b) {
