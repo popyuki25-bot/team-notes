@@ -6,7 +6,7 @@
   var state = {
     visits: [], attendance: [], regions: [], dates: [],
     region: 'all', from: '', to: '',
-    threshold: 150, locIndex: null, fileName: '', sheetInfo: '', mode: 'visits', model: null, showAll: false
+    threshold: 150, locIndex: null, fileName: '', sheetInfo: '', mode: 'visits', model: null, showAll: false, plan: []
   };
 
   /* ---------- أدوات ---------- */
@@ -96,10 +96,13 @@
         var vName = findSheet(wb, ['الزيارات', 'زيار']);
         var aName = findSheet(wb, ['الحضور', 'انصراف']);
         if (!vName && !aName) throw new Error('مفيش شيت «الزيارات» ولا «الحضور والانصراف» في الملف');
+        var pName = findSheet(wb, ['الخطة', 'خطه', 'خطة']);
         var vv = vName ? rowsAndLinks(wb.Sheets[vName]) : { rows: [], links: [] };
         var aa = aName ? rowsAndLinks(wb.Sheets[aName]) : { rows: [] };
+        var pp = pName ? rowsAndLinks(wb.Sheets[pName]) : { rows: [], links: [] };
         state.visits = Core.toVisits(vv.rows, vv.links);
         state.attendance = Core.toAttendance(aa.rows);
+        state.plan = Core.toPlan(pp.rows, pp.links);
         if (!state.visits.length && !state.attendance.length) throw new Error('الشيتات موجودة بس مفيش صفوف بيانات');
         state.fileName = file.name;
         var regs = {}, dts = {};
@@ -210,7 +213,7 @@
   function render() {
     var m = Core.analyze(state.visits, state.attendance, {
       region: state.region, from: state.from, to: state.to,
-      threshold: state.threshold, locIndex: state.locIndex || null
+      threshold: state.threshold, locIndex: state.locIndex || null, plan: state.plan || []
     });
     state.model = m;
     $('hdrSub').textContent = periodTxt() + ' · ' + (state.region === 'all' ? 'كل المناطق' : regionLabel(state.region));
@@ -263,10 +266,11 @@
 
     /* ملاحظة المصدر */
     var tt = m.totals;
-    $('locHint').innerHTML = 'المسافة بتتحسب من إحداثيات الزيارة (رابط الخريطة) لفهرس أماكن تطبيق الأماكن، أو من عمود «بعد موقع الانتهاء (متر)» لو موجود — السماحية <b>' + m.threshold + ' متر</b>. ' +
+    $('locHint').innerHTML = 'المسافة بتتحسب بالأولوية: (1) إحداثيات الجهة المخططة من الشيت، (2) عمود «بعد موقع الانتهاء (متر)» من النظام، (3) دليل الأماكن. السماحية <b>' + m.threshold + ' متر</b>. ' +
       'في الفلتر الحالي: ' + num(tt.match) + ' مطابق · ' + num(tt.mismatch) + ' مش مطابق · ' + num(tt.review) + ' مراجعة · ' + num(tt.missing) + ' بيانات ناقصة. ' +
-      'النسبة = مطابق ÷ (مطابق + مش مطابق). ' +
-      'إحداثيات في الشيت: ' + num(tt.withCoord) + ' زيارة · عمود المسافة: ' + num(tt.withDist) + ' زيارة.';
+      'النسبة = مطابق ÷ (مطابق + مش مطابق).<br>' +
+      'إحداثيات فعلية: <b>' + num(tt.withCoord) + '</b> زيارة · إحداثيات مخططة: <b>' + num(tt.withPlan) + '</b> زيارة · ' +
+      'اتحسبت من الخطة: <b>' + num(tt.srcPlan) + '</b> · من النظام: <b>' + num(tt.srcSystem) + '</b> · من دليل الأماكن: <b>' + num(tt.srcDir) + '</b>';
 
     $('fileName').textContent = state.fileName;
     $('runAt').textContent = new Date().toLocaleString('ar-EG', { hour12: false });

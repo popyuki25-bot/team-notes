@@ -186,7 +186,10 @@
     onTime: ['الالتزام'],
     time: ['وقت الزيارة'],
     dist: ['بعد موقع الانتهاء (متر)', 'بعد موقع الانتهاء', 'المسافة'],
-    map: ['رابط الخريطة', 'الخريطة', 'رابط الموقع']
+    map: ['رابط الخريطة', 'الخريطة', 'رابط الموقع'],
+    planPair: ['إحداثيات الجهة المخططة', 'إحداثيات الجهة', 'الإحداثيات المخططة'],
+    planLat: ['Latitude', 'lat', 'خط العرض', 'العرض'],
+    planLon: ['Longitude', 'lon', 'lng', 'خط الطول', 'الطول']
   };
   var A_COLS = {
     name: ['اسم المندوب', 'المندوب', 'الموظف'],
@@ -197,12 +200,21 @@
     outT: ['وقت الانصراف'],
     dur: ['مدة اليوم']
   };
+  var P_COLS = {
+    name: ['اسم المندوب', 'المندوب'],
+    empId: ['رقم الموظف', 'كود الموظف', 'HRID'],
+    date: ['التاريخ'],
+    entity: ['الجهة المخططة', 'الجهة'],
+    window: ['الوقت المحدد', 'وقت الزيارة'],
+    planPair: ['إحداثيات الجهة المخططة', 'إحداثيات الجهة', 'الإحداثيات المخططة'],
+    planLat: ['Latitude', 'lat', 'خط العرض', 'العرض'],
+    planLon: ['Longitude', 'lon', 'lng', 'خط الطول', 'الطول']
+  };
 
   function pick(row, keys) {
     for (var i = 0; i < keys.length; i++) {
       if (row[keys[i]] != null && row[keys[i]] !== '') return row[keys[i]];
     }
-    // مطابقة مرنة: المفتاح يبدأ بالنص
     var rk = Object.keys(row);
     for (var j = 0; j < keys.length; j++) {
       for (var k = 0; k < rk.length; k++) {
@@ -212,14 +224,38 @@
     return null;
   }
 
+  function toNum(v) {
+    if (v == null || v === '') return null;
+    var n = parseFloat(west(v).replace(/[^\d.\-]/g, ''));
+    return isFinite(n) ? n : null;
+  }
+
+  function parsePair(v) {
+    if (v == null || v === '') return null;
+    var s = clean(v);
+    var m = s.match(/(-?\d{1,3}[.,]\d+)\s*[,; ]\s*(-?\d{1,3}[.,]\d+)/);
+    if (!m) return null;
+    var a = parseFloat(String(m[1]).replace(',', '.')), b = parseFloat(String(m[2]).replace(',', '.'));
+    if (a >= -90 && a <= 90 && b >= -180 && b <= 180 && !(a === 0 && b === 0)) return { lat: a, lon: b };
+    return null;
+  }
+
+  function planCoordOf(row) {
+    var pair = parsePair(pick(row, V_COLS.planPair));
+    if (pair) return pair;
+    var la = toNum(pick(row, V_COLS.planLat)), lo = toNum(pick(row, V_COLS.planLon));
+    if (la != null && lo != null && Math.abs(la) <= 90 && Math.abs(lo) <= 180 && !(la === 0 && lo === 0)) return { lat: la, lon: lo };
+    return null;
+  }
+
   function toVisits(rows, links) {
     return rows.map(function (r, i) {
       var link = (links && links[i]) || null;
       var distRaw = pick(r, V_COLS.dist);
       var dist = null;
       if (distRaw != null && distRaw !== '') {
-        var n = parseFloat(west(distRaw).replace(/[^\d.\-]/g, ''));
-        if (isFinite(n)) dist = Math.abs(Math.round(n));
+        var n = toNum(distRaw);
+        if (n != null) dist = Math.abs(Math.round(n));
       }
       return {
         i: i,
@@ -236,6 +272,7 @@
         dist: dist,
         map: clean(pick(r, V_COLS.map)),
         coord: parseCoord(pick(r, V_COLS.map), link),
+        planCoord: planCoordOf(r),
         row: r
       };
     }).filter(function (v) { return v.name || v.entity || v.date; });
@@ -262,6 +299,50 @@
     }).filter(function (a) { return a.name || a.date; });
   }
 
+  /* صفوف الخطة الأسبوعية: إحداثيات الجهة المخططة + نافذة الوقت */
+  function toPlan(rows, links) {
+    return rows.map(function (r, i) {
+      var link = (links && links[i]) || null;
+      var win = clean(pick(r, P_COLS.window));
+      var start = null;
+      var m = win.match(/(\d{1,2}):(\d{2})/);
+      if (m) start = (+m[1]) * 60 + (+m[2]);
+      var ent = clean(pick(r, P_COLS.entity));
+      var coord = parsePair(pick(r, P_COLS.planPair));
+      if (!coord) {
+        var la = toNum(pick(r, P_COLS.planLat)), lo = toNum(pick(r, P_COLS.planLon));
+        if (la != null && lo != null && Math.abs(la) <= 90 && Math.abs(lo) <= 180 && !(la === 0 && lo === 0)) coord = { lat: la, lon: lo };
+      }
+      if (!coord) coord = parseCoord(clean(pick(r, P_COLS.entity)), link);
+      return {
+        empId: clean(pick(r, P_COLS.empId)),
+        date: parseDateCell(pick(r, P_COLS.date)),
+        entity: ent,
+        normEntity: normText(ent),
+        start: start,
+        coord: coord
+      };
+    }).filter(function (p) { return p.empId || p.entity; });
+  }
+
+  /* مطابقة الزيارة بخطتها: نفس الموظف + نفس التاريخ + نفس اسم الجهة، ولو أكتر من واحدة نختار الأقرب زمنياً */
+  function matchPlan(plan, v) {
+    if (!plan || !plan.length) return null;
+    var ne = normText(v.entity);
+    if (!ne) return null;
+    var best = null, bestDiff = Infinity;
+    for (var i = 0; i < plan.length; i++) {
+      var p = plan[i];
+      if (!p.coord) continue;
+      if (p.empId && v.empId && p.empId !== v.empId) continue;
+      if (p.date && v.date && p.date !== v.date) continue;
+      if (p.normEntity !== ne) continue;
+      var diff = (p.start != null && v.time != null) ? Math.abs(p.start - v.time) : 0;
+      if (diff < bestDiff) { bestDiff = diff; best = p; }
+    }
+    return best;
+  }
+
   /* ---------- التحليل ---------- */
   function inRange(d, from, to) {
     if (!d) return !from && !to;
@@ -270,32 +351,36 @@
     return true;
   }
 
-  function classifyVisit(v, threshold, index) {
-    var out = { kind: 'missing', meters: null, source: '', match: null, note: '' };
-    var m = null;
-    if (v.entity && v.gov) m = matchEntity(index, v.gov, v.entity);
+  /* أولوية المسافة: إحداثيات مخططة من الشيت ← عمود مسافة النظام ← دليل الأماكن */
+  function classifyVisit(v, threshold, index, planned) {
+    var out = { kind: 'missing', meters: null, source: '', match: null, note: '', planned: null };
+    if (v.coord && planned) {
+      out.meters = haversine(v.coord.lat, v.coord.lon, planned.lat, planned.lon);
+      out.source = 'خطة';
+      out.planned = planned;
+      out.kind = out.meters <= threshold ? 'match' : 'mismatch';
+      return out;
+    }
+    if (v.dist != null) {
+      out.meters = v.dist;
+      out.source = 'النظام';
+      out.kind = v.dist <= threshold ? 'match' : 'mismatch';
+      return out;
+    }
+    var m = (v.entity && v.gov) ? matchEntity(index, v.gov, v.entity) : null;
     out.match = m;
     if (m && m.status === 'ambiguous') {
       out.kind = 'review';
       out.note = 'أكثر من جهة قريبة من الاسم';
-      if (v.dist != null) { out.meters = v.dist; out.source = 'الشيت'; }
       return out;
     }
-    var meters = null, src = '';
     if (v.coord && m && m.status === 'matched') {
-      meters = haversine(v.coord.lat, v.coord.lon, m.best.lat, m.best.lon);
-      src = 'الأماكن + الخريطة';
-    } else if (v.dist != null) {
-      meters = v.dist;
-      src = 'الشيت';
-    } else if (v.coord && m && m.status === 'none') {
-      out.note = 'الجهة مش في فهرس الأماكن';
+      out.meters = haversine(v.coord.lat, v.coord.lon, m.best.lat, m.best.lon);
+      out.source = 'دليل الأماكن';
+      out.kind = out.meters <= threshold ? 'match' : 'mismatch';
       return out;
     }
-    if (meters == null) return out;
-    out.meters = meters;
-    out.source = src;
-    out.kind = meters <= threshold ? 'match' : 'mismatch';
+    if (v.coord && m && m.status === 'none') out.note = 'الجهة مش في فهرس الأماكن';
     return out;
   }
 
@@ -305,6 +390,7 @@
     var region = opts.region && opts.region !== 'all' ? opts.region : null;
     var from = opts.from || null, to = opts.to || null;
     var index = opts.locIndex || null;
+    var plan = opts.plan || [];
 
     var V = visits.filter(function (v) { return (!region || v.region === region) && inRange(v.date, from, to); });
     var A = attendance.filter(function (a) { return (!region || a.region === region) && inRange(a.date, from, to); });
@@ -336,13 +422,13 @@
     kpi.durCount = durs.length;
     if (durs.length) kpi.avgDur = durs.reduce(function (s, x) { return s + x; }, 0) / durs.length;
 
-    /* حسب الشخص */
     var people = {};
     function person(name, empId, region) {
       var k = (empId || '') + '|' + name;
       if (!people[k]) people[k] = { name: name, empId: empId, region: region || '', visits: 0, completed: 0, drafts: 0, onTime: 0, late: 0, att: 0, checkouts: 0, missingCheckout: 0, durs: [], earliest: null, match: 0, mismatch: 0, review: 0, missing: 0, meters: [] };
       return people[k];
     }
+    var src = { plan: 0, system: 0, directory: 0 };
     V.forEach(function (v) {
       var p = person(v.name, v.empId, v.region);
       p.visits++;
@@ -350,8 +436,13 @@
       else if (/مسود/.test(v.status)) p.drafts++;
       if (/في الموعد/.test(v.onTime)) p.onTime++;
       else if (/خارج الموعد/.test(v.onTime)) p.late++;
-      var c = classifyVisit(v, threshold, index);
+      var planned = v.planCoord || (matchPlan(plan, v) || {}).coord || null;
+      v._planned = planned;
+      var c = classifyVisit(v, threshold, index, planned);
       v._cls = c;
+      if (c.source === 'خطة') src.plan++;
+      else if (c.source === 'النظام') src.system++;
+      else if (c.source === 'دليل الأماكن') src.directory++;
       if (c.kind === 'match') { p.match++; p.meters.push(c.meters); }
       else if (c.kind === 'mismatch') { p.mismatch++; p.meters.push(c.meters); }
       else if (c.kind === 'review') p.review++;
@@ -372,7 +463,6 @@
       return p;
     });
 
-    /* جدول الالتزام */
     var compliance = personList.filter(function (p) { return p.visits > 0; }).map(function (p) {
       var denom = p.match + p.mismatch;
       var pct = denom ? Math.round((p.match / denom) * 1000) / 10 : null;
@@ -390,21 +480,15 @@
       return b.visits - a.visits;
     });
 
-    /* الاتجاه اليومي */
     var days = {};
     V.forEach(function (v) { if (v.date) { days[v.date] = days[v.date] || { date: v.date, visits: 0, att: 0 }; days[v.date].visits++; } });
     A.forEach(function (a) { if (a.date) { days[a.date] = days[a.date] || { date: a.date, visits: 0, att: 0 }; days[a.date].att++; } });
     var daily = Object.keys(days).sort().map(function (d) { return days[d]; });
 
-    /* المحافظات */
     var govs = {};
-    V.forEach(function (v) {
-      var g = v.gov || 'بدون محافظة';
-      govs[g] = (govs[g] || 0) + 1;
-    });
+    V.forEach(function (v) { var g = v.gov || 'بدون محافظة'; govs[g] = (govs[g] || 0) + 1; });
     var byGov = Object.keys(govs).map(function (g) { return { gov: g, visits: govs[g] }; }).sort(function (a, b) { return b.visits - a.visits; });
 
-    /* ملخص أنواع الزيارة */
     var types = {};
     V.forEach(function (v) { var t = v.vtype || 'غير محدد'; types[t] = (types[t] || 0) + 1; });
 
@@ -424,7 +508,9 @@
         review: V.filter(function (v) { return v._cls && v._cls.kind === 'review'; }).length,
         missing: V.filter(function (v) { return !v._cls || v._cls.kind === 'missing'; }).length,
         withCoord: V.filter(function (v) { return !!v.coord; }).length,
-        withDist: V.filter(function (v) { return v.dist != null; }).length
+        withPlan: V.filter(function (v) { return !!v._planned; }).length,
+        withDist: V.filter(function (v) { return v.dist != null; }).length,
+        srcPlan: src.plan, srcSystem: src.system, srcDir: src.directory
       }
     };
   }
@@ -434,7 +520,7 @@
     parseDateCell: parseDateCell, parseTimeCell: parseTimeCell, parseDurationCell: parseDurationCell,
     parseCoord: parseCoord, haversine: haversine,
     buildLocIndex: buildLocIndex, matchEntity: matchEntity,
-    toVisits: toVisits, toAttendance: toAttendance, analyze: analyze,
+    toVisits: toVisits, toAttendance: toAttendance, toPlan: toPlan, matchPlan: matchPlan, parsePair: parsePair, analyze: analyze,
     fmtTime: fmtTime, fmtDuration: fmtDuration, pad: pad
   };
 });
