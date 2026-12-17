@@ -35,7 +35,7 @@
         if (!ws[ad]) continue;
         ws[ad].s = {
           font: { sz: 10.5, color: { rgb: 'FF0B2545' } },
-          alignment: { horizontal: c2 === 0 ? 'right' : 'center', vertical: 'center', wrapText: c2 === 0, readingOrder: 2 },
+          alignment: { horizontal: c2 === 0 ? 'right' : 'center', vertical: 'center', wrapText: false, readingOrder: 2 },
           border: thin(),
           fill: r % 2 === 0 ? { patternType: 'solid', fgColor: { rgb: 'FFF6FAFB' } } : undefined
         };
@@ -61,7 +61,7 @@
       return [v.name, v.empId, v.region, v.date || '', v.vtype, v.entity, v.gov, Core.fmtTime(v.time), v.onTime, v.status,
         cls.meters == null ? '' : cls.meters, cls.source || '', res];
     });
-    var ws1 = sheetFrom('زيارات ' + meta.period + ' — ' + meta.regionTxt, vHead, vRows, [26, 11, 13, 11, 22, 24, 12, 9, 11, 10, 11, 14, 13]);
+    var ws1 = sheetFrom('زيارات ' + meta.period + ' — ' + meta.regionTxt, vHead, vRows, [34, 12, 13, 11, 24, 26, 12, 9, 11, 10, 11, 14, 13]);
     XLSX.utils.book_append_sheet(wb, ws1, 'الزيارات');
 
     var pHead = ['اسم المندوب', 'رقم الموظف', 'المنطقة', 'عدد الزيارات', 'مكتملة', 'مسودات', 'في الموعد', 'خارج الموعد', 'سجلات الحضور', 'سجلوا انصراف', 'بدون انصراف', 'متوسط مدة اليوم', 'أبكر حضور'];
@@ -69,14 +69,14 @@
       return [p.name, p.empId, p.region, p.visits, p.completed, p.drafts, p.onTime, p.late, p.att, p.checkouts, p.missingCheckout,
         p.avgDur == null ? '' : Core.fmtDuration(p.avgDur), p.earliestTxt || ''];
     });
-    var ws2 = sheetFrom('ملخص لكل مندوب — ' + meta.period, pHead, pRows, [26, 11, 13, 9, 8, 8, 9, 10, 11, 10, 10, 12, 10]);
+    var ws2 = sheetFrom('ملخص لكل مندوب — ' + meta.period, pHead, pRows, [34, 12, 13, 10, 9, 9, 10, 11, 12, 11, 11, 13, 11]);
     XLSX.utils.book_append_sheet(wb, ws2, 'ملخص لكل مندوب');
 
     var cHead = ['اسم المندوب', 'رقم الموظف', 'المنطقة', 'عدد الزيارات', 'مطابق', 'مش مطابق', 'مراجعة', 'بيانات ناقصة', 'نسبة الالتزام %', 'الحكم'];
     var cRows = model.compliance.map(function (c) {
       return [c.name, c.empId, c.region, c.visits, c.match, c.mismatch, c.review, c.missing, c.pct == null ? '' : c.pct, c.verdict];
     });
-    var ws3 = sheetFrom('الالتزام بالموقع — سماحية ' + model.threshold + ' متر', cHead, cRows, [26, 11, 13, 9, 8, 9, 8, 11, 13, 12]);
+    var ws3 = sheetFrom('الالتزام بالموقع — سماحية ' + model.threshold + ' متر', cHead, cRows, [34, 12, 13, 10, 9, 10, 9, 12, 14, 12]);
     XLSX.utils.book_append_sheet(wb, ws3, 'الالتزام');
 
     return wb;
