@@ -208,6 +208,7 @@ body.dark .cf-none{background:rgba(93,118,134,.25);color:#9bb8c6}
 /* جدول التغطية: 4 أعمدة تبان كلها على الموبايل من غير سحب */
 #covTbl{width:100%;min-width:0;table-layout:fixed;font-size:11.5px}
 #covTbl th,#covTbl td{padding:8px 5px;white-space:normal;overflow-wrap:anywhere}
+#covTbl th{overflow-wrap:normal;word-break:normal;font-size:10.5px;line-height:1.25}
 #covTbl th:nth-child(1),#covTbl td:nth-child(1){width:42%;min-width:0;text-align:start;font-weight:600;font-size:11.5px}
 #covTbl th:nth-child(2),#covTbl td:nth-child(2){width:22%}
 #covTbl th:nth-child(3),#covTbl td:nth-child(3){width:18%;font-size:10.5px}
