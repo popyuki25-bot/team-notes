@@ -6,7 +6,7 @@
   var state = {
     visits: [], attendance: [], regions: [], dates: [],
     region: 'all', from: '', to: '',
-    threshold: 150, locIndex: null, entities: null, fileName: '', sheetInfo: '', mode: 'visits', model: null, showAll: false, plan: []
+    threshold: 150, locIndex: null, entities: null, fileName: '', sheetInfo: '', mode: 'visits', model: null, showAll: false, hoursAll: false, plan: []
   };
 
   /* ---------- أدوات ---------- */
@@ -325,6 +325,22 @@
       { name: 'حضور', color: dark ? '#4cc38a' : '#2f9e6b', values: m.daily.map(function (d) { return d.att; }) }
     ], labels, { h: 220 });
 
+    // ساعات العمل
+    var hours = m.people.filter(function (p) { return p.workHours != null; })
+      .map(function (p) { return { label: p.name, value: p.workHours, low: p.workHours < 8 }; })
+      .sort(function (a, b) { return b.value - a.value; });
+    var shownH = state.hoursAll ? hours : hours.slice(0, 15);
+    var warnCol = dark ? '#f5a04a' : '#d9650b';
+    Charts.barH($('hoursChart'), shownH.map(function (h) { return { label: h.label, value: h.value, color: h.low ? warnCol : null }; }), { rowH: 30, unit: 'س' });
+    var tt0 = m.totals;
+    $('hoursSub').textContent = (tt0.hoursCount ? 'المتوسط ' + tt0.hoursAvg + ' س · الوسيط ' + tt0.hoursMedian + ' س · ' + tt0.hoursCount + ' موظف' : 'مفيش سجلات حضور مكتملة') +
+      (hours.length > 15 ? (state.hoursAll ? ' · كل الموظفين' : ' · أعلى 15 من ' + hours.length) : '');
+    $('hoursToggle').hidden = hours.length <= 15;
+    $('hoursToggle').textContent = state.hoursAll ? 'اعرض أعلى 15 بس' : 'اعرض كل الموظفين';
+    var openN = m.people.filter(function (p) { return p.openDays > 0; }).length;
+    $('hoursNote').hidden = !openN;
+    $('hoursNote').textContent = openN ? 'غير مكتمل: ' + openN + ' موظف عندهم حضور من غير انصراف — مش محسوبين في الساعات.' : '';
+
     var t2 = m.totals;
     Charts.donut($('donutChart'), [
       { label: 'مطابق', value: t2.match, color: dark ? '#4cc38a' : '#2f9e6b' },
@@ -338,6 +354,11 @@
     });
     Charts.barV($('govChart'), g, { h: 240 });
   }
+
+  $('hoursToggle').addEventListener('click', function () {
+    state.hoursAll = !state.hoursAll;
+    renderCharts();
+  });
 
   $('barToggle').addEventListener('click', function () {
     state.showAll = !state.showAll;
@@ -369,6 +390,7 @@
     var st = Exporter.stamp();
     var list = [
       { canvas: $('barChart'), name: 'aman-visits-by-person-' + st + '.png' },
+      { canvas: $('hoursChart'), name: 'aman-work-hours-' + st + '.png' },
       { canvas: $('lineChart'), name: 'aman-daily-trend-' + st + '.png' },
       { canvas: $('donutChart'), name: 'aman-location-compliance-' + st + '.png' },
       { canvas: $('govChart'), name: 'aman-visits-by-gov-' + st + '.png' }

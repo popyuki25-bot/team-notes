@@ -116,6 +116,16 @@
     </div>
 
     <div class="card chart-card">
+      <div class="card-head">
+        <div><h3>ساعات العمل لكل موظف</h3><p id="hoursSub">—</p></div>
+      </div>
+      <canvas id="hoursChart" height="240"></canvas>
+      <p class="chart-note" id="hoursNote" hidden></p>
+      <button id="hoursToggle" class="png-btn" type="button" hidden>اعرض كل الموظفين</button>
+      <button class="png-btn" data-png="hoursChart" type="button">تنزيل الرسم PNG</button>
+    </div>
+
+    <div class="card chart-card">
       <div class="card-head"><div><h3>الاتجاه اليومي</h3><p>الزيارات وسجلات الحضور لكل يوم</p></div></div>
       <canvas id="lineChart" height="220"></canvas>
       <button class="png-btn" data-png="lineChart" type="button">تنزيل الرسم PNG</button>

@@ -222,7 +222,8 @@
     date: ['التاريخ'],
     inT: ['وقت الحضور'],
     outT: ['وقت الانصراف'],
-    dur: ['مدة اليوم']
+    dur: ['مدة اليوم'],
+    brk: ['مدة الاستراحة', 'الاستراحة', 'استراحة', 'Break']
   };
   var P_COLS = {
     name: ['اسم المندوب', 'المندوب'],
@@ -310,6 +311,9 @@
       if (dur == null && inM != null && outM != null) {
         dur = outM >= inM ? outM - inM : (1440 - inM + outM);
       }
+      var brk = parseDurationCell(pick(r, A_COLS.brk));
+      if (brk == null) { var bn = toNum(pick(r, A_COLS.brk)); if (bn != null) brk = Math.round(bn * 60); }
+      if (dur != null && brk != null && brk > 0 && brk < dur) dur = dur - brk;
       return {
         name: clean(pick(r, A_COLS.name)),
         empId: clean(pick(r, A_COLS.empId)),
@@ -465,7 +469,7 @@
     var people = {};
     function person(name, empId, region) {
       var k = (empId || '') + '|' + name;
-      if (!people[k]) people[k] = { name: name, empId: empId, region: region || '', visits: 0, completed: 0, drafts: 0, onTime: 0, late: 0, att: 0, checkouts: 0, missingCheckout: 0, durs: [], earliest: null, match: 0, mismatch: 0, review: 0, missing: 0, meters: [] };
+      if (!people[k]) people[k] = { name: name, empId: empId, region: region || '', visits: 0, completed: 0, drafts: 0, onTime: 0, late: 0, att: 0, checkouts: 0, missingCheckout: 0, durs: [], earliest: null, match: 0, mismatch: 0, review: 0, missing: 0, meters: [], workMin: 0, workDays: 0, openDays: 0 };
       return people[k];
     }
     var src = { plan: 0, system: 0, directory: 0, entities: 0, unverified: 0 };
@@ -494,7 +498,8 @@
       var p = person(a.name, a.empId, a.region);
       p.att++;
       if (a.outMin != null) p.checkouts++; else p.missingCheckout++;
-      if (a.durMin != null && a.durMin > 0) p.durs.push(a.durMin);
+      if (a.durMin != null && a.durMin > 0) { p.durs.push(a.durMin); p.workMin += a.durMin; p.workDays++; }
+      else if (a.inMin != null && a.outMin == null) p.openDays++;
       if (a.inMin != null && (p.earliest == null || a.inMin < p.earliest)) p.earliest = a.inMin;
     });
 
@@ -502,8 +507,18 @@
       var p = people[k];
       p.avgDur = p.durs.length ? p.durs.reduce(function (s, x) { return s + x; }, 0) / p.durs.length : null;
       p.earliestTxt = fmtTime(p.earliest);
+      p.workHours = p.workMin ? Math.round((p.workMin / 60) * 10) / 10 : null;
       return p;
     });
+
+    var hoursList = personList.filter(function (p) { return p.workHours != null; }).map(function (p) { return p.workHours; }).sort(function (a, b) { return a - b; });
+    var hoursAvg = hoursList.length ? Math.round((hoursList.reduce(function (a, b) { return a + b; }, 0) / hoursList.length) * 10) / 10 : null;
+    var hoursMedian = null;
+    if (hoursList.length) {
+      var mid = Math.floor(hoursList.length / 2);
+      hoursMedian = hoursList.length % 2 ? hoursList[mid] : Math.round(((hoursList[mid - 1] + hoursList[mid]) / 2) * 10) / 10;
+    }
+    var hoursOpen = personList.filter(function (p) { return p.openDays > 0; }).length;
 
     var compliance = personList.filter(function (p) { return p.visits > 0; }).map(function (p) {
       var denom = p.match + p.mismatch;
@@ -552,7 +567,8 @@
         withCoord: V.filter(function (v) { return !!v.coord; }).length,
         withPlan: V.filter(function (v) { return !!v._planned; }).length,
         withDist: V.filter(function (v) { return v.dist != null; }).length,
-        srcPlan: src.plan, srcSystem: src.system, srcDir: src.directory, srcEntity: src.entities, unverified: src.unverified
+        srcPlan: src.plan, srcSystem: src.system, srcDir: src.directory, srcEntity: src.entities, unverified: src.unverified,
+        hoursAvg: hoursAvg, hoursMedian: hoursMedian, hoursOpen: hoursOpen, hoursCount: hoursList.length
       }
     };
   }

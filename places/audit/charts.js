@@ -105,17 +105,17 @@
       // البار
       var bw = Math.max(4, (it.value / max) * barMax);
       var bx = x0 - labelW - bw;
-      var grd = gradient(ctx, x0 - labelW, 0, bx, 0, t.c1, t.c2);
-      ctx.fillStyle = grd;
+      ctx.fillStyle = it.color || gradient(ctx, x0 - labelW, 0, bx, 0, t.c1, t.c2);
       rr(ctx, bx, y + 7, bw, rowH - 16, (rowH - 16) / 2); ctx.fill();
       // القيمة
       ctx.font = FB;
-      if (bw > 34) {
+      var vtxt = String(it.value) + (opts.unit ? ' ' + opts.unit : '');
+      if (bw > ctx.measureText(vtxt).width + 18) {
         ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
-        ctx.fillText(String(it.value), bx + bw / 2, y + rowH / 2);
+        ctx.fillText(vtxt, bx + bw / 2, y + rowH / 2);
       } else {
         ctx.fillStyle = t.ink; ctx.textAlign = 'right';
-        ctx.fillText(String(it.value), bx - 6, y + rowH / 2);
+        ctx.fillText(vtxt, bx - 6, y + rowH / 2);
       }
       y += rowH;
     });

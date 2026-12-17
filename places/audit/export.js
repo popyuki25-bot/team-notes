@@ -64,13 +64,23 @@
     var ws1 = sheetFrom('زيارات ' + meta.period + ' — ' + meta.regionTxt, vHead, vRows, [34, 12, 13, 11, 24, 26, 12, 9, 11, 10, 11, 14, 13]);
     XLSX.utils.book_append_sheet(wb, ws1, 'الزيارات');
 
-    var pHead = ['اسم المندوب', 'رقم الموظف', 'المنطقة', 'عدد الزيارات', 'مكتملة', 'مسودات', 'في الموعد', 'خارج الموعد', 'سجلات الحضور', 'سجلوا انصراف', 'بدون انصراف', 'متوسط مدة اليوم', 'أبكر حضور'];
+    var pHead = ['اسم المندوب', 'رقم الموظف', 'المنطقة', 'عدد الزيارات', 'مكتملة', 'مسودات', 'في الموعد', 'خارج الموعد', 'سجلات الحضور', 'سجلوا انصراف', 'بدون انصراف', 'متوسط مدة اليوم', 'أبكر حضور', 'ساعات العمل', 'أيام مكتملة', 'أيام بدون انصراف'];
     var pRows = model.people.map(function (p) {
       return [p.name, p.empId, p.region, p.visits, p.completed, p.drafts, p.onTime, p.late, p.att, p.checkouts, p.missingCheckout,
-        p.avgDur == null ? '' : Core.fmtDuration(p.avgDur), p.earliestTxt || ''];
+        p.avgDur == null ? '' : Core.fmtDuration(p.avgDur), p.earliestTxt || '', p.workHours == null ? '' : p.workHours, p.workDays, p.openDays];
     });
-    var ws2 = sheetFrom('ملخص لكل مندوب — ' + meta.period, pHead, pRows, [34, 12, 13, 10, 9, 9, 10, 11, 12, 11, 11, 13, 11]);
+    var ws2 = sheetFrom('ملخص لكل مندوب — ' + meta.period, pHead, pRows, [34, 12, 13, 10, 9, 9, 10, 11, 12, 11, 11, 13, 11, 12, 11, 13]);
     XLSX.utils.book_append_sheet(wb, ws2, 'ملخص لكل مندوب');
+
+    var hHead = ['اسم المندوب', 'رقم الموظف', 'المنطقة', 'ساعات العمل', 'أيام مكتملة', 'أيام بدون انصراف'];
+    var hRows = model.people.filter(function (p) { return p.workHours != null || p.openDays > 0; })
+      .sort(function (a, b) { return (b.workHours || 0) - (a.workHours || 0); })
+      .map(function (p) { return [p.name, p.empId, p.region, p.workHours == null ? 'غير مكتمل' : p.workHours, p.workDays, p.openDays]; });
+    hRows.push([]);
+    hRows.push(['المتوسط', model.totals.hoursAvg == null ? '' : model.totals.hoursAvg]);
+    hRows.push(['الوسيط', model.totals.hoursMedian == null ? '' : model.totals.hoursMedian]);
+    var wsH = sheetFrom('ساعات العمل — المتوسط ' + (model.totals.hoursAvg == null ? '—' : model.totals.hoursAvg) + ' س · الوسيط ' + (model.totals.hoursMedian == null ? '—' : model.totals.hoursMedian) + ' س', hHead, hRows, [34, 12, 13, 12, 11, 13]);
+    XLSX.utils.book_append_sheet(wb, wsH, 'ساعات العمل');
 
     var cHead = ['اسم المندوب', 'رقم الموظف', 'المنطقة', 'عدد الزيارات', 'مطابق', 'مش مطابق', 'مراجعة', 'بيانات ناقصة', 'نسبة الالتزام %', 'الحكم'];
     var cRows = model.compliance.map(function (c) {
