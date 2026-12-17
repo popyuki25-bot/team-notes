@@ -115,16 +115,21 @@
 
     var cov = model.coverage || { all: [] };
     if (cov.all && cov.all.length) {
-      var cvHead = cols([['اسم المندوب', 'Rep'], ['رقم الموظف', 'Employee ID'], ['المنطقة', 'Region'], ['المحافظة', 'Governorate'], ['عدد الزيارات في الفترة', 'Visits in period'], ['آخر زيارة', 'Last visit'], ['الحالة', 'Status'], ['تشابه الاسم %', 'Name similarity %'], ['مطابق لاسم', 'Matched to']]);
+      var cvHead = cols([['اسم المندوب', 'Rep'], ['رقم الموظف', 'Employee ID'], ['المنطقة', 'Region'], ['المحافظة', 'Governorate'], ['أيام مخطَّطة في الفترة', 'Planned days in period'], ['عدد الزيارات في الفترة', 'Visits in period'], ['أيام بدون زيارة', 'Days without a visit'], ['آخر زيارة', 'Last visit'], ['الحالة', 'Status'], ['حالة الخطة', 'Plan status'], ['تشابه الاسم %', 'Name similarity %'], ['مطابق لاسم', 'Matched to']]);
       var st = { covered: T('عنده زيارات', 'Has visits'), novisit: T('مفيش زيارات', 'No visits'), unmatched: T('محتاج مطابقة يدوية', 'Needs manual match') };
       var cvRows = cov.all.map(function (c) {
-        return [c.name, c.empId, c.region, V(c.gov), c.visits == null ? '' : c.visits, c.lastDate || '',
-          st[c.status] || c.status, Math.round((c.score || 0) * 100), c.matchedTo || ''];
+        return [c.name, c.empId, c.region, V(c.gov),
+          c.plannedDays == null ? '' : c.plannedDays,
+          c.visits == null ? '' : c.visits,
+          c.missingDays == null ? '' : c.missingDays,
+          c.lastDate || '', st[c.status] || c.status,
+          c.statusRows ? T('تمت الزيارة', 'Marked visited') : '',
+          Math.round((c.score || 0) * 100), c.matchedTo || ''];
       });
       var wsC = sheetFrom(T('التغطية', 'Coverage') + ' · ' + meta.period + ' · ' + meta.regionTxt, cvHead, cvRows,
-        [34, 12, 13, 14, 12, 12, 20, 14, 26], null,
-        T('المطابقة برقم الموظف أولاً ثم بالاسم المطبّع (أول اسمين + آخر اسم). اللي نسبة تشابهه أقل من 88% بيتحسب «محتاج مطابقة يدوية» ومش «مفيش زيارات».',
-          'Matched by employee ID first, then by normalized name (first two names + last). Anything under 88% similarity is marked "needs manual match", never "no visits".'));
+        [34, 12, 13, 14, 13, 13, 13, 12, 20, 14, 14, 26], null,
+        T('الخطة مفلترة بنفس فترة ومنطقة الزيارات، والمقارنة يوم بيوم. المطابقة برقم الموظف أولاً ثم بالاسم المطبّع. اللي نسبة تشابهه أقل من 88% بيتحسب «محتاج مطابقة يدوية» ومش «مفيش زيارات». عمود «حالة الخطة» بيوضح صفوف مكتوب فيها «تمت الزيارة» في الخطة.',
+          'The plan uses the same period and region filter as visits, compared day by day. Matched by employee ID first, then normalized name. Under 88% similarity is marked "needs manual match", never "no visits". The plan status column flags rows the plan marks as visited.'));
       XLSX.utils.book_append_sheet(wb, wsC, T('التغطية', 'Coverage'));
     }
 

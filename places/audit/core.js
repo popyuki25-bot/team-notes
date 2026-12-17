@@ -230,6 +230,7 @@
     empId: ['رقم الموظف', 'كود الموظف', 'HRID'],
     region: ['المنطقة', 'منطقة'],
     gov: ['المحافظة'],
+    status: ['الحالة'],
     date: ['التاريخ'],
     entity: ['الجهة المخططة', 'الجهة'],
     window: ['الوقت المحدد', 'وقت الزيارة'],
@@ -349,6 +350,7 @@
         empId: clean(pick(r, P_COLS.empId)),
         region: clean(pick(r, P_COLS.region)),
         gov: clean(pick(r, P_COLS.gov)),
+        status: clean(pick(r, P_COLS.status)),
         date: parseDateCell(pick(r, P_COLS.date)),
         entity: ent,
         normEntity: normText(ent),
@@ -591,12 +593,13 @@
     });
 
 
-    /* ---------- التغطية: مندوبين في الخطة بدون أي زيارة في الفترة ---------- */
+    /* ---------- التغطية: الخطة مفلترة بنفس فلتر الزيارات، ومقارنة يوم بيوم ---------- */
     var repRows = {};
     visits.forEach(function (v) {
       var k = String(v.empId || '').trim() + '|' + normText(v.name);
-      if (!repRows[k]) repRows[k] = { name: v.name, empId: v.empId, all: [] };
+      if (!repRows[k]) repRows[k] = { name: v.name, empId: v.empId, all: [], byDate: {} };
       repRows[k].all.push(v);
+      if (v.date) repRows[k].byDate[v.date] = (repRows[k].byDate[v.date] || 0) + 1;
     });
     var repKeys = Object.keys(repRows);
     var byName = {}, byEmp = {};
@@ -621,7 +624,6 @@
       bestS = Math.round(bestS * 100) / 100;
       if (e && byEmp[e]) return { key: byEmp[e][0], score: 1, method: 'empId', kind: 'empId' };
       if (e) {
-        /* رقم الموظف مش موجود في الزيارات: لو الاسم قريب جداً يبقى تعارض ومحتاج تأكيد */
         if (best && bestS >= 0.88) return { key: null, kind: 'conflict', bestKey: best, bestScore: bestS };
         return { key: null, kind: 'noId', bestKey: best, bestScore: bestS };
       }
@@ -629,69 +631,88 @@
       return { key: null, kind: 'manual', bestKey: best, bestScore: bestS };
     }
 
+    /* الخطة مفلترة بالمنطقة والتاريخ زي الزيارات بالظبط */
+    var P = (plan || []).filter(function (p) {
+      if (region && p.region && p.region !== region) return false;
+      return inRange(p.date, from, to);
+    });
     var planSeen = {}, planPeople = [];
-    (plan || []).forEach(function (p) {
+    P.forEach(function (p) {
       var nm = clean(p.name || ''), eid = clean(p.empId || '');
       if (!nm && !eid) return;
       var k = eid ? 'e:' + eid : 'n:' + normText(nm);
-      if (planSeen[k]) {
-        if (!planSeen[k].gov && p.gov) planSeen[k].gov = clean(p.gov);
-        if (!planSeen[k].region && p.region) planSeen[k].region = clean(p.region);
-        return;
+      var rec = planSeen[k];
+      if (!rec) {
+        rec = { name: nm, empId: eid, region: clean(p.region || ''), gov: clean(p.gov || ''), days: {}, rows: 0, visitedRows: 0, n: 0 };
+        planSeen[k] = rec; planPeople.push(rec);
       }
-      var rec = { name: nm, empId: eid, region: clean(p.region || ''), gov: clean(p.gov || '') };
-      planSeen[k] = rec; planPeople.push(rec);
+      rec.rows++;
+      if (p.date) rec.days[p.date] = 1;
+      if (/تمت الزياره|تمت الزيارة/.test(normText(p.status || ''))) rec.visitedRows++;
+      if (!rec.gov && p.gov) rec.gov = clean(p.gov);
+      if (!rec.region && p.region) rec.region = clean(p.region);
     });
 
     var covNoVisit = [], covUnmatched = [], covAll = [], covCovered = 0;
+    var covMissingDays = 0, covPlannedDays = 0, covStatusRows = 0, covStatusNoVisit = 0;
     planPeople.forEach(function (pp) {
+      var dayList = Object.keys(pp.days).sort();
+      covPlannedDays += dayList.length;
+      if (pp.visitedRows) covStatusRows += pp.visitedRows;
       var res = resolveRep(pp.name, pp.empId);
 
       if (!res.key) {
         if (res.kind === 'noId') {
-          /* رقم الموظف موجود في الخطة ومش موجود في أي زيارة: مفيش زيارات بثقة عالية */
           covNoVisit.push({
             name: pp.name, empId: pp.empId, region: pp.region, gov: pp.gov,
-            visits: 0, lastDate: null, score: 1, method: 'empId', byId: true, matchedTo: ''
+            visits: 0, lastDate: null, plannedDays: dayList.length, missingDays: dayList.length,
+            score: 1, method: 'empId', byId: true, matchedTo: '', statusRows: pp.visitedRows
           });
+          covMissingDays += dayList.length;
+          if (pp.visitedRows) covStatusNoVisit++;
           covAll.push({ name: pp.name, empId: pp.empId, region: pp.region, gov: pp.gov,
-            status: 'novisit', visits: 0, lastDate: null, score: 1, matchedTo: '' });
+            status: 'novisit', visits: 0, lastDate: null, plannedDays: dayList.length, missingDays: dayList.length,
+            score: 1, matchedTo: '', statusRows: pp.visitedRows });
           return;
         }
         covUnmatched.push({
           name: pp.name, empId: pp.empId, region: pp.region, gov: pp.gov,
           bestName: res.bestKey ? repRows[res.bestKey].name : '', bestScore: res.bestScore || 0,
-          conflict: res.kind === 'conflict'
+          conflict: res.kind === 'conflict', plannedDays: dayList.length
         });
         covAll.push({ name: pp.name, empId: pp.empId, region: pp.region, gov: pp.gov,
-          status: 'unmatched', visits: null, lastDate: null, score: res.bestScore || 0,
-          matchedTo: res.bestKey ? repRows[res.bestKey].name : '' });
+          status: 'unmatched', visits: null, lastDate: null, plannedDays: dayList.length, missingDays: null,
+          score: res.bestScore || 0, matchedTo: res.bestKey ? repRows[res.bestKey].name : '', statusRows: pp.visitedRows });
         return;
       }
 
       var rep = repRows[res.key];
-      var inPeriod = 0, lastAll = null;
+      var inPeriod = 0, lastAll = null, missDays = 0;
       rep.all.forEach(function (v) {
         if (v.date && (!lastAll || v.date > lastAll)) lastAll = v.date;
         if ((!region || v.region === region) && inRange(v.date, from, to)) inPeriod++;
       });
+      dayList.forEach(function (d) { if (!rep.byDate[d]) missDays++; });
+      covMissingDays += missDays;
+
       var mt = (normText(rep.name) !== normText(pp.name)) ? rep.name : '';
-      if (inPeriod > 0) {
-        covCovered++;
-        covAll.push({ name: rep.name || pp.name, empId: rep.empId || pp.empId, region: pp.region || '', gov: pp.gov || '',
-          status: 'covered', visits: inPeriod, lastDate: lastAll, score: res.score, matchedTo: mt });
-        return;
+      if (inPeriod > 0) covCovered++;
+      if (missDays > 0 || inPeriod === 0) {
+        covNoVisit.push({
+          name: rep.name || pp.name, empId: rep.empId || pp.empId,
+          region: pp.region || '', gov: pp.gov || '',
+          visits: inPeriod, lastDate: lastAll, plannedDays: dayList.length, missingDays: missDays,
+          score: res.score, method: res.method, byId: false, matchedTo: mt, statusRows: pp.visitedRows
+        });
+        if (pp.visitedRows && inPeriod === 0) covStatusNoVisit++;
       }
-      covNoVisit.push({
-        name: rep.name || pp.name, empId: rep.empId || pp.empId,
-        region: pp.region || '', gov: pp.gov || '',
-        visits: 0, lastDate: lastAll, score: res.score, method: res.method, byId: false, matchedTo: mt
-      });
       covAll.push({ name: rep.name || pp.name, empId: rep.empId || pp.empId, region: pp.region || '', gov: pp.gov || '',
-        status: 'novisit', visits: 0, lastDate: lastAll, score: res.score, matchedTo: mt });
+        status: inPeriod > 0 ? 'covered' : 'novisit', visits: inPeriod, lastDate: lastAll,
+        plannedDays: dayList.length, missingDays: missDays, score: res.score, matchedTo: mt, statusRows: pp.visitedRows });
     });
     covNoVisit.sort(function (a, b) {
-      return String(a.gov || '~').localeCompare(String(b.gov || '~')) || String(a.name).localeCompare(String(b.name));
+      if (b.missingDays !== a.missingDays) return b.missingDays - a.missingDays;
+      return String(a.name).localeCompare(String(b.name));
     });
     covUnmatched.sort(function (a, b) { return b.bestScore - a.bestScore; });
 
@@ -722,6 +743,10 @@
         noVisit: covNoVisit,
         unmatched: covUnmatched,
         all: covAll,
+        missingDays: covMissingDays,
+        plannedDays: covPlannedDays,
+        statusRows: covStatusRows,
+        statusNoVisit: covStatusNoVisit,
         pct: planPeople.length ? Math.round((covCovered / planPeople.length) * 1000) / 10 : null
       },
       threshold: threshold,

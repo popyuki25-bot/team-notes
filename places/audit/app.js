@@ -320,14 +320,18 @@
     if (!m.people.length) pb.innerHTML = '<tr><td colspan="13">' + T('مفيش بيانات', 'No data') + '</td></tr>';
 
     /* التغطية */
-    var cov = m.coverage || { total: 0, covered: 0, noVisit: [], unmatched: [], all: [], pct: null };
+    var cov = m.coverage || { total: 0, covered: 0, noVisit: [], unmatched: [], all: [], missingDays: 0, plannedDays: 0, statusRows: 0, statusNoVisit: 0, pct: null };
     var noPct = cov.total ? Math.round((cov.noVisit.length / cov.total) * 1000) / 10 : null;
     var ch = '';
-    ch += kpiCard('c-orange', IC.pen, T('ماعندهمش زيارات', 'No visits'), num(cov.noVisit.length),
-      T('من ', 'of ') + num(cov.total) + T(' في الخطة', ' in the plan'), noPct);
+    ch += kpiCard('c-orange', IC.pen, T('ماعندهمش زيارات', 'No visits') + ' · ' + T('خطة ', 'plan ') + periodTxt(), num(cov.noVisit.length),
+      T('من ', 'of ') + num(cov.total) + T(' مخطَّطين في الفترة', ' planned in this period'), noPct);
     ch += kpiCard('c-green', IC.ok, T('غطّوا الفترة', 'Covered'), num(cov.covered),
       T('نسبة التغطية ', 'Coverage ') + pctTxt(cov.pct), cov.pct);
-    ch += kpiCard('c-sky', IC.clock, T('محتاجين مطابقة يدوية', 'Need manual match'), num(cov.unmatched.length),
+    ch += kpiCard('c-sky', IC.clock, T('أيام مخطَّطة بدون زيارة', 'Planned days without a visit'), num(cov.missingDays),
+      T('من ', 'of ') + num(cov.plannedDays) + T(' يوم مخطَّط', ' planned days'), cov.plannedDays ? Math.round((cov.missingDays / cov.plannedDays) * 1000) / 10 : null);
+    ch += kpiCard('c-burg', IC.out, T('«تمت الزيارة» بدون زيارة', 'Marked visited, no visit'), num(cov.statusNoVisit),
+      T('حالتهم في الخطة «تمت الزيارة» ومفيش لهم زيارة في الفترة', 'Plan says visited, no visit in this period'), null);
+    ch += kpiCard('c-navy', IC.cal, T('محتاجين مطابقة يدوية', 'Need manual match'), num(cov.unmatched.length),
       T('مش محسوبين «ماعملش زيارة»', 'Never counted as "no visit"'), null);
     $('covKpis').innerHTML = ch;
 
@@ -335,17 +339,21 @@
     cb.innerHTML = '';
     cov.noVisit.forEach(function (c) {
       var tr = document.createElement('tr');
-      tr.innerHTML = '<td>' + esc(c.name) + '</td><td>' + esc(V(c.gov) || '—') + '</td>' +
-        '<td>' + (c.lastDate ? esc(c.lastDate) : '<span class="muted">' + T('مفيش', 'None') + '</span>') + '</td>' +
-        '<td>' + num(c.visits) + '</td>';
+      var sub = (c.missingDays > 0 && c.visits > 0)
+        ? '<div class="cov-sub">' + T('أيام من غير زيارة: ', 'Days without a visit: ') + num(c.missingDays) + '</div>' : '';
+      tr.innerHTML = '<td>' + esc(c.name) + sub + '</td>' +
+        '<td>' + esc(V(c.gov) || '—') + '</td>' +
+        '<td>' + num(c.plannedDays) + '</td>' +
+        '<td>' + num(c.visits) + '</td>' +
+        '<td>' + (c.lastDate ? esc(c.lastDate) : '<span class="muted">' + T('مفيش', 'None') + '</span>') + '</td>';
       cb.appendChild(tr);
     });
-    if (!cov.noVisit.length) cb.innerHTML = '<tr><td colspan="4">' + T('كل اللي في الخطة عندهم زيارات في الفترة دي', 'Everyone in the plan has visits in this period') + '</td></tr>';
+    if (!cov.noVisit.length) cb.innerHTML = '<tr><td colspan="5">' + T('كل اللي في الخطة عملوا زيارات في كل أيامهم المخطَّطة', 'Everyone planned had visits on every planned day') + '</td></tr>';
 
     $('covHint').innerHTML = T(
-      'المطابقة بين «الخطة الأسبوعية» و«الزيارات» بتتم برقم الموظف الأول، وبعدين بالاسم بعد تطبيعه (شيل المسافات الزيادة وتوحيد الحروف) ومقارنة أول اسمين + آخر اسم. أي اسم نسبة تشابهه أقل من 88% مابيتحسبش «ماعملش زيارة» — بيروح قسم المطابقة اليدوية تحت.',
-      'Plan rows are matched to visits by employee ID first, then by normalized name (extra spaces removed, letters unified, first two names plus the last name compared). Any name below 88% similarity is never counted as "no visit": it goes to the manual matching list below.'
-    ) + ' ' + T('في الفلتر الحالي: ', 'In this filter: ') + num(cov.covered) + T(' عندهم زيارات · ', ' have visits · ') + num(cov.noVisit.length) + T(' ماعندهمش · ', ' have none · ') + num(cov.unmatched.length) + T(' محتاجين مطابقة.', ' need matching.');
+      'الخطة بتتفلتر بنفس فلتر الزيارات (نفس الفترة ونفس المنطقة)، والمقارنة يوم بيوم: مندوب مخطَّط يوم 15 وماعملش زيارة يوم 15 بيتحسب حتى لو عمل زيارة يوم 16. المطابقة برقم الموظف الأول، وبعدين بالاسم المطبّع (أول اسمين + آخر اسم + نسبة تشابه). أي اسم تشابهه أقل من 88% بيروح قسم المطابقة اليدوية ومابيتحسبش «ماعملش زيارة». وعمود «الحالة» في الخطة بيتستخدم كمرجع تاني: صفوف مكتوب فيها «تمت الزيارة» ومفيش لها زيارة بتظهر في الكارت الأحمر.',
+      'The plan is filtered with the same filter as visits (same period, same region), and compared day by day: a rep planned on the 15th with no visit on the 15th counts, even if they visited on the 16th. Matching uses employee ID first, then the normalized name (first two names plus the last, with a similarity score). Any name under 88% similarity goes to the manual matching list and is never counted as "no visit". The plan status column is used as a second reference: rows marked "visited" with no matching visit show in the red card.'
+    ) + ' ' + T('في الفلتر الحالي: ', 'In this filter: ') + num(cov.total) + T(' مخطَّط · ', ' planned · ') + num(cov.covered) + T(' عندهم زيارات · ', ' have visits · ') + num(cov.noVisit.length) + T(' عندهم أيام ناقصة · ', ' have missing days · ') + num(cov.statusNoVisit) + T(' حالتهم «تمت الزيارة» بدون زيارة · ', ' marked visited with no visit · ') + num(cov.unmatched.length) + T(' محتاجين مطابقة.', ' need matching.');
 
     $('covUnmCard').hidden = !cov.unmatched.length;
     $('covUnmSub').textContent = cov.unmatched.length + T(' اسم في الخطة ملوش مطابقة مؤكدة مع أي مندوب في الزيارات', ' plan names without a confident match to any rep in the visits');
