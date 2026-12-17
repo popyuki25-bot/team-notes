@@ -4,6 +4,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var T = function (ar, en) { return window.I18N ? I18N.t(ar, en) : ar; };
   var isEN = function () { return window.I18N && I18N.lang === 'en'; };
+  var V = function (s) { return window.I18N ? I18N.v(s) : s; };
 
   var state = {
     visits: [], attendance: [], regions: [], dates: [],
@@ -397,7 +398,7 @@
     // الزيارات حسب المحافظة: بارات أفقية زي شارت المندوبين
     var allGov = m.byGov.map(function (x, i) {
       var pal = ['#0e6b7a', '#f5821f', '#2f9e6b', '#38b6e8', '#0b2545', '#7b2233'];
-      return { label: x.gov, value: x.visits, color: pal[i % pal.length] };
+      return { label: V(x.gov), value: x.visits, color: pal[i % pal.length] };
     });
     var shownGov = state.govAll ? allGov : allGov.slice(0, 10);
     Charts.barH($('govChart'), shownGov, { rowH: 28 });

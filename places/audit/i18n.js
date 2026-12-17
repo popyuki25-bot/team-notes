@@ -26,6 +26,54 @@
     'كل الفترة': 'All dates'
   };
 
+
+  /* ---- ترجمة قيم ثابتة جاية من الشيت (مفيش ترجمة للنصوص الحرة) ---- */
+  var DATA = {
+    /* المحافظات */
+    'القاهرة': 'Cairo', 'الجيزة': 'Giza', 'الإسكندرية': 'Alexandria', 'الدقهلية': 'Dakahlia',
+    'البحر الأحمر': 'Red Sea', 'البحيرة': 'Beheira', 'الفيوم': 'Fayoum', 'الغربية': 'Gharbia',
+    'الإسماعيلية': 'Ismailia', 'المنوفية': 'Monufia', 'المنيا': 'Minya', 'القليوبية': 'Qalyubia',
+    'الوادي الجديد': 'New Valley', 'السويس': 'Suez', 'أسوان': 'Aswan', 'أسيوط': 'Asyut',
+    'بني سويف': 'Beni Suef', 'بورسعيد': 'Port Said', 'دمياط': 'Damietta', 'الشرقية': 'Sharqia',
+    'جنوب سيناء': 'South Sinai', 'كفر الشيخ': 'Kafr El Sheikh', 'مطروح': 'Matrouh', 'الأقصر': 'Luxor',
+    'قنا': 'Qena', 'شمال سيناء': 'North Sinai', 'سوهاج': 'Sohag',
+    'بدون محافظة': 'No governorate',
+    /* الالتزام */
+    'في الموعد': 'On time', 'خارج الموعد': 'Late',
+    /* حالة الزيارة */
+    'مسودة': 'Draft', 'مكتملة': 'Completed', 'مكتمل': 'Completed', 'غير مكتملة': 'Incomplete',
+    /* نوع الزيارة */
+    'مؤسسات حكومية / مدارس / مستشفيات': 'Government entities / schools / hospitals',
+    'فرع أمان': 'Aman branch',
+    'تجار — Acceptance / تمويل': 'Merchants / Acceptance / financing',
+    /* التصنيف */
+    'مؤسسة حكومية': 'Government entity', 'مدرسة': 'School', 'مستشفى': 'Hospital',
+    /* حالات تانية */
+    'غير محدد': 'Not set', 'نعم': 'Yes', 'لا': 'No', 'تمت الزيارة': 'Visited',
+    'داخل فترة التخطيط': 'Inside the planning window'
+  };
+
+  function normKey(s) {
+    return String(s == null ? '' : s)
+      .replace(/[\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا').replace(/[ىي]/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/[ئؤ]/g, 'ء')
+      .replace(/[\u2014\u2013]/g, '-')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  var DN = {};
+  Object.keys(DATA).forEach(function (k) { DN[normKey(k)] = DATA[k]; });
+
+  /* v: تترجم قيمة من الشيت لو معروفة، وإلا ترجّعها زي ما هي */
+  function v(val) {
+    if (lang === 'ar') return val;
+    var raw = String(val == null ? '' : val).trim();
+    if (!raw) return val;
+    var hit = DN[normKey(raw)];
+    return hit == null ? raw : hit;
+  }
+
   function read() {
     try { return localStorage.getItem(KEY) === 'en' ? 'en' : 'ar'; } catch (e) { return 'ar'; }
   }
@@ -81,6 +129,7 @@
 
   root.I18N = {
     t: t,
+    v: v,
     set: set,
     apply: apply,
     isRTL: function () { return lang === 'ar'; },

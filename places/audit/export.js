@@ -6,6 +6,7 @@
 
   function T(ar, en) { return root.I18N ? root.I18N.t(ar, en) : ar; }
   function cols(pairs) { return pairs.map(function (p) { return T(p[0], p[1]); }); }
+  function V(x) { return root.I18N ? root.I18N.v(x) : x; }
   function confTxt(c) {
     if (c === 'confirmed') return T('مؤكد', 'Confirmed');
     if (c === 'likely') return T('تقريبي', 'Likely');
@@ -74,7 +75,7 @@
     var vRows = model.visits.map(function (v) {
       var cls = v._cls || { kind: 'missing' };
       var res = cls.kind === 'match' ? T('مطابق', 'Match') : cls.kind === 'mismatch' ? T('مش مطابق', 'Mismatch') : cls.kind === 'review' ? T('مراجعة', 'Review') : (cls.unverified ? T('مش متحقق', 'Unverified') : T('بيانات ناقصة', 'Missing data'));
-      return [v.name, v.empId, v.region, v.date || '', v.vtype, v.entity, v.gov, Core.fmtTime(v.time), v.onTime, v.status,
+      return [v.name, v.empId, v.region, v.date || '', V(v.vtype), v.entity, V(v.gov), Core.fmtTime(v.time), V(v.onTime), V(v.status),
         cls.meters == null ? '' : cls.meters, T(cls.source || ''), cls.radius == null ? '' : cls.radius, confTxt(cls.conf), res];
     });
     var ws1 = sheetFrom(T('زيارات ', 'Visits ') + meta.period + ' · ' + meta.regionTxt, vHead, vRows, [34, 12, 13, 11, 24, 26, 12, 9, 11, 10, 11, 14, 13, 13, 13],
