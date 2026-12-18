@@ -44,10 +44,11 @@ function appKpis(){
   var tk = readJSON('tk.v1', null), ak = readJSON('ak.v1', null);
   var list = [];
   if (Array.isArray(tk)) tk.forEach(function(x){ if (x && x.id) list.push({id:x.id, n:x.n || x.name || x.id}); });
-  if (!list.length) list = [{id:'k0',n:'Request'},{id:'k1',n:'Revenue'},{id:'k2',n:'POS Acceptance'},{id:'k3',n:'Leads'}];
+  if (!list.length) list = [{id:'k0',n:'Request'},{id:'k1',n:'Revenue'},{id:'k2',n:'POS Acceptance'},{id:'k3',n:'Leads'},{id:'k4',n:'New Submission'}];
   if (Array.isArray(ak)) ak.forEach(function(x){
     if (x && x.id && !list.some(function(y){ return y.id===x.id; })) list.push({id:x.id, n:x.n || x.name || x.id});
   });
+  if (!list.some(function(y){ return y.id==='k4' || /new\s*sub|submission/i.test(y.n||''); })) list.push({id:'k4', n:'New Submission'});
   return list;
 }
 var REPORT_ROWS=[
