@@ -232,9 +232,14 @@
   }
   function pctOf(a, b) { return b ? Math.round((a / b) * 100) : null; }
   function confTxt(c) {
-    if (c === 'confirmed') return T('مؤكد', 'Confirmed');
-    if (c === 'likely') return T('تقريبي', 'Likely');
-    if (c === 'mixed') return T('مخلوط', 'Mixed');
+    if (c === 'both') return T('مرجع 150م + تقديري', '150 m + estimated');
+    if (c === 'narrow') return T('مرجع 150م', '150 m reference');
+    if (c === 'wide') return T('تقديري بس', 'Estimated only');
+    if (c === 'precise') return T('مرجع محدد', 'Precise');
+    if (c === 'system') return T('مسافة النظام', 'System distance');
+    if (c === 'directory') return T('دليل الأماكن', 'Places directory');
+    if (c === 'estimated') return T('تقديري', 'Estimated');
+    if (c === 'plan') return T('إحداثيات الخطة', 'Plan coordinates');
     return T('غير محدد', 'Not set');
   }
   function pctTxt(v) { return v == null ? '—' : (v % 1 === 0 ? v : v.toFixed(1)) + '%'; }
@@ -275,10 +280,12 @@
     html += kpiCard('c-sky', IC.sun, T('أبكر حضور', 'Earliest check-in'), k.earliest ? Core.fmtTime(k.earliest.min) : '—', k.earliest ? k.earliest.name.split(' ').slice(0, 2).join(' ') : '—', null);
     html += kpiCard('c-burg', IC.moon, T('أطول يوم', 'Longest day'), k.longest ? Core.fmtDuration(k.longest.min) : '—', k.longest ? HRS + ' · ' + k.longest.name.split(' ').slice(0, 2).join(' ') : '—', null);
     var t3 = m.totals;
-    html += kpiCard('c-green', IC.ok, T('التزام مؤكد', 'Confirmed compliance'), pctTxt(t3.pctC),
-      num(t3.matchC) + T(' من ', ' of ') + num(t3.matchC + t3.mismatchC) + T(' مرجعها مؤكد', ' confirmed refs'), t3.pctC);
-    html += kpiCard('c-orange', IC.clock, T('التزام مخلوط (مؤكد + تقريبي)', 'Mixed compliance (confirmed + likely)'), pctTxt(t3.pctAll),
-      T('رقم مخلوط · ', 'Mixed · ') + num(t3.matchL + t3.mismatchL) + T(' زيارة تقريبية', ' likely refs'), t3.pctAll);
+    html += kpiCard('c-green', IC.ok, T('مطابقة المرجع المتاح · 150 متر', 'Reference match · 150 m'), pctTxt(t3.pctC),
+      num(t3.matchC) + T(' من ', ' of ') + num(t3.matchC + t3.mismatchC) + T(' زيارة بمرجع على 150 متر', ' visits with a 150 m reference'), t3.pctC);
+    html += kpiCard('c-sky', IC.clock, T('مطابقة تقديرية · 150م + نطاق المرجع', 'Estimated match · 150 m + reference radius'), pctTxt(t3.pctAll),
+      num(t3.match) + T(' من ', ' of ') + num(t3.match + t3.mismatch) + T(' زيارة عندها مرجع', ' visits with a reference'), t3.pctAll);
+    html += kpiCard('c-burg', IC.out, T('مطابقة بنطاق المرجع فوق 150 متر', 'Matched by reference radius over 150 m'), num(t3.wideExcess),
+      T('زيارة محتاجة مراجعة بشرية', 'visits needing human review'), null);
     $('kpis').innerHTML = html;
 
     /* جدول الالتزام */
@@ -289,12 +296,12 @@
       el.className = 'loc-item';
       el.innerHTML = '<div class="loc-main"><div class="loc-name">' + esc(c.name) + '</div>' +
         '<div class="loc-meta">' + T('زيارات', 'Visits') + ' <b>' + num(c.visits) + '</b> · ' +
-        T('مؤكد', 'Confirmed') + ' <b>' + num(c.matchC) + '</b>/<b>' + num(c.matchC + c.mismatchC) + '</b> · ' +
-        T('تقريبي', 'Likely') + ' <b>' + num(c.matchL) + '</b>/<b>' + num(c.matchL + c.mismatchL) + '</b> · ' +
-        T('ناقص', 'Missing') + ' <b>' + num(c.missing) + '</b> · ' + T('ثقة المرجع: ', 'Reference: ') + '<b>' + confTxt(c.conf) + '</b></div></div>' +
+        T('مرجع 150م', '150 m ref') + ' <b>' + num(c.matchC) + '</b>/<b>' + num(c.matchC + c.mismatchC) + '</b> · ' +
+        T('تقديري', 'Estimated') + ' <b>' + num(c.matchL) + '</b>/<b>' + num(c.matchL + c.mismatchL) + '</b> · ' +
+        T('ناقص', 'Missing') + ' <b>' + num(c.missing) + '</b> · ' + T('المرجع: ', 'Reference: ') + '<b>' + confTxt(c.conf) + '</b></div></div>' +
         '<div class="loc-end">' +
-        '<span class="pill b-' + c.band + '">' + pctTxt(c.pctC) + ' <small>' + T('مؤكد', 'conf.') + '</small></span>' +
-        '<span class="pill pill-mix">' + pctTxt(c.pctAll) + ' <small>' + T('مخلوط', 'mixed') + '</small></span>' +
+        '<span class="pill b-' + c.band + '">' + pctTxt(c.pctC) + ' <small>' + T('150م', '150 m') + '</small></span>' +
+        '<span class="pill pill-mix">' + pctTxt(c.pctAll) + ' <small>' + T('تقديري', 'est.') + '</small></span>' +
         '<span class="verdict v-' + c.band + '">' + T(c.verdict) + '</span></div>';
       lc.appendChild(el);
     });
@@ -308,7 +315,7 @@
       var denC = p.matchC + p.mismatchC, denL = p.matchL + p.mismatchL, denA = denC + denL;
       var pc = denC ? Math.round((p.matchC / denC) * 1000) / 10 : null;
       var pa = denA ? Math.round(((p.matchC + p.matchL) / denA) * 1000) / 10 : null;
-      var cf = (denC && denL) ? 'mixed' : denC ? 'confirmed' : denL ? 'likely' : 'none';
+      var cf = (denC && denL) ? 'both' : denC ? 'narrow' : denL ? 'wide' : 'none';
       tr.innerHTML = '<td>' + esc(p.name) + '</td><td>' + esc(regionLabel(p.region) || '—') + '</td>' +
         '<td>' + num(p.visits) + '</td><td>' + num(p.completed) + '</td><td>' + num(p.drafts) + '</td><td>' + num(p.onTime) + '</td>' +
         '<td>' + num(p.att) + '</td><td>' + num(p.checkouts) + '</td>' +
@@ -373,16 +380,34 @@
     /* ملاحظة المصدر */
     var tt = m.totals;
     $('locHint').innerHTML = T(
-      'المسافة بتتحسب بالأولوية: (1) إحداثيات الجهة المخططة من الشيت، (2) ملف إحداثيات الجهات، (3) عمود «بعد موقع الانتهاء (متر)» من النظام، (4) دليل الأماكن. ولو الجهة في الملف بدرجة «غير محدد» بتتحسب «مش متحقق» وبتتعامل كبيانات ناقصة، والجهات المؤكدة/المرجّحة بتستخدم نصف قطرها الخاص. ',
-      'Distance is resolved in this order: (1) planned-entity coordinates from the sheet, (2) the entity coordinates file, (3) the system\u2019s “distance from end location (m)” column, (4) the places directory. An entity marked “not set” in the file counts as unverified and is treated as missing data, and confirmed/likely entities use their own radius. '
+      'المسافة بتتحسب بالأولوية: (1) إحداثيات الجهة المخططة من الشيت، (2) ملف إحداثيات الجهات، (3) عمود «بعد موقع الانتهاء (متر)» من النظام، (4) دليل الأماكن. ',
+      'Distance is resolved in this order: (1) planned-entity coordinates from the sheet, (2) the entity coordinates file, (3) the system\u2019s “distance from end location (m)” column, (4) the places directory. '
     ) +
-      T('السماحية ', 'Tolerance ') + '<b>' + m.threshold + T(' متر', ' m') + '</b>. ' +
+      T('قاعدة السماحية: المرجع المحدد (إحداثي جهة معروفة) ومسافة النظام ودليل الأماكن بيتقاسوا على ', 'Tolerance rule: a precise reference (a known entity point), the system distance and the places directory are all tested at ') + '<b>' + m.threshold + T(' متر', ' m') + '</b>' +
+      T('. المرجع التقديري (مركز قرية/مدينة/حي) بيتقاس على نصف قطره المسجّل، ومش بيتقال عليه «مطابق» غير لو الزيارة جواه.', '. An estimated reference (a village/city/district centroid) is tested on its recorded radius, and only counts as a match inside that radius.') +
+      T(' الجهات اللي في الملف بدرجة «غير محدد» بتتحسب «مش متحقق» وبيانات ناقصة، مش حكم.', ' Entities marked “not set” in the file count as unverified and missing data, never a verdict.') + '<br>' +
       T('في الفلتر الحالي: ', 'In this filter: ') + num(tt.match) + T(' مطابق · ', ' match · ') + num(tt.mismatch) + T(' مش مطابق · ', ' mismatch · ') + num(tt.review) + T(' مراجعة · ', ' review · ') + num(tt.missing) + T(' بيانات ناقصة. ', ' missing. ') +
-      T('في الفلتر الحالي — مؤكد: ', 'In this filter, confirmed: ') + num(tt.matchC) + T(' مطابق · ', ' match · ') + num(tt.mismatchC) + T(' مش مطابق. تقريبي: ', ' mismatch. Likely: ') + num(tt.matchL) + T(' مطابق · ', ' match · ') + num(tt.mismatchL) + T(' مش مطابق. ', ' mismatch. ') +
-      T('نسبة الالتزام المؤكدة = مطابق مؤكد ÷ (مطابق مؤكد + مش مطابق مؤكد). النسبة المخلوطة بتضم التقريبي وبتتكتب جنبها كلمة «مخلوط».', 'Confirmed compliance = confirmed match / (confirmed match + confirmed mismatch). The mixed percentage includes likely references and is always labelled mixed.') + '<br>' +
+      T('مرجع 150 متر: ', '150 m references: ') + num(tt.matchC) + T(' مطابق · ', ' match · ') + num(tt.mismatchC) + T(' مش مطابق. تقديري: ', ' mismatch. Estimated: ') + num(tt.matchL) + T(' مطابق · ', ' match · ') + num(tt.mismatchL) + T(' مش مطابق. ', ' mismatch. ') +
+      T('مطابقة المرجع المتاح = مطابق 150م ÷ (مطابق + مش مطابق) على مراجع الـ150 متر بس. المطابقة التقديرية بتضم مراجع النطاق كمان، والزيارات اللي عدّت مطابقة بنطاق المرجع وهي أبعد من ', 'Reference match = 150 m matches / all 150 m references. The estimated match also includes radius references, and any visit matched by radius while farther than ') + num(m.threshold) + T(' متر بتظهر في ليستة المراجعة البشرية تحت.', ' m is listed for human review below.') + '<br>' +
       T('إحداثيات فعلية: ', 'Actual coordinates: ') + '<b>' + num(tt.withCoord) + '</b> ' + T('زيارة · إحداثيات مخططة: ', 'visits · planned coordinates: ') + '<b>' + num(tt.withPlan) + '</b> ' + T('زيارة · ', 'visits · ') +
       T('اتحسبت من الخطة: ', 'from the plan sheet: ') + '<b>' + num(tt.srcPlan) + '</b> · ' + T('من ملف الجهات: ', 'from the entity file: ') + '<b>' + num(tt.srcEntity) + '</b> · ' + T('من النظام: ', 'from the system: ') + '<b>' + num(tt.srcSystem) + '</b> · ' + T('من دليل الأماكن: ', 'from the places directory: ') + '<b>' + num(tt.srcDir) + '</b>' +
       (tt.unverified ? T(' · جهات غير محددة (مش متحقق): ', ' · unverified entities: ') + '<b>' + num(tt.unverified) + '</b>' : '');
+
+    /* زيارات محتاجة مراجعة بشرية */
+    var rv = (m.reviewList || []).slice().sort(function (a, b) { return (b.meters || 0) - (a.meters || 0); });
+    $('revCard').hidden = !rv.length;
+    if (rv.length) {
+      $('revSub').textContent = num(rv.length) + T(' زيارة عدّت مطابقة بنطاق المرجع (400 متر – 5 كم) وهي أبعد من ', ' visits matched by reference radius (400 m – 5 km) while farther than ') + num(m.threshold) + T(' متر — محتاجة مراجعة بشرية', ' m — needs human review');
+      var rb = $('revTbl').querySelector('tbody');
+      rb.innerHTML = '';
+      rv.forEach(function (r) {
+        var tr = document.createElement('tr');
+        tr.innerHTML = '<td>' + esc(r.name) + '</td><td>' + esc(r.entity || '—') + '</td><td>' + esc(r.gov || '—') + '</td>' +
+          '<td>' + num(Math.round(r.meters)) + T(' م', ' m') + '<small class="muted"> · ' + T('سماحية ', 'radius ') + num(Math.round(r.radius)) + T(' م', ' m') + '</small></td>' +
+          '<td>' + esc(r.date ? (r.date.slice(8, 10) + '-' + r.date.slice(5, 7)) : '—') + '</td>';
+        rb.appendChild(tr);
+      });
+    }
 
     $('fileName').textContent = state.fileName;
     $('runAt').textContent = new Date().toLocaleString(isEN() ? 'en-GB' : 'ar-EG-u-nu-latn', { hour12: false });
@@ -439,12 +464,12 @@
 
     var t2 = m.totals;
     Charts.donut($('donutChart'), [
-      { label: T('مطابق مؤكد', 'Match, confirmed'), value: t2.matchC, color: dark ? '#4cc38a' : '#2f9e6b' },
-      { label: T('مطابق تقريبي', 'Match, likely'), value: t2.matchL, color: dark ? '#7fd6ae' : '#8fd3b0' },
-      { label: T('مش مطابق مؤكد', 'Mismatch, confirmed'), value: t2.mismatchC, color: dark ? '#e2705f' : '#d64541' },
-      { label: T('مش مطابق تقريبي', 'Mismatch, likely'), value: t2.mismatchL, color: dark ? '#f0a58f' : '#eda58f' },
+      { label: T('مطابق 150م', 'Match 150 m'), value: t2.matchC, color: dark ? '#4cc38a' : '#2f9e6b' },
+      { label: T('مطابق تقديري', 'Match, estimated'), value: t2.matchL, color: dark ? '#7fd6ae' : '#8fd3b0' },
+      { label: T('مش مطابق 150م', 'Mismatch 150 m'), value: t2.mismatchC, color: dark ? '#e2705f' : '#d64541' },
+      { label: T('مش مطابق تقديري', 'Mismatch, estimated'), value: t2.mismatchL, color: dark ? '#f0a58f' : '#eda58f' },
       { label: T('بيانات ناقصة', 'Missing'), value: t2.missing + t2.review, color: dark ? '#5d7686' : '#b8c4cc' }
-    ], { h: 268, center: pctTxt(t2.pctC), centerLabel: T('التزام مؤكد', 'Confirmed compliance') });
+    ], { h: 268, center: pctTxt(t2.pctC), centerLabel: T('مطابقة المرجع المتاح', 'Reference match') });
 
     // الزيارات حسب المحافظة: بارات أفقية زي شارت المندوبين
     var allGov = m.byGov.map(function (x, i) {

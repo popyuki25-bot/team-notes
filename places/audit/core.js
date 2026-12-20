@@ -388,33 +388,44 @@
 
   /* أولوية المسافة: إحداثيات مخططة من الشيت ← عمود مسافة النظام ← دليل الأماكن */
   function classifyVisit(v, threshold, index, planned, ents) {
-    var out = { kind: 'missing', meters: null, source: '', match: null, note: '', planned: null, unverified: false, conf: 'none', level: '' };
+    var out = { kind: 'missing', meters: null, source: '', match: null, note: '', planned: null, unverified: false, conf: 'none', level: '', tier: 'none', radius: null };
+    var ent = (ents && ents.lookup) ? ents.lookup(v.entity, v.gov) : null;
     if (v.coord && planned) {
       out.meters = haversine(v.coord.lat, v.coord.lon, planned.lat, planned.lon);
       out.source = 'خطة';
       out.planned = planned;
-      out.conf = 'confirmed';
-      out.level = 'confirmed';
+      out.conf = 'plan';
+      out.level = 'plan';
+      out.radius = threshold;
+      out.tier = 'narrow';
       out.kind = out.meters <= threshold ? 'match' : 'mismatch';
+      if (ent && ent.lat != null && ent.lon != null) {
+        var gap = haversine(planned.lat, planned.lon, ent.lat, ent.lon);
+        out.planGap = gap;
+        if (gap > 500) out.note = 'إحداثيات الخطة بعيدة عن مرجع الجهة بـ' + Math.round(gap) + ' متر';
+      }
       return out;
     }
-    var ent = (ents && ents.lookup) ? ents.lookup(v.entity, v.gov) : null;
     if (v.coord && ent && ent.lat != null && ent.lon != null && (ent.level === 'confirmed' || ent.level === 'likely')) {
       out.meters = haversine(v.coord.lat, v.coord.lon, ent.lat, ent.lon);
-      var r = (ent.radius_m && ent.radius_m > 0) ? ent.radius_m : threshold;
+      var wide = ent.level === 'likely';
+      var r = wide ? Math.max((ent.radius_m && ent.radius_m > 0) ? ent.radius_m : threshold, threshold) : threshold;
       out.radius = r;
       out.source = 'ملف الجهات';
       out.ent = ent;
       out.level = ent.level;
-      out.conf = ent.level === 'likely' ? 'likely' : 'confirmed';
+      out.conf = wide ? 'estimated' : 'precise';
+      out.tier = wide ? 'wide' : 'narrow';
       out.kind = out.meters <= r ? 'match' : 'mismatch';
       return out;
     }
     if (v.dist != null) {
       out.meters = v.dist;
       out.source = 'النظام';
-      out.conf = 'confirmed';
-      out.level = 'confirmed';
+      out.conf = 'system';
+      out.level = 'system';
+      out.radius = threshold;
+      out.tier = 'narrow';
       out.kind = v.dist <= threshold ? 'match' : 'mismatch';
       return out;
     }
@@ -428,8 +439,10 @@
     if (v.coord && m && m.status === 'matched') {
       out.meters = haversine(v.coord.lat, v.coord.lon, m.best.lat, m.best.lon);
       out.source = 'دليل الأماكن';
-      out.conf = 'confirmed';
-      out.level = 'confirmed';
+      out.conf = 'directory';
+      out.level = 'directory';
+      out.radius = threshold;
+      out.tier = 'narrow';
       out.kind = out.meters <= threshold ? 'match' : 'mismatch';
       return out;
     }
@@ -513,10 +526,11 @@
     var people = {};
     function person(name, empId, region) {
       var k = (empId || '') + '|' + name;
-      if (!people[k]) people[k] = { name: name, empId: empId, region: region || '', visits: 0, completed: 0, drafts: 0, onTime: 0, late: 0, att: 0, checkouts: 0, missingCheckout: 0, durs: [], earliest: null, match: 0, mismatch: 0, review: 0, missing: 0, meters: [], workMin: 0, workDays: 0, openDays: 0, matchC: 0, mismatchC: 0, matchL: 0, mismatchL: 0 };
+      if (!people[k]) people[k] = { name: name, empId: empId, region: region || '', visits: 0, completed: 0, drafts: 0, onTime: 0, late: 0, att: 0, checkouts: 0, missingCheckout: 0, durs: [], earliest: null, match: 0, mismatch: 0, review: 0, missing: 0, meters: [], workMin: 0, workDays: 0, openDays: 0, matchC: 0, mismatchC: 0, matchL: 0, mismatchL: 0, wideExcess: 0, refTypes: {} };
       return people[k];
     }
     var src = { plan: 0, system: 0, directory: 0, entities: 0, unverified: 0 };
+    var wideExcess = [];
     V.forEach(function (v) {
       var p = person(v.name, v.empId, v.region);
       p.visits++;
@@ -533,8 +547,15 @@
       else if (c.source === 'النظام') src.system++;
       else if (c.source === 'دليل الأماكن') src.directory++;
       if (c.unverified) src.unverified++;
-      if (c.kind === 'match') { p.match++; p.meters.push(c.meters); if (c.conf === 'likely') p.matchL++; else p.matchC++; }
-      else if (c.kind === 'mismatch') { p.mismatch++; p.meters.push(c.meters); if (c.conf === 'likely') p.mismatchL++; else p.mismatchC++; }
+      if (c.kind === 'match' || c.kind === 'mismatch') {
+        p.refTypes[c.conf] = (p.refTypes[c.conf] || 0) + 1;
+        if (c.tier === 'wide' && c.kind === 'match' && c.meters != null && c.meters > threshold) {
+          wideExcess.push({ name: v.name, empId: v.empId, region: v.region, entity: v.entity, gov: v.gov, date: v.date, meters: c.meters, radius: c.radius, conf: c.conf });
+          p.wideExcess++;
+        }
+      }
+      if (c.kind === 'match') { p.match++; p.meters.push(c.meters); if (c.tier === 'wide') p.matchL++; else p.matchC++; }
+      else if (c.kind === 'mismatch') { p.mismatch++; p.meters.push(c.meters); if (c.tier === 'wide') p.mismatchL++; else p.mismatchC++; }
       else if (c.kind === 'review') p.review++;
       else p.missing++;
     });
@@ -577,12 +598,12 @@
       else if (pctC >= 100) { verdict = 'تمام'; band = 'ok'; }
       else { verdict = 'مراجعة'; band = pctC >= 75 ? 'warn' : 'bad'; }
       if (denC && p.review > 0 && pctC >= 100) { verdict = 'مراجعة'; band = 'warn'; }
-      var conf = (denC && denL) ? 'mixed' : denC ? 'confirmed' : denL ? 'likely' : 'none';
+      var conf = (denC && denL) ? 'both' : denC ? 'narrow' : denL ? 'wide' : 'none';
       return {
         name: p.name, empId: p.empId, region: p.region, visits: p.visits,
         match: p.match, mismatch: p.mismatch, review: p.review, missing: p.missing,
         matchC: p.matchC, mismatchC: p.mismatchC, matchL: p.matchL, mismatchL: p.mismatchL,
-        pct: pctC, pctC: pctC, pctL: pctL, pctAll: pctAll, conf: conf,
+        pct: pctC, pctC: pctC, pctL: pctL, pctAll: pctAll, conf: conf, wideExcess: p.wideExcess, refTypes: p.refTypes,
         verdict: verdict, band: band
       };
     }).sort(function (a, b) {
@@ -750,6 +771,7 @@
         pct: planPeople.length ? Math.round((covCovered / planPeople.length) * 1000) / 10 : null
       },
       threshold: threshold,
+      reviewList: wideExcess,
       totals: {
         match: V.filter(function (v) { return v._cls && v._cls.kind === 'match'; }).length,
         mismatch: V.filter(function (v) { return v._cls && v._cls.kind === 'mismatch'; }).length,
@@ -759,13 +781,14 @@
         withPlan: V.filter(function (v) { return !!v._planned; }).length,
         withDist: V.filter(function (v) { return v.dist != null; }).length,
         srcPlan: src.plan, srcSystem: src.system, srcDir: src.directory, srcEntity: src.entities, unverified: src.unverified,
-        matchC: V.filter(function (v) { return v._cls && v._cls.kind === 'match' && v._cls.conf !== 'likely'; }).length,
-        mismatchC: V.filter(function (v) { return v._cls && v._cls.kind === 'mismatch' && v._cls.conf !== 'likely'; }).length,
-        matchL: V.filter(function (v) { return v._cls && v._cls.kind === 'match' && v._cls.conf === 'likely'; }).length,
-        mismatchL: V.filter(function (v) { return v._cls && v._cls.kind === 'mismatch' && v._cls.conf === 'likely'; }).length,
-        pctC: (V.filter(function (v) { return v._cls && (v._cls.kind === 'match' || v._cls.kind === 'mismatch') && v._cls.conf !== 'likely'; }).length)
-          ? Math.round(V.filter(function (v) { return v._cls && v._cls.kind === 'match' && v._cls.conf !== 'likely'; }).length /
-            V.filter(function (v) { return v._cls && (v._cls.kind === 'match' || v._cls.kind === 'mismatch') && v._cls.conf !== 'likely'; }).length * 1000) / 10 : null,
+        matchC: V.filter(function (v) { return v._cls && v._cls.kind === 'match' && v._cls.tier !== 'wide'; }).length,
+        mismatchC: V.filter(function (v) { return v._cls && v._cls.kind === 'mismatch' && v._cls.tier !== 'wide'; }).length,
+        matchL: V.filter(function (v) { return v._cls && v._cls.kind === 'match' && v._cls.tier === 'wide'; }).length,
+        mismatchL: V.filter(function (v) { return v._cls && v._cls.kind === 'mismatch' && v._cls.tier === 'wide'; }).length,
+        wideExcess: wideExcess.length,
+        pctC: (V.filter(function (v) { return v._cls && (v._cls.kind === 'match' || v._cls.kind === 'mismatch') && v._cls.tier !== 'wide'; }).length)
+          ? Math.round(V.filter(function (v) { return v._cls && v._cls.kind === 'match' && v._cls.tier !== 'wide'; }).length /
+            V.filter(function (v) { return v._cls && (v._cls.kind === 'match' || v._cls.kind === 'mismatch') && v._cls.tier !== 'wide'; }).length * 1000) / 10 : null,
         pctAll: (V.filter(function (v) { return v._cls && (v._cls.kind === 'match' || v._cls.kind === 'mismatch'); }).length)
           ? Math.round(V.filter(function (v) { return v._cls && v._cls.kind === 'match'; }).length /
             V.filter(function (v) { return v._cls && (v._cls.kind === 'match' || v._cls.kind === 'mismatch'); }).length * 1000) / 10 : null,

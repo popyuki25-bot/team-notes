@@ -8,9 +8,14 @@
   function cols(pairs) { return pairs.map(function (p) { return T(p[0], p[1]); }); }
   function V(x) { return root.I18N ? root.I18N.v(x) : x; }
   function confTxt(c) {
-    if (c === 'confirmed') return T('مؤكد', 'Confirmed');
-    if (c === 'likely') return T('تقريبي', 'Likely');
-    if (c === 'mixed') return T('مخلوط', 'Mixed');
+    if (c === 'both') return T('مرجع 150م + تقديري', '150 m + estimated');
+    if (c === 'narrow') return T('مرجع 150م', '150 m reference');
+    if (c === 'wide') return T('تقديري بس', 'Estimated only');
+    if (c === 'precise') return T('مرجع محدد', 'Precise');
+    if (c === 'system') return T('مسافة النظام', 'System distance');
+    if (c === 'directory') return T('دليل الأماكن', 'Places directory');
+    if (c === 'estimated') return T('تقديري', 'Estimated');
+    if (c === 'plan') return T('إحداثيات الخطة', 'Plan coordinates');
     return T('غير محدد', 'Not set');
   }
 
@@ -80,8 +85,8 @@
     });
     var ws1 = sheetFrom(T('زيارات ', 'Visits ') + meta.period + ' · ' + meta.regionTxt, vHead, vRows, [34, 12, 13, 11, 24, 26, 12, 9, 11, 10, 11, 14, 13, 13, 13],
       null,
-      T('ملاحظة: الإحداثيات التقريبية (مرجّح) مساحة القبول بتاعتها هي نصف قطر المرجع radius_m، مش 150 متر. النسب محسوبة منفصلة: مؤكد لوحده، ومخلوط (مؤكد + تقريبي).',
-        'Note: for approximate (likely) references the acceptance area is that reference radius_m, not 150 m. Percentages are reported separately: confirmed only, and mixed (confirmed + likely).'));
+      T('ملاحظة: المرجع التقديري مساحة القبول بتاعته نصف قطره المسجّل (400 متر – 5 كم)، مش 150 متر. عمود «نسبة 150م» بيحسب المراجع المحددة + مسافة النظام + دليل الأماكن بس، والنسبة التقديرية بتضم التقديري وبتتكتب باسمه.',
+        'Note: an estimated reference is accepted within its recorded radius (400 m – 5 km), not 150 m. The 150 m % column uses precise references, the system distance and the places directory only; the estimated % adds radius references and is always labelled estimated.'));
     XLSX.utils.book_append_sheet(wb, ws1, T('الزيارات', 'Visits'));
 
     var pHead = cols([['اسم المندوب', 'Rep'], ['رقم الموظف', 'Employee ID'], ['المنطقة', 'Region'], ['عدد الزيارات', 'Visits'], ['مكتملة', 'Completed'], ['مسودات', 'Drafts'], ['في الموعد', 'On time'], ['خارج الموعد', 'Late'], ['سجلات الحضور', 'Check-ins'], ['سجلوا انصراف', 'Check-outs'], ['بدون انصراف', 'No check-out'], ['متوسط مدة اليوم', 'Average day'], ['أبكر حضور', 'Earliest in'], ['ساعات العمل', 'Work hours'], ['أيام مكتملة', 'Complete days'], ['أيام بدون انصراف', 'Days without check-out']]);
@@ -102,16 +107,28 @@
     var wsH = sheetFrom(T('ساعات العمل', 'Work hours') + ' · ' + T('المتوسط ', 'avg ') + (model.totals.hoursAvg == null ? '—' : model.totals.hoursAvg) + T(' س · الوسيط ', ' h · median ') + (model.totals.hoursMedian == null ? '—' : model.totals.hoursMedian) + T(' س · محسوب على ', ' h · based on ') + model.totals.hoursCount + T(' سجل مكتمل من ', ' complete records out of ') + model.kpi.att + T(' سجل حضور', ' attendance records'), hHead, hRows, [34, 12, 13, 12, 11, 13]);
     XLSX.utils.book_append_sheet(wb, wsH, T('ساعات العمل', 'Work hours'));
 
-    var cHead = cols([['اسم المندوب', 'Rep'], ['رقم الموظف', 'Employee ID'], ['المنطقة', 'Region'], ['عدد الزيارات', 'Visits'], ['مطابق مؤكد', 'Match confirmed'], ['مش مطابق مؤكد', 'Mismatch confirmed'], ['نسبة مؤكدة %', 'Confirmed %'], ['مطابق تقريبي', 'Match likely'], ['مش مطابق تقريبي', 'Mismatch likely'], ['نسبة مخلوطة %', 'Mixed %'], ['مراجعة', 'Review'], ['بيانات ناقصة', 'Missing data'], ['ثقة المرجع', 'Reference confidence'], ['الحكم', 'Verdict']]);
+    var cHead = cols([['اسم المندوب', 'Rep'], ['رقم الموظف', 'Employee ID'], ['المنطقة', 'Region'], ['عدد الزيارات', 'Visits'], ['مطابق 150م', 'Match 150 m'], ['مش مطابق 150م', 'Mismatch 150 m'], ['نسبة 150م %', '150 m %'], ['مطابق تقديري', 'Match estimated'], ['مش مطابق تقديري', 'Mismatch estimated'], ['نسبة تقديرية %', 'Estimated %'], ['مراجعة', 'Review'], ['بيانات ناقصة', 'Missing data'], ['نوع المرجع', 'Reference type'], ['الحكم', 'Verdict']]);
     var cRows = model.compliance.map(function (c) {
       return [c.name, c.empId, c.region, c.visits, c.matchC, c.mismatchC, c.pctC == null ? '' : c.pctC,
         c.matchL, c.mismatchL, c.pctAll == null ? '' : c.pctAll, c.review, c.missing, confTxt(c.conf), T(c.verdict)];
     });
     var ws3 = sheetFrom(T('الالتزام بالموقع', 'Location compliance') + ' · ' + T('سماحية ', 'tolerance ') + model.threshold + T(' متر', ' m'), cHead, cRows, [34, 12, 13, 10, 11, 13, 11, 11, 13, 11, 9, 12, 13, 12],
       null,
-      T('الحكم والنسبة المؤكدة مبنيين على المراجع المؤكدة بس. النسبة المخلوطة بتحسب المؤكد + التقريبي، وممنوع تستخدمها لوحدها من غير ما تقول إنها مخلوطة.',
-        'The verdict and confirmed % use confirmed references only. Mixed % adds likely references and must always be labelled mixed.'));
+      T('نسبة الـ150 متر بتحسب المراجع المحددة + مسافة النظام + دليل الأماكن بس (سماحية 150 متر). النسبة التقديرية بتضم المراجع التقديرية بنطاقها (400 متر – 5 كم) وبتتكتب دايمًا باسمها. الحكم مبني على نسبة الـ150 متر. الزيارات اللي عدّت مطابقة بنطاق المرجع وهي أبعد من 150 متر بتظهر في شيت «مراجعة بشرية».',
+        'The 150 m % uses precise references, the system distance and the places directory only (150 m tolerance). The estimated % adds radius references on their own radius (400 m – 5 km) and is always labelled estimated. The verdict is based on the 150 m %. Visits matched by reference radius while farther than 150 m are listed on the Human review sheet.'));
     XLSX.utils.book_append_sheet(wb, ws3, T('الالتزام', 'Compliance'));
+
+    var rvL = model.reviewList || [];
+    if (rvL.length) {
+      var rvHead = cols([['اسم المندوب', 'Rep'], ['رقم الموظف', 'Employee ID'], ['المنطقة', 'Region'], ['الجهة', 'Entity'], ['المحافظة', 'Governorate'], ['التاريخ', 'Date'], ['المسافة (متر)', 'Distance (m)'], ['سماحية المرجع (متر)', 'Reference radius (m)'], ['نوع المرجع', 'Reference type']]);
+      var rvRows = rvL.slice().sort(function (a, b) { return (b.meters || 0) - (a.meters || 0); }).map(function (r) {
+        return [r.name, r.empId, r.region, r.entity, r.gov, r.date, r.meters == null ? '' : Math.round(r.meters), r.radius == null ? '' : Math.round(r.radius), confTxt(r.conf)];
+      });
+      var wsR = sheetFrom(T('مراجعة بشرية', 'Human review') + ' · ' + rvL.length + T(' زيارة', ' visits'), rvHead, rvRows, [34, 12, 13, 30, 13, 12, 13, 16, 16], null,
+        T('الزيارات دي عدّت «مطابقة» لأن السماحية هي نطاق المرجع (400 متر – 5 كم) وهي أبعد من 150 متر. محتاجة تأكيد بشري قبل أي متابعة.',
+          'These visits count as matched only because the tolerance is the reference radius (400 m – 5 km) while they are farther than 150 m. They need human confirmation before any follow-up.'));
+      XLSX.utils.book_append_sheet(wb, wsR, T('مراجعة بشرية', 'Human review'));
+    }
 
     var cov = model.coverage || { all: [] };
     if (cov.all && cov.all.length) {
