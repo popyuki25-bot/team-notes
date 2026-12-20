@@ -196,6 +196,15 @@
       </div>
     </div>
 
+    <h2 class="sec" data-en="Report dashboard">لوحة التقرير</h2>
+    <div class="card">
+      <p class="hint" data-en="One summary image built from the same filtered data: attendance timeline, visits by rep and type, drafts vs completed, geography and visit classification. The button saves it as PNG and PDF.">صورة واحدة مجمّعة من نفس البيانات المفلترة: تايم لاين الحضور والانصراف، الزيارات حسب المندوب ونوعها، مسودة مقابل مكتملة، التوزيع الجغرافي وتصنيف الزيارات. الزرار بينزّلها PNG و PDF.</p>
+      <div id="reportWrap" class="rep-wrap"></div>
+      <div class="dl dl-in">
+        <button id="dlReport" class="btn btn-main" type="button" data-en="Report image (PNG + PDF)">صورة التقرير (PNG + PDF)</button>
+      </div>
+    </div>
+
     <div class="dl">
       <button id="dlExcel" class="btn btn-main" type="button" data-en="Download Excel">تنزيل إكسل</button>
       <button id="dlPng" class="btn btn-alt" type="button" data-en="Download images">تنزيل الصور</button>
@@ -213,6 +222,7 @@
 <div id="toast" class="toast" hidden></div>
 
 <script src="xlsx.min.js"></script>
+<script src="report.js"></script>
 <script src="i18n.js"></script>
 <script src="core.js"></script>
 <script src="charts.js"></script>

@@ -409,6 +409,8 @@
       });
     }
 
+    renderReport(m);
+
     $('fileName').textContent = state.fileName;
     $('runAt').textContent = new Date().toLocaleString(isEN() ? 'en-GB' : 'ar-EG-u-nu-latn', { hour12: false });
     $('fMeta').textContent = T('الفلتر: ', 'Filter: ') + (state.region === 'all' ? allRegions() : regionLabel(state.region)) + ' · ' + periodTxt() + ' · ' + num(k.visits) + T(' زيارة و', ' visits and ') + num(k.att) + T(' سجل حضور', ' attendance records');
@@ -511,6 +513,37 @@
   });
 
   /* ---------- التنزيل ---------- */
+  /* ---------- لوحة التقرير (canvas) ---------- */
+  var reportTimer = null, reportCanvas = null, reportModel = null, reportMeta = null;
+  function reportNarrow() {
+    var wrap = $('reportWrap');
+    var w = (wrap && wrap.clientWidth) || window.innerWidth;
+    return w < 720;
+  }
+  function renderReport(m) {
+    if (!window.Report || !$('reportWrap')) return;
+    reportModel = m;
+    reportMeta = { period: periodTxt(), regionTxt: state.region === 'all' ? allRegions() : regionLabel(state.region) };
+    try {
+      var cv = Report.draw(m, reportMeta, { narrow: reportNarrow() });
+      var wrap = $('reportWrap');
+      wrap.innerHTML = '';
+      wrap.appendChild(cv);
+      reportCanvas = cv;
+    } catch (e) { /* لو الرسم فشل، الصفحة تكمل عادي */ }
+  }
+  window.addEventListener('resize', function () {
+    clearTimeout(reportTimer);
+    reportTimer = setTimeout(function () { if (reportModel) renderReport(reportModel); }, 350);
+  });
+  $('dlReport').addEventListener('click', function () {
+    if (!reportCanvas) { toast(T('ارفع الشيت الأول', 'Upload the sheet first'), true); return; }
+    var st = Exporter.stamp(), nm = 'aman-report-' + st;
+    Report.png(reportCanvas, nm);
+    setTimeout(function () { Report.pdf(reportCanvas, nm); }, 800);
+    toast(T('جاري تنزيل صورة التقرير (PNG و PDF)', 'Downloading the report image (PNG and PDF)'));
+  });
+
   $('dlExcel').addEventListener('click', function () {
     if (!state.model) return;
     try {

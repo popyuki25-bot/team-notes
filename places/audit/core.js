@@ -526,7 +526,7 @@
     var people = {};
     function person(name, empId, region) {
       var k = (empId || '') + '|' + name;
-      if (!people[k]) people[k] = { name: name, empId: empId, region: region || '', visits: 0, completed: 0, drafts: 0, onTime: 0, late: 0, att: 0, checkouts: 0, missingCheckout: 0, durs: [], earliest: null, match: 0, mismatch: 0, review: 0, missing: 0, meters: [], workMin: 0, workDays: 0, openDays: 0, matchC: 0, mismatchC: 0, matchL: 0, mismatchL: 0, wideExcess: 0, refTypes: {} };
+      if (!people[k]) people[k] = { name: name, empId: empId, region: region || '', visits: 0, completed: 0, drafts: 0, onTime: 0, late: 0, att: 0, checkouts: 0, missingCheckout: 0, durs: [], earliest: null, match: 0, mismatch: 0, review: 0, missing: 0, meters: [], workMin: 0, workDays: 0, openDays: 0, matchC: 0, mismatchC: 0, matchL: 0, mismatchL: 0, wideExcess: 0, refTypes: {}, tIn: null, tOut: null, byType: {} };
       return people[k];
     }
     var src = { plan: 0, system: 0, directory: 0, entities: 0, unverified: 0 };
@@ -538,6 +538,8 @@
       else if (/مسود/.test(v.status)) p.drafts++;
       if (/في الموعد/.test(v.onTime)) p.onTime++;
       else if (/خارج الموعد/.test(v.onTime)) p.late++;
+      var vt = v.vtype || 'غير محدد';
+      p.byType[vt] = (p.byType[vt] || 0) + 1;
       var planned = v.planCoord || (matchPlan(plan, v) || {}).coord || null;
       v._planned = planned;
       var c = classifyVisit(v, threshold, index, planned, ents);
@@ -566,6 +568,8 @@
       if (a.durMin != null && a.durMin > 0) { p.durs.push(a.durMin); p.workMin += a.durMin; p.workDays++; }
       else if (a.inMin != null && a.outMin == null) p.openDays++;
       if (a.inMin != null && (p.earliest == null || a.inMin < p.earliest)) p.earliest = a.inMin;
+      if (a.inMin != null && (p.tIn == null || a.inMin < p.tIn)) p.tIn = a.inMin;
+      if (a.outMin != null && (p.tOut == null || a.outMin > p.tOut)) p.tOut = a.outMin;
     });
 
     var personList = Object.keys(people).map(function (k) {
@@ -748,6 +752,19 @@
 
     var types = {};
     V.forEach(function (v) { var t = v.vtype || 'غير محدد'; types[t] = (types[t] || 0) + 1; });
+    var typeList = Object.keys(types).sort(function (a, b) { return types[b] - types[a] || a.localeCompare(b, 'ar'); });
+
+    var regs = {};
+    V.forEach(function (v) { var r = v.region || 'بدون منطقة'; regs[r] = (regs[r] || 0) + 1; });
+    var byRegion = Object.keys(regs).map(function (r) { return { region: r, visits: regs[r] }; }).sort(function (a, b) { return b.visits - a.visits; });
+
+    var timeline = personList.filter(function (p) { return p.tIn != null; })
+      .map(function (p) { return { name: p.name, inMin: p.tIn, outMin: p.tOut, open: p.tOut == null, visits: p.visits, region: p.region }; })
+      .sort(function (a, b) { return a.inMin - b.inMin || a.name.localeCompare(b.name, 'ar'); });
+
+    var vtypeByRep = personList.filter(function (p) { return p.visits > 0; })
+      .map(function (p) { return { name: p.name, visits: p.visits, byType: p.byType }; })
+      .sort(function (a, b) { return b.visits - a.visits || a.name.localeCompare(b.name, 'ar'); });
 
     return {
       kpi: kpi,
@@ -756,6 +773,10 @@
       daily: daily,
       byGov: byGov,
       types: types,
+      typeList: typeList,
+      byRegion: byRegion,
+      timeline: timeline,
+      vtypeByRep: vtypeByRep,
       visits: V,
       attendance: A,
       coverage: {
