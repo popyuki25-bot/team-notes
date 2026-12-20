@@ -215,6 +215,7 @@
       var inTxt = HM(r.inMin), outTxt = HM(r.outMin);
       if (x2 + 26 < barX + barW) L(ctx, inTxt, x2 + 4, ry, { size: 8.5, color: C.mut });
       else if (bw > 44) L(ctx, inTxt, x1 + 4, ry, { size: 8.5, color: '#fff' });
+      else L(ctx, inTxt, Math.max(x1 - 4, barX + 2), ry, { size: 8.5, color: C.mut, align: 'right' });
       if (r.open) {
         /* اللون البرتقالي + عدّاد «بدون انصراف» في العنوان بيوضحوا الحالة */
       } else if (bw > 46) {
