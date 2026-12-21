@@ -559,7 +559,7 @@ function viewPeople() {
   var h = '';
   h += '<div class="card tight"><label class="field" style="margin:0"><span>' + esc(L('بحث بالاسم أو الموبايل أو المهنة أو الملاحظة', 'Search name, mobile, job or note')) + '</span>' +
     '<input class="in" data-input="fpq" value="' + esc(FP.q) + '" placeholder="' + esc(L('اكتب أي حاجة…', 'Type anything…')) + '"/></label></div>';
-  h += '<div class="row sp" style="margin:0 2px 10px"><div class="small mut">' + esc(L('النتائج', 'Results')) + ': <b>' + n2(list.length) + '</b> · ' + esc(L('من', 'of')) + ' ' + n2(groupedPeople(allPeople()).length) + '</div></div>';
+  h += '<div class="row sp" style="margin:0 2px 10px"><div class="small mut">' + esc(L('النتائج', 'Results')) + ' <b>' + n2(list.length) + '</b> / ' + n2(groupedPeople(allPeople()).length) + '</div></div>';
   h += '<div class="btnrow"><button class="btn" data-act="expPeopleExcel">' + IC.excel + 'Excel</button><button class="btn" data-act="expPeoplePdf">' + IC.file + 'PDF</button></div>';
   if (!list.length) { h += '<div class="card" style="margin-top:12px"><div class="empty">' + IC.users + '<b>' + esc(L('مفيش أشخاص', 'No people yet')) + '</b><div class="small">' + esc(L('كل شخص تكتبه في زيارة هيظهر هنا.', 'Everyone you record in a visit appears here.')) + '</div></div></div>'; return h; }
   h += '<div class="list" style="margin-top:12px">' + list.map(function (p) {
@@ -837,7 +837,7 @@ function expPeopleExcel() {
 }
 
 /* ---------------- pdf ---------------- */
-var PW = 1400, PH = 1980, PM = 90, PHEAD = 168, PBAND = 12;
+var PW = 1400, PH = 1980, PM = 90, PHEAD = 184, PBAND = 12;
 function wrapLines(ctx, text, maxW, maxLines) {
   text = String(text || '');
   if (!text) return [''];
@@ -873,10 +873,10 @@ function pdfReport(opt) {
         gr.addColorStop(0, '#0f3b4c'); gr.addColorStop(.5, '#1b6b5a'); gr.addColorStop(1, '#c98a2e');
         ctx.fillStyle = gr; ctx.fillRect(0, PHEAD, PW, PBAND);
         ctx.fillStyle = '#ffffff'; ctx.font = '700 40px Cairo'; ctx.textAlign = 'right';
-        ctx.fillText(opt.title, PW - PM, 66);
+        ctx.fillText(opt.title, PW - PM, 82);
         ctx.fillStyle = '#bcd8d6'; ctx.font = '400 23px Cairo';
-        ctx.fillText(opt.subtitle, PW - PM, 106);
-        ctx.fillText(opt.meta || '', PW - PM, 140);
+        ctx.fillText(opt.subtitle, PW - PM, 124);
+        ctx.fillText(opt.meta || '', PW - PM, 160);
         pageNo++;
         canvases.push(cv);
         y = PHEAD + PBAND + 44;

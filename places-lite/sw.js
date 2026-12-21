@@ -1,9 +1,10 @@
 /* Aman Outdoor Lite — service worker */
-var C = 'pll-v1';
-var ASSETS = ['./', './index.html', './app.css', './app.js', './data.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+var C = 'pll-v2';
+var CORE = ['./', './index.html', './app.css', './app.js', './data.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+var FRESH = ['app.js', 'app.css', 'data.js', 'index.html', ''];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(C).then(function (cache) {
-    return Promise.all(ASSETS.map(function (u) {
+    return Promise.all(CORE.map(function (u) {
       return cache.add(new Request(u, { cache: 'reload' })).catch(function () { });
     }));
   }).then(function () { return self.skipWaiting(); }));
@@ -17,8 +18,7 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
-  var isNav = req.mode === 'navigate';
-  if (isNav) {
+  if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then(function (r) {
       var copy = r.clone();
       caches.open(C).then(function (c) { c.put('./index.html', copy); });
@@ -26,7 +26,15 @@ self.addEventListener('fetch', function (e) {
     }).catch(function () { return caches.match('./index.html').then(function (r) { return r || caches.match('./'); }); }));
     return;
   }
-  var sameOrigin = url.origin === self.location.origin;
+  var last = url.pathname.split('/').pop();
+  var networkFirst = url.origin === self.location.origin && FRESH.indexOf(last) >= 0;
+  if (networkFirst) {
+    e.respondWith(fetch(req).then(function (r) {
+      if (r && r.ok) { var copy = r.clone(); caches.open(C).then(function (c) { c.put(req, copy); }); }
+      return r;
+    }).catch(function () { return caches.match(req); }));
+    return;
+  }
   e.respondWith(caches.match(req).then(function (hit) {
     var net = fetch(req).then(function (r) {
       if (r && (r.ok || r.type === 'opaque')) {
