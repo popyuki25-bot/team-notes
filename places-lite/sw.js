@@ -1,5 +1,5 @@
 /* Aman Outdoor Lite — service worker */
-var C = 'pll-v2';
+var C = 'pll-v3';
 var CORE = ['./', './index.html', './app.css', './app.js', './data.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 var FRESH = ['app.js', 'app.css', 'data.js', 'index.html', ''];
 self.addEventListener('install', function (e) {

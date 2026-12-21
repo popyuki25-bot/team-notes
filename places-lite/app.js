@@ -863,28 +863,33 @@ function pdfReport(opt) {
     return ready.then(function () {
       var jsPDF = window.jspdf.jsPDF;
       var cols = opt.cols, rows = opt.rows, usable = PW - PM * 2;
+      var ltr = cfg.lang !== 'ar';
       var canvases = [], cv = null, ctx = null, y = 0, pageNo = 0;
       function newPage() {
         cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
-        ctx = cv.getContext('2d'); ctx.direction = 'rtl'; ctx.textBaseline = 'alphabetic';
+        ctx = cv.getContext('2d'); ctx.direction = ltr ? 'ltr' : 'rtl'; ctx.textBaseline = 'alphabetic';
         ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, PW, PH);
         ctx.fillStyle = '#0f3b4c'; ctx.fillRect(0, 0, PW, PHEAD);
         var gr = ctx.createLinearGradient(0, PHEAD, PW, PHEAD + PBAND);
         gr.addColorStop(0, '#0f3b4c'); gr.addColorStop(.5, '#1b6b5a'); gr.addColorStop(1, '#c98a2e');
         ctx.fillStyle = gr; ctx.fillRect(0, PHEAD, PW, PBAND);
-        ctx.fillStyle = '#ffffff'; ctx.font = '700 40px Cairo'; ctx.textAlign = 'right';
-        ctx.fillText(opt.title, PW - PM, 82);
+        var tx = ltr ? PM : PW - PM;
+        ctx.textAlign = ltr ? 'left' : 'right';
+        ctx.fillStyle = '#ffffff'; ctx.font = '700 40px Cairo';
+        ctx.fillText(opt.title, tx, 82);
         ctx.fillStyle = '#bcd8d6'; ctx.font = '400 23px Cairo';
-        ctx.fillText(opt.subtitle, PW - PM, 124);
-        ctx.fillText(opt.meta || '', PW - PM, 160);
+        ctx.fillText(opt.subtitle, tx, 124);
+        ctx.fillText(opt.meta || '', tx, 160);
         pageNo++;
         canvases.push(cv);
         y = PHEAD + PBAND + 44;
-        /* table head */
         ctx.fillStyle = '#0f3b4c'; ctx.fillRect(PM, y - 30, usable, 46);
         ctx.fillStyle = '#ffffff'; ctx.font = '700 21px Cairo'; ctx.textAlign = 'center';
-        var x = PW - PM;
-        cols.forEach(function (c) { ctx.fillText(c.label, x - c.w / 2, y); x -= c.w; });
+        var x = ltr ? PM : PW - PM;
+        cols.forEach(function (c) {
+          ctx.fillText(c.label, ltr ? x + c.w / 2 : x - c.w / 2, y);
+          x += ltr ? c.w : -c.w;
+        });
         y += 34;
       }
       newPage();
@@ -897,24 +902,25 @@ function pdfReport(opt) {
         if (ri % 2 === 1) { ctx.fillStyle = '#f4fafa'; ctx.fillRect(PM, y - 24, usable, rh); }
         ctx.strokeStyle = '#d3e3e3'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(PM, y + rh - 26); ctx.lineTo(PW - PM, y + rh - 26); ctx.stroke();
-        var cx = PW - PM;
+        var cx = ltr ? PM : PW - PM;
         cols.forEach(function (c, ci) {
-          ctx.textAlign = c.align || 'right';
+          var al = c.align || (ltr ? 'left' : 'right');
+          ctx.textAlign = al;
           ctx.fillStyle = '#12313f'; ctx.font = (ci === 0 ? '600 ' : '400 ') + '21px Cairo';
-          var tx = ctx.textAlign === 'center' ? cx - c.w / 2 : cx - 10;
+          var tx = al === 'center' ? (ltr ? cx + c.w / 2 : cx - c.w / 2) : (ltr ? cx + 10 : cx - 10);
           cellLines[ci].forEach(function (ln, li) { ctx.fillText(ln, tx, y + li * 30); });
-          cx -= c.w;
+          cx += ltr ? c.w : -c.w;
         });
         y += rh;
       });
-      /* footer on every page */
       canvases.forEach(function (c, i) {
         var g = c.getContext('2d');
         g.strokeStyle = '#d3e3e3'; g.beginPath(); g.moveTo(PM, PH - 74); g.lineTo(PW - PM, PH - 74); g.stroke();
-        g.fillStyle = '#5a7784'; g.font = '400 19px Cairo'; g.textAlign = 'right'; g.direction = 'rtl';
-        g.fillText(opt.footer || '', PW - PM, PH - 42);
-        g.textAlign = 'left';
-        g.fillText((i + 1) + ' / ' + canvases.length, PM, PH - 42);
+        g.fillStyle = '#5a7784'; g.font = '400 19px Cairo'; g.direction = ltr ? 'ltr' : 'rtl';
+        g.textAlign = ltr ? 'left' : 'right';
+        g.fillText(opt.footer || '', ltr ? PM : PW - PM, PH - 42);
+        g.textAlign = ltr ? 'right' : 'left';
+        g.fillText((i + 1) + ' / ' + canvases.length, ltr ? PW - PM : PM, PH - 42);
       });
       var doc = new jsPDF({ unit: 'pt', format: 'a4' });
       canvases.forEach(function (c, i) { if (i) doc.addPage(); doc.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 595, 842); });
