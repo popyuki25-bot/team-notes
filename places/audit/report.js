@@ -121,7 +121,7 @@
     var tlRows = Math.min(tl.length, maxTl), vrRows = Math.min(vr.length, maxVr);
     var headerH = narrow ? 92 : 84, tileH = narrow ? 84 : 104;
     var rowH = narrow ? 40 : 26, rowV = narrow ? 30 : 28;
-    var tlH = (narrow ? 78 : 66) + tlRows * rowH + 34, vrH = (narrow ? 82 : 66) + vrRows * rowV + 26;
+    var tlH = (narrow ? 96 : 74) + tlRows * rowH + 34, vrH = (narrow ? 82 : 66) + vrRows * rowV + 26;
     var cardH = narrow ? 152 : 168;
     var H = pad + headerH + 12;
     H += narrow ? (tileH * 2 + 10) : tileH;
@@ -208,25 +208,32 @@
       if (e > t1) t1 = e;
     });
     if (t1 - t0 < 60) t1 = t0 + 60;
-    var fs = narrow ? 10.5 : 9.5;
+    var fsT = narrow ? 12 : 10.5;       /* وقت الحضور/الانصراف */
+    var fsO = narrow ? 10.5 : 9.5;      /* «بدون انصراف» */
     var rowH = narrow ? 40 : 26;
     var nameW = narrow ? 0 : w * 0.33;
-    var barX = narrow ? x : x + 6, barW = narrow ? w - 4 : w - nameW - 26;
-    var top = y + (narrow ? 62 : 46);
-    /* الأوقات على نفس سطر الشريط، بره الشريط: الحضور عند بدايته (يمين) والانصراف عند نهايته (شمال) */
-    var inW = 0, outW = 0;
-    R.font(ctx, fs, '400');
+    var top = y + (narrow ? 80 : 54);
+    var inColW = 0, outColW = 0;
+    R.font(ctx, fsT, '700');
     rows.forEach(function (r) {
-      var a = ctx.measureText('حضور ' + HM(r.inMin)).width;
-      var b = ctx.measureText(r.open ? 'بدون انصراف' : 'انصراف ' + HM(r.outMin)).width;
-      if (a > inW) inW = a;
-      if (b > outW) outW = b;
+      var a = ctx.measureText(HM(r.inMin)).width;
+      if (a > inColW) inColW = a;
     });
-    var barL = barX + outW + 10, barR = barX + barW - inW - 10;
+    R.font(ctx, fsO, '600');
+    rows.forEach(function (r) {
+      var b = ctx.measureText(r.open ? 'بدون انصراف' : HM(r.outMin)).width;
+      if (b > outColW) outColW = b;
+    });
+    inColW = Math.ceil(inColW) + 6; outColW = Math.ceil(outColW) + 6;
+    var inRight = narrow ? (x + w) : (x + w - nameW - 10);
+    var barR = inRight - inColW - 10, barL = x + outColW + 10;
     var span = Math.max(30, barR - barL);
     var X = function (t) { return barL + span * (1 - (t - t0) / (t1 - t0)); };
+    /* عناوين الأعمدة */
+    T(ctx, 'حضور', inRight, top - 16, { size: 9.5, color: C.mut });
+    T(ctx, 'انصراف', x, top - 16, { size: 9.5, color: C.mut, align: 'left' });
     rows.forEach(function (r, i) {
-      var ny = top + i * rowH + (narrow ? 12 : 12);
+      var ny = top + i * rowH + 12;
       var by = narrow ? ny + 16 : ny;
       T(ctx, r.name, x + w, ny, { size: narrow ? 10.5 : 10, color: C.ink, maxW: narrow ? w : nameW - 6 });
       B(ctx, barL, by - 5, span, 10, 5, C.soft);
@@ -234,10 +241,11 @@
       var x1 = X(e), x2 = X(r.inMin);
       var bw = Math.max(4, x2 - x1);
       B(ctx, x1, by - 5, bw, 10, 5, r.open ? C.orange : C.green);
-      T(ctx, 'حضور ' + HM(r.inMin), barX + barW, by, { size: fs, color: C.mut });
-      T(ctx, r.open ? 'بدون انصراف' : 'انصراف ' + HM(r.outMin), barX, by, { size: fs, color: r.open ? C.orange : C.mut, align: 'left' });
+      T(ctx, HM(r.inMin), inRight, by, { size: fsT, weight: '700', color: C.ink });
+      if (r.open) T(ctx, 'بدون انصراف', x, by, { size: fsO, weight: '600', color: '#c2410c', align: 'left' });
+      else T(ctx, HM(r.outMin), x, by, { size: fsT, weight: '700', color: C.ink, align: 'left' });
     });
-    var ay = top + rows.length * rowH + (narrow ? 4 : 16);
+    var ay = top + rows.length * rowH + (narrow ? 2 : 14);
     if (!narrow) {
       L(ctx, HM(t0), barR, ay, { size: 9, color: C.mut, align: 'right' });
       L(ctx, HM(Math.round(t1)), barL, ay, { size: 9, color: C.mut });
