@@ -210,6 +210,7 @@
     if (t1 - t0 < 60) t1 = t0 + 60;
     var fsT = narrow ? 12 : 10.5;       /* وقت الحضور/الانصراف */
     var fsO = narrow ? 10.5 : 9.5;      /* «بدون انصراف» */
+    var fsD = narrow ? 10 : 9.5;        /* مدة اليوم */
     var rowH = narrow ? 40 : 26;
     var nameW = narrow ? 0 : w * 0.33;
     var top = y + (narrow ? 80 : 54);
@@ -232,15 +233,28 @@
     /* عناوين الأعمدة */
     T(ctx, 'حضور', inRight, top - 16, { size: 9.5, color: C.mut });
     T(ctx, 'انصراف', x, top - 16, { size: 9.5, color: C.mut, align: 'left' });
+    var barH = narrow ? 14 : 12;
     rows.forEach(function (r, i) {
       var ny = top + i * rowH + 12;
       var by = narrow ? ny + 16 : ny;
       T(ctx, r.name, x + w, ny, { size: narrow ? 10.5 : 10, color: C.ink, maxW: narrow ? w : nameW - 6 });
-      B(ctx, barL, by - 5, span, 10, 5, C.soft);
+      B(ctx, barL, by - barH / 2, span, barH, barH / 2, C.soft);
       var e = r.outMin == null ? Math.min(t1, r.inMin + 30) : r.outMin;
       var x1 = X(e), x2 = X(r.inMin);
       var bw = Math.max(4, x2 - x1);
-      B(ctx, x1, by - 5, bw, 10, 5, r.open ? C.orange : C.green);
+      B(ctx, x1, by - barH / 2, bw, barH, barH / 2, r.open ? C.orange : C.green);
+      /* مدة اليوم (انصراف − حضور) على نفس سطر الشريط */
+      R.font(ctx, fsD, '700');
+      if (r.open) {
+        T(ctx, '—', barL + span / 2, by, { size: fsD, color: C.mut, align: 'center' });
+      } else {
+        var dmin = r.outMin - r.inMin; if (dmin < 0) dmin += 1440;
+        var dTxt = HM(dmin), dW2 = ctx.measureText(dTxt).width;
+        if (bw >= dW2 + 14) T(ctx, dTxt, (x1 + x2) / 2, by, { size: fsD, weight: '700', color: '#fff', align: 'center' });
+        else if (x1 - barL >= dW2 + 10) T(ctx, dTxt, barL + (x1 - barL) / 2, by, { size: fsD, weight: '700', color: C.ink, align: 'center' });
+        else if (barR - x2 >= dW2 + 10) T(ctx, dTxt, x2 + (barR - x2) / 2, by, { size: fsD, weight: '700', color: C.ink, align: 'center' });
+        else T(ctx, dTxt, x1 - 6, by, { size: fsD, weight: '700', color: C.ink });
+      }
       T(ctx, HM(r.inMin), inRight, by, { size: fsT, weight: '700', color: C.ink });
       if (r.open) T(ctx, 'بدون انصراف', x, by, { size: fsO, weight: '600', color: '#c2410c', align: 'left' });
       else T(ctx, HM(r.outMin), x, by, { size: fsT, weight: '700', color: C.ink, align: 'left' });
