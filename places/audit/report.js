@@ -121,7 +121,7 @@
     var tlRows = Math.min(tl.length, maxTl), vrRows = Math.min(vr.length, maxVr);
     var headerH = narrow ? 92 : 84, tileH = narrow ? 84 : 104;
     var rowH = narrow ? 40 : 26, rowV = narrow ? 30 : 28;
-    var tlH = (narrow ? 96 : 74) + tlRows * rowH + 34, vrH = (narrow ? 82 : 66) + vrRows * rowV + 26;
+    var tlH = narrow ? (96 + tlRows * rowH + 34) : 470, vrH = (narrow ? 82 : 66) + vrRows * rowV + 26;
     var cardH = narrow ? 152 : 168;
     var H = pad + headerH + 12;
     H += narrow ? (tileH * 2 + 10) : tileH;
@@ -178,12 +178,12 @@
     } else {
       var pw = (W - pad * 2 - 12) / 2, ph = Math.max(tlH, vrH);
       B(ctx, pad, y, pw, ph, 12, C.white, C.line);
-      panelTimeline(ctx, pad + 14, y + 14, pw - 28, ph - 28, model, tl, maxTl, false);
+      panelAttWide(ctx, pad + 14, y + 14, pw - 28, ph - 28, model);
       B(ctx, W - pad - pw, y, pw, ph, 12, C.white, C.line);
       panelReps(ctx, W - pad - pw + 14, y + 14, pw - 28, ph - 28, model, vr, types, maxVr, false);
       y += ph + 12;
-      var cw = (W - pad * 2 - 24) / 3;
-      [cardDrafts, cardGeo, cardTypes].forEach(function (fn, i) {
+      var cw = (W - pad * 2 - 36) / 4;
+      [cardTypes, cardGeo, cardEntities, cardDrafts].forEach(function (fn, i) {
         var cx2 = W - pad - cw - i * (cw + 12);
         B(ctx, cx2, y, cw, cardH, 12, C.white, C.line);
         fn(ctx, cx2 + 12, y + 12, cw - 24, cardH - 24, model, false);
@@ -268,6 +268,87 @@
       L(ctx, HM(Math.round(t1)), barL, ay, { size: 9, color: C.mut });
     }
     if (tl.length > maxRows) T(ctx, 'و' + (tl.length - maxRows) + ' غيرهم', x + w, ay, { size: 9, color: C.mut });
+  }
+
+  /* لوحة الحضور بالعرض: بلوكين (مكتمل / بدون انصراف) مع المدة على نفس السطر */
+  function panelAttWide(ctx, x, y, w, h, model) {
+    var tl = model.timeline || [];
+    var complete = tl.filter(function (t) { return !t.open; });
+    var openR = tl.filter(function (t) { return t.open; });
+    var avg = model.kpi.avgDur == null ? null : Math.round(model.kpi.avgDur);
+    panelTitle(ctx, x, y + 8, w, 'حالة الحضور والانصراف', 'متوسط مدة اليوم ' + HM(avg) + ' · ' + tl.length + ' موظف' + (openR.length ? ' · ' + openR.length + ' بدون انصراف' : ''), [
+      { color: C.green, label: 'مكتمل' }, { color: C.orange, label: 'حضور فقط' }
+    ], false);
+    var t0 = Infinity, t1 = -Infinity;
+    tl.forEach(function (r) {
+      if (r.inMin < t0) t0 = r.inMin;
+      var e = r.outMin == null ? r.inMin + 30 : r.outMin;
+      if (e > t1) t1 = e;
+    });
+    if (t1 - t0 < 60) t1 = t0 + 60;
+    var nameW = 150, durW = 74, outW = 50, inW = 42;
+    var nameR = x + w, inRight = x + w - nameW - 8, inLeft = inRight - inW;
+    var outLeft = x + durW + 10, outRight = outLeft + outW;
+    var lineR = inLeft - 10, lineL = outRight + 10;
+    var span = Math.max(40, lineR - lineL);
+    var X = function (t) { return lineL + span * (1 - (t - t0) / (t1 - t0)); };
+    var rowH = 24;
+    function block(title, rows, maxRows, isOpen, top) {
+      R.font(ctx, 10.5, '700');
+      var tw = ctx.measureText(title).width;
+      T(ctx, title, x + w, top, { size: 10.5, weight: '700', color: C.ink, maxW: w - 40 });
+      var chipX = x + w - tw - 34;
+      B(ctx, chipX, top - 7, 24, 14, 7, isOpen ? '#fde8d3' : '#dff3e8');
+      L(ctx, N(rows.length), chipX + 12, top, { size: 8.5, weight: '700', color: isOpen ? '#c2410c' : '#1f7a52', align: 'center' });
+      var shown = rows.slice(0, maxRows);
+      shown.forEach(function (r, i) {
+        var ry = top + 18 + i * rowH;
+        T(ctx, r.name, nameR, ry, { size: 10, color: C.ink, maxW: nameW });
+        var x2 = X(r.inMin);
+        T(ctx, HM(r.inMin), inRight, ry, { size: 10, weight: '700', color: C.ink });
+        B(ctx, lineL, ry - 2, span, 4, 2, C.soft);
+        if (!isOpen) {
+          var x1 = X(r.outMin);
+          B(ctx, x1, ry - 2, Math.max(4, x2 - x1), 4, 2, C.green);
+          T(ctx, HM(r.outMin), outLeft, ry, { size: 10, weight: '700', color: C.ink, align: 'left' });
+          var d = r.outMin - r.inMin; if (d < 0) d += 1440;
+          B(ctx, x, ry - 9, durW - 8, 18, 9, C.soft);
+          T(ctx, HM(d) + ' ساعة', x + durW - 12, ry, { size: 9.5, weight: '700', color: C.ink });
+          circle(ctx, x1, ry, 3.4, C.green); circle(ctx, x2, ry, 3.4, C.green);
+        } else {
+          circle(ctx, x2, ry, 3.4, C.orange);
+          B(ctx, x, ry - 9, durW - 8, 18, 9, '#fdf1e6');
+          T(ctx, 'بدون انصراف', x + durW - 12, ry, { size: 9, weight: '600', color: '#c2410c' });
+        }
+      });
+      var end = top + 18 + shown.length * rowH;
+      if (rows.length > shown.length) { T(ctx, 'و' + (rows.length - shown.length) + ' غيرهم', x + w, end, { size: 9, color: C.mut }); end += 14; }
+      return end + 6;
+    }
+    var yy = y + 44;
+    yy = block('سجلات مكتملة (حضور وانصراف)', complete, 6, false, yy);
+    yy = block('حضور فقط بدون انصراف', openR, 8, true, yy);
+    T(ctx, 'متوسط مدة اليوم: ' + HM(avg) + ' ساعة', x + w, yy + 10, { size: 11, weight: '700', color: C.ink });
+    L(ctx, 'من ' + N(model.kpi.durCount || 0) + ' سجل مكتمل', x + 4, yy + 10, { size: 9, color: C.mut });
+  }
+
+  function circle(ctx, cx, cy, r, color) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill(); }
+
+  /* توزيع الجهات: أكثر الجهات زيارة */
+  function cardEntities(ctx, x, y, w, h, model) {
+    panelTitle(ctx, x, y + 8, w, 'توزيع الجهات', null, null);
+    var counts = {};
+    (model.visits || []).forEach(function (v) { var e = String(v.entity || '').trim(); if (e) counts[e] = (counts[e] || 0) + 1; });
+    var list = Object.keys(counts).map(function (k) { return { name: k, n: counts[k] }; }).sort(function (a, b) { return b.n - a.n; });
+    if (!list.length) { T(ctx, 'مفيش جهات في الفلتر الحالي', x + w, y + 60, { size: 11, color: C.mut }); return; }
+    var ry = y + 44;
+    list.slice(0, 3).forEach(function (it) {
+      T(ctx, it.name, x + w, ry, { size: 10, color: C.ink, maxW: w - 44 });
+      B(ctx, x, ry - 9, 26, 18, 9, C.soft);
+      L(ctx, N(it.n), x + 13, ry, { size: 10, weight: '700', color: C.ink, align: 'center' });
+      ry += 24;
+    });
+    if (list.length > 3) T(ctx, 'و' + (list.length - 3) + ' جهة غيرهم', x + w, ry + 2, { size: 9, color: C.mut });
   }
 
   function panelReps(ctx, x, y, w, h, model, vr, types, maxRows, narrow) {
