@@ -85,6 +85,13 @@
 
   function tile(ctx, x, y, w, h, color, glyph, label, value, sub, vsize) {
     B(ctx, x, y, w, h, 12, C.white, C.line);
+    if (h <= 90) {
+      R.iconCircle(ctx, x + w - 24, y + 22, 14, color, glyph);
+      T(ctx, label, x + w - 46, y + 22, { size: 10, color: C.mut, maxW: w - 56 });
+      T(ctx, value, x + w - 12, y + h / 2 + 10, { size: vsize || 21, weight: '700', color: C.ink, maxW: w - 24 });
+      T(ctx, sub, x + w - 12, y + h - 16, { size: 9.5, color: C.mut, maxW: w - 24 });
+      return;
+    }
     R.iconCircle(ctx, x + w - 30, y + h / 2, 18, color, glyph);
     T(ctx, label, x + w - 58, y + 24, { size: 11, color: C.mut, maxW: w - 74 });
     T(ctx, value, x + w - 58, y + h / 2 + 6, { size: vsize || (h > 95 ? 25 : 21), weight: '700', color: C.ink, maxW: w - 74 });
@@ -107,13 +114,14 @@
   function draw(model, meta, opt) {
     opt = opt || {};
     var narrow = !!opt.narrow;
-    var W = narrow ? 460 : 1400, pad = narrow ? 16 : 26;
+    var W = narrow ? Math.round(opt.W || 460) : 1400;
+    var pad = narrow ? (W < 400 ? 12 : 16) : 26;
     var tl = model.timeline || [], vr = model.vtypeByRep || [], types = model.typeList || [];
     var maxTl = narrow ? 8 : 12, maxVr = narrow ? 8 : 10;
     var tlRows = Math.min(tl.length, maxTl), vrRows = Math.min(vr.length, maxVr);
     var headerH = narrow ? 92 : 84, tileH = narrow ? 84 : 104;
-    var rowH = narrow ? 24 : 24, rowV = narrow ? 30 : 28;
-    var tlH = (narrow ? 82 : 66) + tlRows * rowH + 30, vrH = (narrow ? 82 : 66) + vrRows * rowV + 26;
+    var rowH = narrow ? 34 : 26, rowV = narrow ? 30 : 28;
+    var tlH = (narrow ? 84 : 66) + tlRows * rowH + 34, vrH = (narrow ? 82 : 66) + vrRows * rowV + 26;
     var cardH = narrow ? 152 : 168;
     var H = pad + headerH + 12;
     H += narrow ? (tileH * 2 + 10) : tileH;
@@ -136,8 +144,8 @@
     var tiles = [
       { c: C.petrol, g: '✓', label: 'إجمالي الزيارات', v: N(k.visits), s: N(k.completed) + ' مكتملة · ' + N(k.drafts) + ' مسودة' },
       { c: C.sky, g: '◷', label: 'سجلات الحضور', v: N(k.att), s: 'موظفين: ' + N((model.timeline || []).length) },
-      { c: C.orange, g: '⇥', label: 'سجلات مكتملة (حضور وانصراف)', v: N(k.checkouts), s: PT(PC(k.checkouts, k.att)) + ' · بدون انصراف ' + N(k.missingCheckout) },
-      { c: C.green, g: '★', label: 'أكثر 3 مندوبين زيارة', v: (narrow ? top3.slice(0, 2) : top3).map(function (p) { return p.name.split(' ')[0]; }).join(' · ') || '—', s: top3.map(function (p) { return N(p.visits); }).join(' · ') + ' زيارة', vs: narrow ? 13 : 15 }
+      { c: C.orange, g: '⇥', label: narrow ? 'سجلات مكتملة' : 'سجلات مكتملة (حضور وانصراف)', v: N(k.checkouts), s: PT(PC(k.checkouts, k.att)) + ' · بدون انصراف ' + N(k.missingCheckout) },
+      { c: C.green, g: '★', label: narrow ? 'أكثر المندوبين زيارة' : 'أكثر 3 مندوبين زيارة', v: (narrow ? top3.slice(0, 2) : top3).map(function (p) { return p.name.split(' ')[0]; }).join(' · ') || '—', s: top3.map(function (p) { return N(p.visits); }).join(' · ') + ' زيارة', vs: narrow ? 13 : 15 }
     ];
     if (narrow) {
       var tw2 = (W - pad * 2 - 10) / 2;
@@ -200,32 +208,31 @@
       if (e > t1) t1 = e;
     });
     if (t1 - t0 < 60) t1 = t0 + 60;
-    var nameW = narrow ? w * 0.38 : w * 0.33;
+    var nameW = narrow ? w * 0.36 : w * 0.33;
     var barX = x + 6, barW = w - nameW - 26;
-    var top = y + (narrow ? 64 : 46), rowH = 24;
+    var top = y + (narrow ? 64 : 46), rowH = narrow ? 34 : 26;
     var X = function (t) { return barX + barW * (1 - (t - t0) / (t1 - t0)); };
+    var fs = narrow ? 10 : 9.5;
     rows.forEach(function (r, i) {
-      var ry = top + i * rowH + rowH / 2;
+      var ry = top + i * rowH + 12;
       T(ctx, r.name, x + w, ry, { size: 10, color: C.ink, maxW: nameW - 6 });
       B(ctx, barX, ry - 5, barW, 10, 5, C.soft);
       var e = r.outMin == null ? Math.min(t1, r.inMin + 30) : r.outMin;
       var x1 = X(e), x2 = X(r.inMin);
       var bw = Math.max(4, x2 - x1);
       B(ctx, x1, ry - 5, bw, 10, 5, r.open ? C.orange : C.green);
-      var inTxt = HM(r.inMin), outTxt = HM(r.outMin);
-      if (x2 + 26 < barX + barW) L(ctx, inTxt, x2 + 4, ry, { size: 8.5, color: C.mut });
-      else if (bw > 44) L(ctx, inTxt, x1 + 4, ry, { size: 8.5, color: '#fff' });
-      else L(ctx, inTxt, Math.max(x1 - 4, barX + 2), ry, { size: 8.5, color: C.mut, align: 'right' });
-      if (r.open) {
-        /* اللون البرتقالي + عدّاد «بدون انصراف» في العنوان بيوضحوا الحالة */
-      } else if (bw > 46) {
-        L(ctx, outTxt, x1 + 4, ry, { size: 8.5, color: '#fff' });
-      } else {
-        L(ctx, outTxt, Math.max(x1 - 4, barX + 2), ry, { size: 8.5, color: C.mut, align: 'right' });
-      }
+      /* الأوقات تحت الشريط: الحضور عند بدايته (يمين) والانصراف عند نهايته (شمال) */
+      var inTxt = 'حضور ' + HM(r.inMin);
+      var outTxt = r.open ? 'بدون انصراف' : 'انصراف ' + HM(r.outMin);
+      R.font(ctx, fs, '400');
+      var inW = ctx.measureText(inTxt).width, outW = ctx.measureText(outTxt).width;
+      var inX = Math.min(x2, barX + barW), outX = Math.max(x1, barX + outW);
+      if (inX - outX < inW + 12) { inX = barX + barW; outX = barX + outW; }
+      T(ctx, inTxt, inX, ry + 14, { size: fs, color: C.mut });
+      T(ctx, outTxt, outX, ry + 14, { size: fs, color: r.open ? C.orange : C.mut });
     });
-    var ay = top + rows.length * rowH + 12;
-    L(ctx, HM(t0), barX + barW, ay, { size: 9, color: C.mut });
+    var ay = top + rows.length * rowH + (narrow ? 10 : 16);
+    L(ctx, HM(t0), barX + barW, ay, { size: 9, color: C.mut, align: 'right' });
     L(ctx, HM(Math.round(t1)), barX, ay, { size: 9, color: C.mut });
     if (tl.length > maxRows) T(ctx, 'و' + (tl.length - maxRows) + ' غيرهم', x + w, ay, { size: 9, color: C.mut });
 

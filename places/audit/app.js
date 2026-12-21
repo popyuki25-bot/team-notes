@@ -525,7 +525,10 @@
     reportModel = m;
     reportMeta = { period: periodTxt(), regionTxt: state.region === 'all' ? allRegions() : regionLabel(state.region) };
     try {
-      var cv = Report.draw(m, reportMeta, { narrow: reportNarrow() });
+      var wrap0 = $('reportWrap');
+      var wpx = (wrap0 && wrap0.clientWidth) || window.innerWidth;
+      var nr = wpx < 720;
+      var cv = Report.draw(m, reportMeta, { narrow: nr, W: nr ? Math.max(320, Math.min(520, Math.round(wpx))) : 1400 });
       var wrap = $('reportWrap');
       wrap.innerHTML = '';
       wrap.appendChild(cv);
@@ -539,8 +542,10 @@
   $('dlReport').addEventListener('click', function () {
     if (!reportCanvas) { toast(T('ارفع الشيت الأول', 'Upload the sheet first'), true); return; }
     var st = Exporter.stamp(), nm = 'aman-report-' + st;
-    Report.png(reportCanvas, nm);
-    setTimeout(function () { Report.pdf(reportCanvas, nm); }, 800);
+    /* التصدير بيترسم بعرض واسع ودقة 2x مهما كان حجم الشاشة */
+    var exCv = reportModel ? Report.draw(reportModel, reportMeta, { narrow: false }) : reportCanvas;
+    Report.png(exCv, nm);
+    setTimeout(function () { Report.pdf(exCv, nm); }, 800);
     toast(T('جاري تنزيل صورة التقرير (PNG و PDF)', 'Downloading the report image (PNG and PDF)'));
   });
 
