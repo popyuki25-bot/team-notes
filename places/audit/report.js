@@ -128,6 +128,8 @@
     H += 12 + (narrow ? (tlH + 12 + vrH) : Math.max(tlH, vrH));
     H += 12 + (narrow ? (cardH * 3 + 24) : cardH);
     H += 10 + 30 + pad;
+    /* صورة التقرير بنسبة عرضية زي A4 landscape */
+    if (!narrow) H = Math.max(H, Math.round(W / 1.414));
 
     var cv = document.createElement('canvas');
     cv.width = Math.round(W * R.S); cv.height = Math.round(H * R.S);
@@ -189,8 +191,9 @@
       y += cardH + 12;
     }
 
-    T(ctx, 'تقرير مبني على تصدير النظام · كل رقم محسوب من الزيارات والحضور في نفس الفلتر', W - pad, y + 12, { size: 10, color: C.mut, maxW: W - pad * 2 });
-    if (!narrow) L(ctx, 'Team Performance Report', pad, y + 12, { size: 9, color: '#9fb0bf' });
+    var fy = narrow ? y + 12 : Math.max(y + 12, H - 26);
+    T(ctx, 'تقرير مبني على تصدير النظام · كل رقم محسوب من الزيارات والحضور في نفس الفلتر', W - pad, fy, { size: 10, color: C.mut, maxW: W - pad * 2 });
+    if (!narrow) L(ctx, 'Team Performance Report', pad, fy, { size: 9, color: '#9fb0bf' });
     return cv;
   }
 
