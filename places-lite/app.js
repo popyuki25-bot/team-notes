@@ -669,7 +669,7 @@ function viewSettings() {
 }
 
 /* ---------------- files & libs ---------------- */
-var APP_VERSION = 'lite 1.2 · 22-12-2026';
+var APP_VERSION = 'lite 1.3 · 22-12-2026';
 function download(blob, name) {
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name;
