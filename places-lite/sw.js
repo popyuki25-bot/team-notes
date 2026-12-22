@@ -1,6 +1,6 @@
 /* Aman Outdoor Lite — service worker */
-var C = 'pll-v5';
-var CORE = ['./', './index.html', './app.css', './app.js?v=lite4', './data.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+var C = 'pll-v6';
+var CORE = ['./', './index.html', './app.css', './app.js?v=lite6', './data.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 var FRESH = ['app.js', 'app.css', 'data.js', 'index.html', ''];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(C).then(function (cache) {

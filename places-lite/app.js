@@ -110,6 +110,24 @@ var TYPES = [
   ['industrial_zone', 'مناطق صناعية', 'Industrial zones'],
   ['other', 'أخرى', 'Other']
 ];
+var TIC = {
+  government: '<svg viewBox="0 0 24 24"><path d="M3 21h18M4 21V10l8-5 8 5v11"/><path d="M9 21v-5h6v5"/><path d="M7 13h.01M12 13h.01M17 13h.01"/></svg>',
+  utility: '<svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>',
+  hospital: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M12 9v7M8.5 12.5h7"/></svg>',
+  school: '<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M8 7h7M8 11h5"/></svg>',
+  clinic: '<svg viewBox="0 0 24 24"><path d="M6 3v5a6 6 0 0 0 12 0V3"/><path d="M12 14v3a4 4 0 0 0 8 0v-1"/><circle cx="20" cy="13" r="1.6"/></svg>',
+  lab: '<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.2 8.4A2.4 2.4 0 0 0 6.8 21h10.4a2.4 2.4 0 0 0 2-3.6L14 9V3"/><path d="M7.5 15h9"/></svg>',
+  pharmacy: '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M12 8v8"/></svg>',
+  dentist: '<svg viewBox="0 0 24 24"><path d="M7 3.5c2.2 0 2.6 1.2 5 1.2s2.8-1.2 5-1.2c2 0 3 1.6 3 4 0 3-1.4 4-2 7.5-.4 2.4-.8 6-2.3 6-1.4 0-1.3-4.5-3.7-4.5S10.7 21 9.3 21c-1.5 0-1.9-3.6-2.3-6C6.4 11.5 5 10.5 5 7.5c0-2.4 1-4 2-4z"/></svg>',
+  physio: '<svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 3 12 2.5-7 1.8 4H21"/></svg>',
+  doctor: '<svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.4"/><path d="M3.5 20c0-3.4 2.9-5.6 6.5-5.6 1.5 0 2.8.4 3.9 1.1"/><path d="M17.5 13.5v6M14.5 16.5h6"/></svg>',
+  club: '<svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 3.5L16 11H5"/></svg>',
+  university: '<svg viewBox="0 0 24 24"><path d="M2 9l10-4 10 4-10 4z"/><path d="M6 11v5c0 1.6 2.7 3 6 3s6-1.4 6-3v-5"/></svg>',
+  factory: '<svg viewBox="0 0 24 24"><path d="M3 21h18V10l-6 3V9l-6 3V3H3z"/><path d="M7 17h.01M12 17h.01M17 17h.01"/></svg>',
+  industrial_zone: '<svg viewBox="0 0 24 24"><path d="M3 21V8l5 3V8l5 3V5l8 5v11z"/><path d="M7 17h10"/></svg>',
+  other: '<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>'
+};
+function typeIcon(k) { return TIC[k] || TIC.other; }
 var STAGES = [['', 'كل المراحل', 'All stages'], ['ابتدائي', 'ابتدائي', 'Primary'], ['إعدادي', 'إعدادي', 'Preparatory'], ['ثانوي', 'ثانوي', 'Secondary'], ['أخرى', 'أخرى', 'Other']];
 var RATES = [['hi', 'مهم', 'Important'], ['mid', 'أقل أهمية', 'Less important'], ['lo', 'مش مستهدف', 'Not a target']];
 function typeLabel(k) { var t = TYPES.filter(function (x) { return x[0] === k; })[0] || TYPES[TYPES.length - 1]; return L(t[1], t[2]); }
@@ -235,7 +253,7 @@ function viewHome() {
       '<span class="bd"><span class="nm">' + esc(p.n) + '</span>' +
       '<span class="mt">' + esc([p.v, centerName(p.gov, p.u), govName(p.gov)].filter(Boolean).join(' · ')) + '</span>' +
       '<span class="mt"><span class="tag">' + esc(typeLabel(p.cat)) + '</span>' + (p.stage ? ' <span class="tag gold">' + esc(stageLabel(p.stage)) + '</span>' : '') + '</span></span>' +
-      '<span class="end"><b>' + n2(vs.length) + '</b>' + esc(L('زيارة', 'visits')) + '</span>' +
+      '<span class="end"><b' + (vs.length ? '' : ' class="z"') + '>' + n2(vs.length) + '</b>' + '&nbsp;' + esc(L('زيارة', 'visits')) + '</span>' +
       '</button>';
   }).join('') + '</div>';
   return h;
@@ -296,7 +314,7 @@ function viewAdd() {
   h += '</div>';
 
   h += '<div class="card"><div class="h2">' + esc(L('نوع الجهة', 'Place type')) + ' <span class="req">*</span></div><div class="chips">' +
-    TYPES.map(function (t) { return '<button class="chip' + (F.cat === t[0] ? ' on' : '') + '" data-act="pickCat" data-id="' + t[0] + '">' + esc(L(t[1], t[2])) + '</button>'; }).join('') + '</div>';
+    TYPES.map(function (t) { return '<button class="chip' + (F.cat === t[0] ? ' on' : '') + '" data-act="pickCat" data-id="' + t[0] + '">' + typeIcon(t[0]) + esc(L(t[1], t[2])) + '</button>'; }).join('') + '</div>';
   if (F.cat === 'school') {
     h += '<div class="h2" style="margin-top:14px">' + esc(L('المرحلة', 'Stage')) + '</div><div class="chips">' +
       STAGES.slice(1).map(function (s) { return '<button class="chip' + (F.stage === s[0] ? ' on' : '') + '" data-act="pickStage" data-id="' + esc(s[0]) + '">' + esc(L(s[1], s[2])) + '</button>'; }).join('') + '</div>';
@@ -381,7 +399,7 @@ function viewPlace(id) {
     return '<button class="item" data-act="openVisit" data-id="' + esc(v.id) + '" style="box-shadow:none">' +
       '<span class="ic">' + IC.check + '</span><span class="bd">' +
       '<span class="nm">' + esc(dmy(v.t)) + ' · ' + esc(hm(v.t)) + '</span>' +
-      '<span class="mt">' + esc(v.who || '') + (v.people && v.people.length ? ' · ' + n2(v.people.length) + ' ' + esc(L('أشخاص', 'people')) : '') + '</span>' +
+      '<span class="mt">' + esc(v.who || '') + (v.people && v.people.length ? ' · ' + n2(v.people.length) + '&nbsp;' + esc(L('أشخاص', 'people')) : '') + '</span>' +
       (v.rate ? '<span class="mt"><span class="tag ' + (v.rate === 'hi' ? 'ok' : v.rate === 'lo' ? 'bad' : 'gold') + '">' + esc(rateLabel(v.rate)) + '</span></span>' : '') +
       '</span><span class="end">' + IC.back + '</span></button>';
   }).join('') + '</div>';
@@ -589,13 +607,14 @@ function viewVisits() {
   h += '</div>';
   h += exportOptions('visits');
   h += '<div class="btnrow"><button class="btn" data-act="expVisitsExcel">' + IC.excel + 'Excel</button><button class="btn" data-act="expVisitsPdf">' + IC.file + 'PDF</button></div>';
+  if (list.length) h += '<div class="thead"><span>' + esc(L('كل الزيارات', 'All visits')) + '</span><b class="cnt">' + n2(list.length) + '</b></div>';
   if (!list.length) { h += '<div class="card" style="margin-top:12px"><div class="empty">' + IC.pin + '<b>' + esc(L('مفيش زيارات', 'No visits')) + '</b><div class="small">' + esc(L('أول ما تسجل زيارة هتظهر هنا.', 'Your visits will show up here.')) + '</div></div></div>'; return h; }
   h += '<div class="list" style="margin-top:12px">' + list.map(function (v) {
     return '<button class="item" data-act="openVisit" data-id="' + esc(v.id) + '">' +
       '<span class="ic">' + IC.check + '</span><span class="bd">' +
       '<span class="nm">' + esc(v.n) + '</span>' +
       '<span class="mt">' + esc([v.v, visitCenter(v)].filter(Boolean).join(' · ')) + '</span>' +
-      '<span class="mt">' + esc(dmy(v.t)) + ' · ' + esc(v.who || '') + (v.people && v.people.length ? ' · ' + n2(v.people.length) + ' ' + esc(L('أشخاص', 'people')) : '') + '</span>' +
+      '<span class="mt">' + esc(dmy(v.t)) + ' · ' + esc(v.who || '') + (v.people && v.people.length ? ' · ' + n2(v.people.length) + '&nbsp;' + esc(L('أشخاص', 'people')) : '') + '</span>' +
       whyLine(v._m) +
       '</span><span class="end"><span class="tag">' + esc(typeLabel(v.cat)) + '</span></span></button>';
   }).join('') + '</div>';
@@ -622,6 +641,7 @@ function viewPeople() {
   h += '<div class="row sp" style="margin:0 2px 10px"><div class="small mut">' + esc(L('النتائج', 'Results')) + ' <b>' + n2(list.length) + '</b> / ' + n2(groupedPeople(allPeople()).length) + '</div></div>';
   h += exportOptions('people');
   h += '<div class="btnrow"><button class="btn" data-act="expPeopleExcel">' + IC.excel + 'Excel</button><button class="btn" data-act="expPeoplePdf">' + IC.file + 'PDF</button></div>';
+  if (list.length) h += '<div class="thead"><span>' + esc(L('الأشخاص', 'People')) + '</span><b class="cnt">' + n2(list.length) + '</b></div>';
   if (!list.length) { h += '<div class="card" style="margin-top:12px"><div class="empty">' + IC.users + '<b>' + esc(L('مفيش أشخاص', 'No people yet')) + '</b><div class="small">' + esc(L('كل شخص تكتبه في زيارة هيظهر هنا.', 'Everyone you record in a visit appears here.')) + '</div></div></div>'; return h; }
   h += '<div class="list" style="margin-top:12px">' + list.map(function (p) {
     return '<div class="item" style="cursor:default">' +
@@ -633,7 +653,7 @@ function viewPeople() {
       '<span class="mt">' + esc(p.last.place || '') + (p.last.v ? ' · ' + esc(p.last.v) : '') + '</span>' +
       '<span class="mt">' + esc(L('آخر زيارة', 'Last visit')) + ': ' + esc(dmy(p.last.t)) + '</span>' +
       whyLine(p._m) +
-      '</span><span class="end"><b>' + n2(p.count) + '</b>' + esc(L('زيارة', 'visits')) + '</span></div>';
+      '</span><span class="end"><b>' + n2(p.count) + '</b>' + '&nbsp;' + esc(L('زيارة', 'visits')) + '</span></div>';
   }).join('') + '</div>';
   return h;
 }
@@ -669,7 +689,7 @@ function viewSettings() {
 }
 
 /* ---------------- files & libs ---------------- */
-var APP_VERSION = 'lite 1.3 · 22-12-2026';
+var APP_VERSION = 'lite 1.4 · 22-12-2026';
 function download(blob, name) {
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name;
