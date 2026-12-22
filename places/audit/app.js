@@ -458,7 +458,8 @@
     scopeChips('tl'); scopeChips('area');
     if ($('hcNote')) {
       $('hcNote').textContent = has
-        ? T('الـHC محمّل: ' + state.hc.total + ' موظف · ' + state.hc.tls.length + ' تيم ليدر · ' + state.hc.areas.length + ' أريا', 'HC loaded: ' + state.hc.total + ' employees · ' + state.hc.tls.length + ' team leaders · ' + state.hc.areas.length + ' areas')
+        ? T('الـHC محمّل: ' + state.hc.total + ' موظف (Upper Egypt فقط) — ' + (state.hc.tlCount || 0) + ' تيم ليدر + ' + (state.hc.repCount || 0) + ' مندوب · ' + state.hc.areas.length + ' أريا' + (state.hc.skippedRegion ? ' · اتجاهل ' + state.hc.skippedRegion + ' صف برّه الصعيد' : ''),
+            'HC loaded: ' + state.hc.total + ' employees (Upper Egypt only) — ' + (state.hc.tlCount || 0) + ' team leaders + ' + (state.hc.repCount || 0) + ' reps · ' + state.hc.areas.length + ' areas')
         : T('من غير الـHC: التيم ليدر والأريا بيتعرضوا «غير محدد».', 'Without the HC file, team leader and area show as "not set".');
     }
   }
@@ -568,12 +569,14 @@
         });
         var sheetName = pickSheet || wb.SheetNames[0];
         var rows = rowsAndLinks(wb.Sheets[sheetName]).rows;
-        var hc = Core.toHC(rows);
+        var hc = Core.toHC(rows, { region: 'Upper Egypt' });
         hc.sheet = sheetName;
         if (!hc.total) throw new Error(T('مفيش صفوف فيها تيم ليدر أو أريا', 'No rows with a team leader or area'));
         state.hc = hc;
         state.tl = 'all'; state.area = 'all';
-        try { localStorage.setItem('aman_hc', JSON.stringify({ total: hc.total, tls: hc.tls, areas: hc.areas, byId: hc.byId, byName: hc.byName })); } catch (err) {}
+        /* قاعدة محمد: Upper Egypt بس — الفلتر بيتظبط لوحده */
+        if (state.regions.indexOf('Upper Egypt') >= 0) { state.region = 'Upper Egypt'; renderRegions(); }
+        try { localStorage.setItem('aman_hc', JSON.stringify({ v: 2, total: hc.total, tls: hc.tls, areas: hc.areas, byId: hc.byId, byName: hc.byName, region: hc.region, tlCount: hc.tlCount, repCount: hc.repCount, skippedRegion: hc.skippedRegion })); } catch (err) {}
         renderScopeChips();
         if (state.model) render();
         toast(T('الـHC اتحمّل: ' + hc.total + ' موظف', 'HC loaded: ' + hc.total + ' employees'));
@@ -588,7 +591,7 @@
       var raw = localStorage.getItem('aman_hc');
       if (!raw) return;
       var hc = JSON.parse(raw);
-      if (hc && hc.total) { state.hc = hc; }
+      if (hc && hc.total && hc.v === 2) { state.hc = hc; }
     } catch (err) {}
   })();
 

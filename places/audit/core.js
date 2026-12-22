@@ -495,13 +495,17 @@
   /* ملف الـHC: ماب موظف → تيم ليدر → أريا.
      لو مفيش عمود تيم ليدر للمندوب، بنربط المندوب بتيم ليدر الأريا بس لما يكون في الأريا تيم ليدر واحد،
      وبنعلّم الربط ده كـ«مشتق». اللي مش متأكد منه بيفضل «غير محدد». */
-  function toHC(rows) {
-    var recs = [];
+  function toHC(rows, opts) {
+    opts = opts || {};
+    var onlyRegion = opts.region ? normText(opts.region) : null;
+    var recs = [], skippedRegion = 0;
     (rows || []).forEach(function (r) {
       var id = clean(pick(r, HC_COLS.id));
       var nm = clean(pick(r, HC_COLS.name));
       if (!id && !nm) return;
       var title = clean(pick(r, HC_COLS.title));
+      var reg0 = clean(pick(r, HC_COLS.region));
+      if (onlyRegion && normText(reg0) !== onlyRegion) { skippedRegion++; return; }
       recs.push({
         id: id, name: nm, title: title,
         area: clean(pick(r, HC_COLS.area)),
@@ -512,7 +516,7 @@
     });
     var tlsByArea = {};
     recs.forEach(function (x) { if (x.isTL && x.area) { (tlsByArea[x.area] = tlsByArea[x.area] || []).push(x.name); } });
-    var byId = {}, byName = {}, tls = {}, areas = {}, derived = 0, unknown = 0, hasTlCol = false, areaTL = {};
+    var byId = {}, byName = {}, tls = {}, areas = {}, derived = 0, unknown = 0, hasTlCol = false, areaTL = {}, tlCount = 0, repCount = 0;
     recs.forEach(function (x) {
       if (x.tlCol) hasTlCol = true;
       var tl = x.tlCol || (x.isTL ? x.name : '');
@@ -523,6 +527,7 @@
       }
       if (!tl) { tl = 'غير محدد'; unknown++; } else if (der) derived++;
       var rec = { name: x.name, empId: x.id, title: x.title, tl: tl, area: x.area || 'غير محدد', region: x.region || '', tlDerived: der, isTL: x.isTL };
+      if (x.isTL) tlCount++; else repCount++;
       if (x.id) byId[normText(x.id)] = rec;
       if (x.name) byName[nameKey(x.name)] = rec;
       tls[rec.tl] = (tls[rec.tl] || 0) + 1;
@@ -531,6 +536,7 @@
     Object.keys(tlsByArea).forEach(function (a) { areaTL[a] = tlsByArea[a].length === 1 ? tlsByArea[a][0] : null; });
     return {
       byId: byId, byName: byName, total: recs.length, areaTL: areaTL,
+      region: opts.region || null, skippedRegion: skippedRegion, tlCount: tlCount, repCount: repCount,
       derived: derived, unknownTl: unknown, hasTlColumn: hasTlCol,
       tls: Object.keys(tls).sort(function (a, b) { return a.localeCompare(b, 'ar'); }),
       areas: Object.keys(areas).sort(function (a, b) { return a.localeCompare(b, 'ar'); }),
