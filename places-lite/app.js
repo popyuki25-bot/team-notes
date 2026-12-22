@@ -704,7 +704,7 @@ function viewSettings() {
   h += '</div>';
 
   h += '<div class="card"><div class="h2">' + esc(L('عن التطبيق', 'About')) + '</div>';
-  h += '<div class="kv"><span class="k">' + esc(L('التطبيق', 'App')) + '</span><span class="v">' + esc(L('أمان أوت دور — نسخة الموظف', 'Aman Outdoor — employee version')) + '</span></div>';
+  h += '<div class="kv"><span class="k">' + esc(L('التطبيق', 'App')) + '</span><span class="v">' + esc(L('Outdoor Visit — نسخة الموظف', 'Outdoor Visit')) + '</span></div>';
   h += '<div class="kv"><span class="k">' + esc(L('الإصدار', 'Version')) + '</span><span class="v">' + esc(APP_VERSION) + '</span></div>';
   h += '<div class="kv"><span class="k">' + esc(L('جهاتك', 'Your places')) + '</span><span class="v">' + n2(places.length) + '</span></div>';
   h += '<div class="kv"><span class="k">' + esc(L('زياراتك', 'Your visits')) + '</span><span class="v">' + n2(visits.length) + '</span></div>';
