@@ -9,7 +9,7 @@
   var state = {
     visits: [], attendance: [], regions: [], dates: [],
     region: 'all', from: '', to: '', hc: null, tl: 'all', area: 'all',
-    threshold: 150, locIndex: null, entities: null, fileName: '', sheetInfo: '', mode: 'visits', model: null, showAll: false, hoursAll: false, govAll: false, plan: []
+    threshold: 150, thresholdWide: 500, locIndex: null, entities: null, fileName: '', sheetInfo: '', mode: 'visits', model: null, showAll: false, hoursAll: false, govAll: false, plan: []
   };
 
   /* ---------- أدوات ---------- */
@@ -229,6 +229,22 @@
     try { saved = parseInt(localStorage.getItem('aman-threshold'), 10); } catch (e) { }
     if (isFinite(saved) && saved >= 10) { state.threshold = saved; $('thrInput').value = saved; $('thrLabel').textContent = String(saved); }
   })();
+  /* نطاق المرجع التقريبي (مركز قرية/حي) — إعداد ظاهر ومعدّل زي سماحية 150 */
+  if ($('thrWideInput')) {
+    $('thrWideInput').addEventListener('change', function () {
+      var v = parseInt($('thrWideInput').value, 10);
+      if (!isFinite(v) || v < 10 || v > 20000) { $('thrWideInput').value = state.thresholdWide; return; }
+      state.thresholdWide = v;
+      if ($('thrWideLabel')) $('thrWideLabel').textContent = String(v);
+      try { localStorage.setItem('aman-threshold-wide', String(v)); } catch (e) { }
+      if (state.model) render();
+    });
+    (function () {
+      var saved = null;
+      try { saved = parseInt(localStorage.getItem('aman-threshold-wide'), 10); } catch (e) { }
+      if (isFinite(saved) && saved >= 10) { state.thresholdWide = saved; $('thrWideInput').value = saved; if ($('thrWideLabel')) $('thrWideLabel').textContent = String(saved); }
+    })();
+  }
 
   var KC = { 'c-navy': '#0b2545', 'c-petrol': '#0e6b7a', 'c-green': '#2f9e6b', 'c-orange': '#f5821f', 'c-sky': '#38b6e8', 'c-burg': '#7b2233' };
   function kpiCard(cls, icon, title, value, sub, pct) {
@@ -263,7 +279,7 @@
   function render() {
     var m = Core.analyze(state.visits, state.attendance, {
       region: state.region, from: state.from, to: state.to,
-      threshold: state.threshold, locIndex: state.locIndex || null, plan: state.plan || [], entities: state.entities || null,
+      threshold: state.threshold, thresholdWide: state.thresholdWide, locIndex: state.locIndex || null, plan: state.plan || [], entities: state.entities || null,
       hc: state.hc || null, tl: state.tl || 'all', area: state.area || 'all'
     });
     state.model = m;
@@ -288,12 +304,12 @@
     html += kpiCard('c-sky', IC.sun, T('أبكر حضور', 'Earliest check-in'), k.earliest ? Core.fmtTime(k.earliest.min) : '—', k.earliest ? k.earliest.name.split(' ').slice(0, 2).join(' ') : '—', null);
     html += kpiCard('c-burg', IC.moon, T('أطول يوم', 'Longest day'), k.longest ? Core.fmtDuration(k.longest.min) : '—', k.longest ? HRS + ' · ' + k.longest.name.split(' ').slice(0, 2).join(' ') : '—', null);
     var t3 = m.totals;
-    html += kpiCard('c-green', IC.ok, T('مطابقة المرجع المتاح · 150 متر', 'Reference match · 150 m'), pctTxt(t3.pctC),
-      num(t3.matchC) + T(' من ', ' of ') + num(t3.matchC + t3.mismatchC) + T(' زيارة بمرجع على 150 متر', ' visits with a 150 m reference'), t3.pctC);
-    html += kpiCard('c-sky', IC.clock, T('مطابقة تقديرية · 150م + نطاق المرجع', 'Estimated match · 150 m + reference radius'), pctTxt(t3.pctAll),
-      num(t3.match) + T(' من ', ' of ') + num(t3.match + t3.mismatch) + T(' زيارة عندها مرجع', ' visits with a reference'), t3.pctAll);
-    html += kpiCard('c-burg', IC.out, T('مطابقة بنطاق المرجع فوق 150 متر', 'Matched by reference radius over 150 m'), num(t3.wideExcess),
-      T('زيارة محتاجة مراجعة بشرية', 'visits needing human review'), null);
+    html += kpiCard('c-green', IC.ok, T('التزام المرجع المؤكد · ' + m.threshold + ' متر', 'Confirmed-reference match · ' + m.threshold + ' m'), pctTxt(t3.pctC),
+      num(t3.matchC) + T(' من ', ' of ') + num(t3.matchC + t3.mismatchC) + T(' زيارة بمرجع مؤكد', ' visits with a confirmed reference'), t3.pctC);
+    html += kpiCard('c-sky', IC.clock, T('التزام المرجع التقريبي · ' + m.thresholdWide + ' متر', 'Approximate-reference match · ' + m.thresholdWide + ' m'), pctTxt(t3.pctL),
+      num(t3.matchL) + T(' من ', ' of ') + num(t3.matchL + t3.mismatchL) + T(' زيارة بمرجع تقريبي', ' visits with an approximate reference'), t3.pctL);
+    html += kpiCard('c-burg', IC.out, T('مراجع غير محددة (بيانات ناقصة)', 'Unspecified references (missing data)'), num(t3.unverified),
+      T('زيارة مرجعها «غير محدد» — من غير حكم', 'visits whose reference is “not set” — no verdict'), null);
     $('kpis').innerHTML = html;
 
     /* جدول الالتزام */
@@ -309,7 +325,7 @@
         T('ناقص', 'Missing') + ' <b>' + num(c.missing) + '</b> · ' + T('المرجع: ', 'Reference: ') + '<b>' + confTxt(c.conf) + '</b></div></div>' +
         '<div class="loc-end">' +
         '<span class="pill b-' + c.band + '">' + pctTxt(c.pctC) + ' <small>' + T('150م', '150 m') + '</small></span>' +
-        '<span class="pill pill-mix">' + pctTxt(c.pctAll) + ' <small>' + T('تقديري', 'est.') + '</small></span>' +
+        '<span class="pill pill-mix">' + pctTxt(c.pctL) + ' <small>' + T('تقريبي', 'approx.') + '</small></span>' +
         '<span class="verdict v-' + c.band + '">' + T(c.verdict) + '</span></div>';
       lc.appendChild(el);
     });
@@ -322,7 +338,7 @@
       var tr = document.createElement('tr');
       var denC = p.matchC + p.mismatchC, denL = p.matchL + p.mismatchL, denA = denC + denL;
       var pc = denC ? Math.round((p.matchC / denC) * 1000) / 10 : null;
-      var pa = denA ? Math.round(((p.matchC + p.matchL) / denA) * 1000) / 10 : null;
+      var pa = denL ? Math.round((p.matchL / denL) * 1000) / 10 : null;
       var cf = (denC && denL) ? 'both' : denC ? 'narrow' : denL ? 'wide' : 'none';
       tr.innerHTML = '<td>' + esc(p.name) + '</td><td>' + esc(regionLabel(p.region) || '—') + '</td>' +
         '<td>' + num(p.visits) + '</td><td>' + num(p.completed) + '</td><td>' + num(p.drafts) + '</td><td>' + num(p.onTime) + '</td>' +
@@ -392,11 +408,11 @@
       'Distance is resolved in this order: (1) planned-entity coordinates from the sheet, (2) the entity coordinates file, (3) the system\u2019s “distance from end location (m)” column, (4) the places directory. '
     ) +
       T('قاعدة السماحية: المرجع المحدد (إحداثي جهة معروفة) ومسافة النظام ودليل الأماكن بيتقاسوا على ', 'Tolerance rule: a precise reference (a known entity point), the system distance and the places directory are all tested at ') + '<b>' + m.threshold + T(' متر', ' m') + '</b>' +
-      T('. المرجع التقديري (مركز قرية/مدينة/حي) بيتقاس على نصف قطره المسجّل، ومش بيتقال عليه «مطابق» غير لو الزيارة جواه.', '. An estimated reference (a village/city/district centroid) is tested on its recorded radius, and only counts as a match inside that radius.') +
+      T('. المرجع التقريبي (مركز قرية/مدينة/حي) بيتقاس على ', '. An approximate reference (a village/city/district centroid) is tested at ') + '<b>' + num(m.thresholdWide) + T(' متر', ' m') + '</b>' + T('، لأن المرجع نفسه مش دقيق فمش عدل نحاسب المندوب على ' + m.threshold + ' متر.', ', because the reference itself is not precise, so the rep is not held to ' + m.threshold + ' m on it.') +
       T(' الجهات اللي في الملف بدرجة «غير محدد» بتتحسب «مش متحقق» وبيانات ناقصة، مش حكم.', ' Entities marked “not set” in the file count as unverified and missing data, never a verdict.') + '<br>' +
       T('في الفلتر الحالي: ', 'In this filter: ') + num(tt.match) + T(' مطابق · ', ' match · ') + num(tt.mismatch) + T(' مش مطابق · ', ' mismatch · ') + num(tt.review) + T(' مراجعة · ', ' review · ') + num(tt.missing) + T(' بيانات ناقصة. ', ' missing. ') +
-      T('مرجع 150 متر: ', '150 m references: ') + num(tt.matchC) + T(' مطابق · ', ' match · ') + num(tt.mismatchC) + T(' مش مطابق. تقديري: ', ' mismatch. Estimated: ') + num(tt.matchL) + T(' مطابق · ', ' match · ') + num(tt.mismatchL) + T(' مش مطابق. ', ' mismatch. ') +
-      T('مطابقة المرجع المتاح = مطابق 150م ÷ (مطابق + مش مطابق) على مراجع الـ150 متر بس. المطابقة التقديرية بتضم مراجع النطاق كمان، والزيارات اللي عدّت مطابقة بنطاق المرجع وهي أبعد من ', 'Reference match = 150 m matches / all 150 m references. The estimated match also includes radius references, and any visit matched by radius while farther than ') + num(m.threshold) + T(' متر بتظهر في ليستة المراجعة البشرية تحت.', ' m is listed for human review below.') + '<br>' +
+      T('مراجع مؤكدة: ', 'Confirmed references: ') + num(tt.matchC) + T(' مطابق · ', ' match · ') + num(tt.mismatchC) + T(' مش مطابق. مراجع تقريبية: ', ' mismatch. Approximate references: ') + num(tt.matchL) + T(' مطابق · ', ' match · ') + num(tt.mismatchL) + T(' مش مطابق. غير محددة: ', ' mismatch. Unspecified: ') + num(tt.unverified) + T(' زيارة. ', ' visits. ') +
+      T('الأرقام مفصولة: التزام المرجع المؤكد = مطابق ÷ (مطابق + مش مطابق) على المراجع المؤكدة بس. التزام المرجع التقريبي = نفس الحسبة على المراجع التقريبية بس. المراجع «غير المحددة» مالهاش حكم وبتتحسب بيانات ناقصة. الزيارات اللي عدّت مطابقة بمرجع تقريبي وهي أبعد من ', 'The numbers are kept apart: confirmed-reference match = matches / (matches + mismatches) over confirmed references only. Approximate-reference match = the same over approximate references only. “Unspecified” references carry no verdict and count as missing data. Visits matched on an approximate reference while farther than ') + num(m.threshold) + T(' متر بتظهر في ليستة المراجعة البشرية تحت.', ' m are listed for human review below.') + '<br>' +
       T('إحداثيات فعلية: ', 'Actual coordinates: ') + '<b>' + num(tt.withCoord) + '</b> ' + T('زيارة · إحداثيات مخططة: ', 'visits · planned coordinates: ') + '<b>' + num(tt.withPlan) + '</b> ' + T('زيارة · ', 'visits · ') +
       T('اتحسبت من الخطة: ', 'from the plan sheet: ') + '<b>' + num(tt.srcPlan) + '</b> · ' + T('من ملف الجهات: ', 'from the entity file: ') + '<b>' + num(tt.srcEntity) + '</b> · ' + T('من النظام: ', 'from the system: ') + '<b>' + num(tt.srcSystem) + '</b> · ' + T('من دليل الأماكن: ', 'from the places directory: ') + '<b>' + num(tt.srcDir) + '</b>' +
       (tt.unverified ? T(' · جهات غير محددة (مش متحقق): ', ' · unverified entities: ') + '<b>' + num(tt.unverified) + '</b>' : '');
@@ -405,7 +421,7 @@
     var rv = (m.reviewList || []).slice().sort(function (a, b) { return (b.meters || 0) - (a.meters || 0); });
     $('revCard').hidden = !rv.length;
     if (rv.length) {
-      $('revSub').textContent = num(rv.length) + T(' زيارة عدّت مطابقة بنطاق المرجع (400 متر – 5 كم) وهي أبعد من ', ' visits matched by reference radius (400 m – 5 km) while farther than ') + num(m.threshold) + T(' متر — محتاجة مراجعة بشرية', ' m — needs human review');
+      $('revSub').textContent = num(rv.length) + T(' زيارة عدّت مطابقة بمرجع تقريبي (' + m.threshold + '–' + m.thresholdWide + ' متر) — محتاجة مراجعة بشرية', ' visits matched on an approximate reference (' + m.threshold + '–' + m.thresholdWide + ' m) — needs human review');
       var rb = $('revTbl').querySelector('tbody');
       rb.innerHTML = '';
       rv.forEach(function (r) {
