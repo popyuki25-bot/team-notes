@@ -52,7 +52,7 @@ var IC = {
 };
 
 /* ---------------- storage ---------------- */
-var K = { cfg: 'pll1.cfg', places: 'pll1.places', visits: 'pll1.visits' };
+var K = { cfg: 'pll1.cfg', places: 'pll1.places', visits: 'pll1.visits', xo: 'pll1.xo' };
 function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast(L('مساحة التخزين على الموبايل مليانة. نزّل نسخة احتياطية وامسح صور قديمة.', 'Phone storage is full. Download a backup and remove old photos.')); return false; } }
 
@@ -500,9 +500,62 @@ function viewVisitDetail(id) {
 
 /* ---------------- my visits ---------------- */
 var FV = { q: '', gov: '', cat: '', from: '', to: '' };
+
+/* ---------------- why a row matched ---------------- */
+function hasText(hay, q) { return !!q && norm(hay).indexOf(q) >= 0; }
+function matchLabels(pairs, q) {
+  var out = [];
+  pairs.forEach(function (p) { if (hasText(p[1], q) && out.indexOf(p[0]) < 0) out.push(p[0]); });
+  return out;
+}
+function visitMatchLabels(v, q) {
+  var names = [], phones = [], jobs = [], pnotes = [];
+  (v.people || []).forEach(function (p) { names.push(p.contact); phones.push(p.cphone); jobs.push(p.occ); pnotes.push(p.note); });
+  return matchLabels([
+    [L('اسم الجهة', 'Place name'), v.n],
+    [L('القرية', 'Village'), v.v],
+    [L('المركز', 'Center'), visitCenter(v)],
+    [L('المحافظة', 'Governorate'), govName(v.gov)],
+    [L('النوع', 'Type'), typeLabel(v.cat)],
+    [L('اسم الموظف', 'Employee name'), v.who],
+    [L('اسم الشخص', 'Person name'), names.join(' ')],
+    [L('موبايل الشخص', 'Person mobile'), phones.join(' ')],
+    [L('وظيفة الشخص', 'Person job'), jobs.join(' ')],
+    [L('ملاحظة الزيارة', 'Visit note'), v.note],
+    [L('ملاحظة الشخص', 'Person note'), pnotes.join(' ')]
+  ], q);
+}
+function peopleMatchLabels(p, q) {
+  return matchLabels([
+    [L('الاسم', 'Name'), p.name],
+    [L('الموبايل', 'Mobile'), p.phone],
+    [L('المهنة', 'Job'), p.job],
+    [L('الملاحظة', 'Note'), p.notes.join(' ')],
+    [L('الجهة', 'Place'), p.last.place],
+    [L('القرية', 'Village'), p.last.v],
+    [L('المركز', 'Center'), centerName(p.last.gov, p.last.u)],
+    [L('المحافظة', 'Governorate'), govName(p.last.gov)]
+  ], q);
+}
+function whyLine(labels) {
+  if (!labels || !labels.length) return '';
+  return '<span class="why"><span class="why-k">' + esc(L('مطابقة في', 'Matched in')) + '</span>' +
+    labels.slice(0, 4).map(function (x) { return '<span class="why-t">' + esc(x) + '</span>'; }).join('') + '</span>';
+}
+
+/* ---------------- export options ---------------- */
+var XO = Object.assign({ notes: true, photos: false }, load(K.xo, {}));
+function exportOptions(scope) {
+  var h = '<div class="card tight xopts"><div class="xopt-h">' + esc(L('خيارات التصدير', 'Export options')) + '</div>';
+  h += '<label class="chk"><input type="checkbox" data-xo="notes"' + (XO.notes ? ' checked' : '') + '/><span>' + esc(L('تضمين الملاحظات (ملاحظة الزيارة وملاحظات الأشخاص)', 'Include notes (visit note and people notes)')) + '</span></label>';
+  if (scope === 'visits') h += '<label class="chk"><input type="checkbox" data-xo="photos"' + (XO.photos ? ' checked' : '') + '/><span>' + esc(L('تضمين صور الزيارات في PDF', 'Include visit photos in the PDF')) + '</span></label>';
+  h += '</div>';
+  return h;
+}
+
 function filteredVisits() {
   var q = norm(FV.q);
-  return visits.filter(function (v) {
+  var out = visits.filter(function (v) {
     if (FV.gov && v.gov !== FV.gov) return false;
     if (FV.cat && v.cat !== FV.cat) return false;
     if (FV.from && isoDay(v.t) < FV.from) return false;
@@ -513,6 +566,8 @@ function filteredVisits() {
     }
     return true;
   }).sort(function (a, b) { return new Date(b.t) - new Date(a.t); });
+  if (q) out = out.map(function (v) { var c = Object.assign({}, v); c._m = visitMatchLabels(v, q); return c; });
+  return out;
 }
 function viewVisits() {
   var list = filteredVisits();
@@ -532,6 +587,7 @@ function viewVisits() {
   h += '<div class="two"><label class="field" style="margin-bottom:0"><span>' + esc(L('من تاريخ', 'From')) + '</span><input class="in" type="date" data-input="fvfrom" value="' + esc(FV.from) + '"/></label>';
   h += '<label class="field" style="margin-bottom:0"><span>' + esc(L('إلى تاريخ', 'To')) + '</span><input class="in" type="date" data-input="fvto" value="' + esc(FV.to) + '"/></label></div>';
   h += '</div>';
+  h += exportOptions('visits');
   h += '<div class="btnrow"><button class="btn" data-act="expVisitsExcel">' + IC.excel + 'Excel</button><button class="btn" data-act="expVisitsPdf">' + IC.file + 'PDF</button></div>';
   if (!list.length) { h += '<div class="card" style="margin-top:12px"><div class="empty">' + IC.pin + '<b>' + esc(L('مفيش زيارات', 'No visits')) + '</b><div class="small">' + esc(L('أول ما تسجل زيارة هتظهر هنا.', 'Your visits will show up here.')) + '</div></div></div>'; return h; }
   h += '<div class="list" style="margin-top:12px">' + list.map(function (v) {
@@ -540,6 +596,7 @@ function viewVisits() {
       '<span class="nm">' + esc(v.n) + '</span>' +
       '<span class="mt">' + esc([v.v, visitCenter(v)].filter(Boolean).join(' · ')) + '</span>' +
       '<span class="mt">' + esc(dmy(v.t)) + ' · ' + esc(v.who || '') + (v.people && v.people.length ? ' · ' + n2(v.people.length) + ' ' + esc(L('أشخاص', 'people')) : '') + '</span>' +
+      whyLine(v._m) +
       '</span><span class="end"><span class="tag">' + esc(typeLabel(v.cat)) + '</span></span></button>';
   }).join('') + '</div>';
   return h;
@@ -551,10 +608,11 @@ function filteredPeople() {
   var q = norm(FP.q);
   var all = groupedPeople(allPeople());
   if (!q) return all;
-  return all.filter(function (p) {
+  var out = all.filter(function (p) {
     var blob = norm([p.name, p.phone, p.job, p.notes.join(' '), p.last.place, p.last.v, centerName(p.last.gov, p.last.u), govName(p.last.gov)].join(' '));
     return blob.indexOf(q) >= 0;
   });
+  return out.map(function (p) { var c = Object.assign({}, p); c._m = peopleMatchLabels(p, q); return c; });
 }
 function viewPeople() {
   var list = filteredPeople();
@@ -562,6 +620,7 @@ function viewPeople() {
   h += '<div class="card tight"><label class="field" style="margin:0"><span>' + esc(L('بحث بالاسم أو الموبايل أو المهنة أو الملاحظة', 'Search name, mobile, job or note')) + '</span>' +
     '<input class="in" data-input="fpq" value="' + esc(FP.q) + '" placeholder="' + esc(L('اكتب أي حاجة…', 'Type anything…')) + '"/></label></div>';
   h += '<div class="row sp" style="margin:0 2px 10px"><div class="small mut">' + esc(L('النتائج', 'Results')) + ' <b>' + n2(list.length) + '</b> / ' + n2(groupedPeople(allPeople()).length) + '</div></div>';
+  h += exportOptions('people');
   h += '<div class="btnrow"><button class="btn" data-act="expPeopleExcel">' + IC.excel + 'Excel</button><button class="btn" data-act="expPeoplePdf">' + IC.file + 'PDF</button></div>';
   if (!list.length) { h += '<div class="card" style="margin-top:12px"><div class="empty">' + IC.users + '<b>' + esc(L('مفيش أشخاص', 'No people yet')) + '</b><div class="small">' + esc(L('كل شخص تكتبه في زيارة هيظهر هنا.', 'Everyone you record in a visit appears here.')) + '</div></div></div>'; return h; }
   h += '<div class="list" style="margin-top:12px">' + list.map(function (p) {
@@ -573,6 +632,7 @@ function viewPeople() {
       (p.notes.length ? '<span class="mt">' + esc(p.notes.join(' · ')) + '</span>' : '') +
       '<span class="mt">' + esc(p.last.place || '') + (p.last.v ? ' · ' + esc(p.last.v) : '') + '</span>' +
       '<span class="mt">' + esc(L('آخر زيارة', 'Last visit')) + ': ' + esc(dmy(p.last.t)) + '</span>' +
+      whyLine(p._m) +
       '</span><span class="end"><b>' + n2(p.count) + '</b>' + esc(L('زيارة', 'visits')) + '</span></div>';
   }).join('') + '</div>';
   return h;
@@ -609,7 +669,7 @@ function viewSettings() {
 }
 
 /* ---------------- files & libs ---------------- */
-var APP_VERSION = 'lite 1.1 · 22-12-2026';
+var APP_VERSION = 'lite 1.2 · 22-12-2026';
 function download(blob, name) {
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name;
@@ -899,6 +959,7 @@ function stamp() { var d = new Date(); return isoDay(d); }
 function expVisitsExcel() {
   var list = filteredVisits();
   if (!list.length) { toast(L('مفيش زيارات تتصدّر', 'No visits to export')); return; }
+  var withNotes = !!XO.notes;
   loadScript('exceljs.min.js').then(function () {
     var ExcelJS = window.ExcelJS, wb = new ExcelJS.Workbook();
     wb.creator = 'Aman Outdoor Lite'; wb.created = new Date();
@@ -916,14 +977,14 @@ function expVisitsExcel() {
       { header: L('المحافظة', 'Governorate'), key: 'g', width: 14 },
       { header: L('الموظف', 'Employee'), key: 'who', width: 18 },
       { header: L('عدد الأشخاص', 'People'), key: 'pc', width: 11 },
-      { header: L('التقييم', 'Rating'), key: 'rate', width: 13 },
-      { header: L('ملاحظة الزيارة', 'Visit note'), key: 'note', width: 34 }
+      { header: L('التقييم', 'Rating'), key: 'rate', width: 13 }
     ];
+    if (withNotes) cols.push({ header: L('ملاحظة الزيارة', 'Visit note'), key: 'note', width: 34 });
     for (var i = 0; i < maxPeople; i++) {
       cols.push({ header: L('شخص ' + (i + 1) + ' — الاسم', 'Person ' + (i + 1) + ' — name'), key: 'p' + i + 'n', width: 22 });
       cols.push({ header: L('شخص ' + (i + 1) + ' — الموبايل', 'Person ' + (i + 1) + ' — mobile'), key: 'p' + i + 'p', width: 16 });
       cols.push({ header: L('شخص ' + (i + 1) + ' — المهنة', 'Person ' + (i + 1) + ' — job'), key: 'p' + i + 'o', width: 20 });
-      cols.push({ header: L('شخص ' + (i + 1) + ' — ملاحظة', 'Person ' + (i + 1) + ' — note'), key: 'p' + i + 'm', width: 24 });
+      if (withNotes) cols.push({ header: L('شخص ' + (i + 1) + ' — ملاحظة', 'Person ' + (i + 1) + ' — note'), key: 'p' + i + 'm', width: 24 });
     }
     var ws = wb.addWorksheet(L('الزيارات', 'Visits'));
     ws.columns = cols.map(function (c) { return { key: c.key, width: c.width }; });
@@ -951,9 +1012,9 @@ function expVisitsExcel() {
       { header: L('المركز', 'Center'), key: 'u', width: 18 },
       { header: L('المحافظة', 'Governorate'), key: 'g', width: 14 },
       { header: L('تاريخ الزيارة', 'Visit date'), key: 'date', width: 13 },
-      { header: L('الموظف', 'Employee'), key: 'who', width: 18 },
-      { header: L('الملاحظة', 'Note'), key: 'note', width: 30 }
+      { header: L('الموظف', 'Employee'), key: 'who', width: 18 }
     ];
+    if (withNotes) c2.push({ header: L('الملاحظة', 'Note'), key: 'note', width: 30 });
     ws2.columns = c2.map(function (c) { return { key: c.key, width: c.width }; });
     styleSheet(ws2, c2, L('الأشخاص اللي قابلتهم', 'People met') + ' — ' + stamp());
     list.slice().reverse().forEach(function (v) {
@@ -975,6 +1036,7 @@ function expVisitsExcel() {
 function expPeopleExcel() {
   var list = filteredPeople();
   if (!list.length) { toast(L('مفيش أشخاص تتصدّر', 'No people to export')); return; }
+  var withNotes = !!XO.notes;
   loadScript('exceljs.min.js').then(function () {
     var ExcelJS = window.ExcelJS, wb = new ExcelJS.Workbook();
     var cols = [
@@ -986,9 +1048,9 @@ function expPeopleExcel() {
       { header: L('القرية', 'Village'), key: 'v', width: 18 },
       { header: L('المركز', 'Center'), key: 'u', width: 18 },
       { header: L('المحافظة', 'Governorate'), key: 'g', width: 14 },
-      { header: L('آخر زيارة', 'Last visit'), key: 'date', width: 13 },
-      { header: L('الملاحظات', 'Notes'), key: 'notes', width: 34 }
+      { header: L('آخر زيارة', 'Last visit'), key: 'date', width: 13 }
     ];
+    if (withNotes) cols.push({ header: L('الملاحظات', 'Notes'), key: 'notes', width: 34 });
     var ws = wb.addWorksheet(L('الأشخاص', 'People'));
     ws.columns = cols.map(function (c) { return { key: c.key, width: c.width }; });
     styleSheet(ws, cols, L('الأشخاص اللي قابلتهم', 'People met') + ' — ' + stamp());
@@ -1027,6 +1089,27 @@ function wrapLines(ctx, text, maxW, maxLines) {
   }
   return lines;
 }
+function imgLoad(src) {
+  return new Promise(function (res) {
+    var im = new Image();
+    im.onload = function () { res(im); };
+    im.onerror = function () { res(null); };
+    im.src = src;
+  });
+}
+var PHOTO_MAX = 60;
+function loadPhotoItems(list) {
+  var picks = [];
+  list.forEach(function (v) {
+    (v.photos || []).forEach(function (pid) { if (picks.length < PHOTO_MAX) picks.push({ pid: pid, v: v }); });
+  });
+  return Promise.all(picks.map(function (it) {
+    return getPhoto(it.pid).then(function (src) {
+      if (!src) return null;
+      return imgLoad(src).then(function (im) { return im ? { im: im, v: it.v } : null; });
+    }).catch(function () { return null; });
+  })).then(function (arr) { return arr.filter(Boolean); });
+}
 function pdfReport(opt) {
   return loadScript('jspdf.umd.min.js').then(function () {
     var ready = Promise.resolve();
@@ -1036,7 +1119,7 @@ function pdfReport(opt) {
       var cols = opt.cols, rows = opt.rows, usable = PW - PM * 2;
       var ltr = cfg.lang !== 'ar';
       var canvases = [], cv = null, ctx = null, y = 0, pageNo = 0;
-      function newPage() {
+      function newPage(withTable) {
         cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
         ctx = cv.getContext('2d'); ctx.direction = ltr ? 'ltr' : 'rtl'; ctx.textBaseline = 'alphabetic';
         ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, PW, PH);
@@ -1054,6 +1137,7 @@ function pdfReport(opt) {
         pageNo++;
         canvases.push(cv);
         y = PHEAD + PBAND + 44;
+        if (withTable === false) return;
         ctx.fillStyle = '#0f3b4c'; ctx.fillRect(PM, y - 30, usable, 46);
         ctx.fillStyle = '#ffffff'; ctx.font = '700 21px Cairo'; ctx.textAlign = 'center';
         var x = ltr ? PM : PW - PM;
@@ -1063,13 +1147,15 @@ function pdfReport(opt) {
         });
         y += 34;
       }
-      newPage();
+      newPage(true);
       rows.forEach(function (row, ri) {
         ctx.font = '400 21px Cairo';
         var cellLines = cols.map(function (c) { return wrapLines(ctx, row[c.k], c.w - 20, 2); });
         var maxL = 1; cellLines.forEach(function (l) { maxL = Math.max(maxL, l.length); });
-        var rh = 22 + maxL * 30;
-        if (y + rh > PH - 96) newPage();
+        var noteLines = [];
+        if (opt.showNotes && row.note) noteLines = wrapLines(ctx, L('ملاحظة: ', 'Note: ') + row.note, usable - 24, 3);
+        var rh = 22 + maxL * 30 + (noteLines.length ? noteLines.length * 27 + 8 : 0);
+        if (y + rh > PH - 96) newPage(true);
         if (ri % 2 === 1) { ctx.fillStyle = '#f4fafa'; ctx.fillRect(PM, y - 24, usable, rh); }
         ctx.strokeStyle = '#d3e3e3'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(PM, y + rh - 26); ctx.lineTo(PW - PM, y + rh - 26); ctx.stroke();
@@ -1082,8 +1168,37 @@ function pdfReport(opt) {
           cellLines[ci].forEach(function (ln, li) { ctx.fillText(ln, tx, y + li * 30); });
           cx += ltr ? c.w : -c.w;
         });
+        if (noteLines.length) {
+          ctx.textAlign = ltr ? 'left' : 'right';
+          ctx.fillStyle = '#0e6b7a'; ctx.font = '600 20px Cairo';
+          var nx = ltr ? PM + 10 : PW - PM - 10;
+          noteLines.forEach(function (ln, li) { ctx.fillText(ln, nx, y + maxL * 30 + 2 + li * 27); });
+        }
         y += rh;
       });
+      if (opt.photoItems && opt.photoItems.length) {
+        var per = 6, cn = 2;
+        var cellW = Math.floor((usable - 30) / cn), cellH = 450, capH = 44, gapY = 34;
+        for (var i = 0; i < opt.photoItems.length; i += per) {
+          newPage(false);
+          var top = PHEAD + PBAND + 40;
+          for (var j = 0; j < per && i + j < opt.photoItems.length; j++) {
+            var it = opt.photoItems[i + j];
+            var col = j % cn, rw = Math.floor(j / cn);
+            var x0 = ltr ? PM + col * (cellW + 30) : PW - PM - cellW - col * (cellW + 30);
+            var y0 = top + rw * (cellH + capH + gapY);
+            ctx.fillStyle = '#f2f7f8'; ctx.fillRect(x0, y0, cellW, cellH);
+            var ar = it.im.width / it.im.height;
+            var w = cellW, hh = w / ar;
+            if (hh > cellH) { hh = cellH; w = hh * ar; }
+            try { ctx.drawImage(it.im, x0 + (cellW - w) / 2, y0 + (cellH - hh) / 2, w, hh); } catch (e) { }
+            ctx.textAlign = ltr ? 'left' : 'right';
+            ctx.fillStyle = '#12313f'; ctx.font = '600 20px Cairo';
+            var cap = (it.v.n || '') + ' · ' + dmy(it.v.t);
+            ctx.fillText(cap.length > 44 ? cap.slice(0, 43) + '…' : cap, ltr ? x0 + 4 : x0 + cellW - 4, y0 + cellH + 30);
+          }
+        }
+      }
       canvases.forEach(function (c, i) {
         var g = c.getContext('2d');
         g.strokeStyle = '#d3e3e3'; g.beginPath(); g.moveTo(PM, PH - 74); g.lineTo(PW - PM, PH - 74); g.stroke();
@@ -1109,25 +1224,32 @@ function expVisitsPdf() {
   if (FV.from) filt.push(L('من ', 'from ') + FV.from);
   if (FV.to) filt.push(L('إلى ', 'to ') + FV.to);
   if (FV.q) filt.push('«' + FV.q + '»');
-  pdfReport({
-    title: L('تقرير الزيارات الميدانية', 'Field visits report'),
-    subtitle: L('الموظف: ', 'Employee: ') + (list[0].who || '—') + '   ·   ' + L('عدد الزيارات: ', 'Visits: ') + n2(list.length),
-    meta: (filt.length ? L('الفلتر: ', 'Filter: ') + filt.join(' · ') + '   ·   ' : '') + L('تاريخ التقرير: ', 'Report date: ') + dmy(new Date()),
-    footer: L('أمان أوت دور لوكيشن — نسخة الموظف', 'Aman Outdoor Location — employee version'),
-    cols: [
-      { label: L('التاريخ', 'Date'), k: 'd', w: 130 },
-      { label: L('الجهة', 'Place'), k: 'n', w: 350 },
-      { label: L('القرية', 'Village'), k: 'v', w: 175 },
-      { label: L('المركز', 'Center'), k: 'u', w: 185 },
-      { label: L('الموظف', 'Employee'), k: 'who', w: 165 },
-      { label: L('أشخاص', 'People'), k: 'pc', w: 95, align: 'center' },
-      { label: L('التقييم', 'Rating'), k: 'rate', w: 120 }
-    ],
-    rows: list.map(function (v) {
-      return { d: dmy(v.t), n: v.n, v: v.v || '—', u: visitCenter(v), who: v.who || '—', pc: n2((v.people || []).length), rate: v.rate ? rateLabel(v.rate) : '—' };
-    }),
-    file: 'aman-visits-' + stamp()
-  });
+  var build = function (photoItems) {
+    pdfReport({
+      title: L('تقرير الزيارات الميدانية', 'Field visits report'),
+      subtitle: L('الموظف: ', 'Employee: ') + (list[0].who || '—') + '   ·   ' + L('عدد الزيارات: ', 'Visits: ') + n2(list.length),
+      meta: (filt.length ? L('الفلتر: ', 'Filter: ') + filt.join(' · ') + '   ·   ' : '') + L('تاريخ التقرير: ', 'Report date: ') + dmy(new Date()),
+      footer: L('أمان أوت دور لوكيشن — نسخة الموظف', 'Aman Outdoor Location — employee version'),
+      showNotes: !!XO.notes,
+      photoItems: photoItems || [],
+      cols: [
+        { label: L('التاريخ', 'Date'), k: 'd', w: 130 },
+        { label: L('الجهة', 'Place'), k: 'n', w: 350 },
+        { label: L('القرية', 'Village'), k: 'v', w: 175 },
+        { label: L('المركز', 'Center'), k: 'u', w: 185 },
+        { label: L('الموظف', 'Employee'), k: 'who', w: 165 },
+        { label: L('أشخاص', 'People'), k: 'pc', w: 95, align: 'center' },
+        { label: L('التقييم', 'Rating'), k: 'rate', w: 120 }
+      ],
+      rows: list.map(function (v) {
+        return { d: dmy(v.t), n: v.n, v: v.v || '—', u: visitCenter(v), who: v.who || '—', pc: n2((v.people || []).length), rate: v.rate ? rateLabel(v.rate) : '—', note: v.note || '' };
+      }),
+      file: 'aman-visits-' + stamp()
+    });
+  };
+  if (!XO.photos) { build([]); return; }
+  toast(L('بنجهز الصور…', 'Preparing the photos…'));
+  loadPhotoItems(list).then(build).catch(function () { build([]); });
 }
 function expPeoplePdf() {
   var list = filteredPeople();
@@ -1137,6 +1259,7 @@ function expPeoplePdf() {
     subtitle: L('عدد الأشخاص: ', 'People: ') + n2(list.length) + '   ·   ' + L('إجمالي الزيارات: ', 'Visits: ') + n2(list.reduce(function (a, b) { return a + b.count; }, 0)),
     meta: (FP.q ? L('البحث: ', 'Search: ') + '«' + FP.q + '»   ·   ' : '') + L('تاريخ التقرير: ', 'Report date: ') + dmy(new Date()),
     footer: L('أمان أوت دور لوكيشن — نسخة الموظف', 'Aman Outdoor Location — employee version'),
+    showNotes: !!XO.notes,
     cols: [
       { label: L('الاسم', 'Name'), k: 'name', w: 250 },
       { label: L('الموبايل', 'Mobile'), k: 'phone', w: 170 },
@@ -1146,7 +1269,7 @@ function expPeoplePdf() {
       { label: L('آخر زيارة', 'Last visit'), k: 'date', w: 190 }
     ],
     rows: list.map(function (p) {
-      return { name: p.name || L('بدون اسم', 'No name'), phone: p.phone || '—', job: p.job || '—', count: n2(p.count), place: p.last.place || '—', date: dmy(p.last.t) };
+      return { name: p.name || L('بدون اسم', 'No name'), phone: p.phone || '—', job: p.job || '—', count: n2(p.count), place: p.last.place || '—', date: dmy(p.last.t), note: p.notes.join(' · ') };
     }),
     file: 'aman-people-' + stamp()
   });
@@ -1268,6 +1391,8 @@ function onInput(e) {
 }
 function onChange(e) {
   var el = e.target;
+  var xo = el.getAttribute('data-xo');
+  if (xo) { XO[xo] = !!el.checked; save(K.xo, XO); return; }
   if (el.hasAttribute('data-photopick')) {
     var f = el.files && el.files[0];
     if (!f) return;
