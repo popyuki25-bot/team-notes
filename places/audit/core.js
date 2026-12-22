@@ -498,6 +498,9 @@
   function toHC(rows, opts) {
     opts = opts || {};
     var onlyRegion = opts.region ? normText(opts.region) : null;
+    /* تصحيحات وظيفية جايه من ملف hc-roles.json (مش من الـHC): مفتاح = HRID */
+    var roles = {};
+    Object.keys(opts.roles || {}).forEach(function (k) { roles[normText(k)] = opts.roles[k] || {}; });
     var recs = [], skippedRegion = 0;
     (rows || []).forEach(function (r) {
       var id = clean(pick(r, HC_COLS.id));
@@ -506,6 +509,8 @@
       var title = clean(pick(r, HC_COLS.title));
       var reg0 = clean(pick(r, HC_COLS.region));
       if (onlyRegion && normText(reg0) !== onlyRegion) { skippedRegion++; return; }
+      var ov = roles[normText(id)];
+      if (ov && ov.title) title = ov.title;
       recs.push({
         id: id, name: nm, title: title,
         area: clean(pick(r, HC_COLS.area)),
@@ -516,6 +521,10 @@
     });
     var tlsByArea = {};
     recs.forEach(function (x) { if (x.isTL && x.area) { (tlsByArea[x.area] = tlsByArea[x.area] || []).push(x.name); } });
+    /* تصحيح الأريا → تيم ليدر لما الـHC نفسه ناقص (من نفس الملف) */
+    Object.keys(opts.areaLeaders || {}).forEach(function (a) {
+      if (opts.areaLeaders[a]) tlsByArea[a] = [opts.areaLeaders[a]];
+    });
     var byId = {}, byName = {}, tls = {}, areas = {}, derived = 0, unknown = 0, hasTlCol = false, areaTL = {}, tlCount = 0, repCount = 0;
     recs.forEach(function (x) {
       if (x.tlCol) hasTlCol = true;
@@ -537,6 +546,7 @@
     return {
       byId: byId, byName: byName, total: recs.length, areaTL: areaTL,
       region: opts.region || null, skippedRegion: skippedRegion, tlCount: tlCount, repCount: repCount,
+      roleFixes: Object.keys(roles).length, areaFixes: Object.keys(opts.areaLeaders || {}).length,
       derived: derived, unknownTl: unknown, hasTlColumn: hasTlCol,
       tls: Object.keys(tls).sort(function (a, b) { return a.localeCompare(b, 'ar'); }),
       areas: Object.keys(areas).sort(function (a, b) { return a.localeCompare(b, 'ar'); }),
