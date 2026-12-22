@@ -552,6 +552,34 @@
       e.target.value = '';
     });
   })();
+  /* تصحيحات الـHC اليدوية (hc-roles.json) — بيانات، مش كود */
+  var hcRoles = { roles: {}, areaLeaders: {} };
+  function applyHC(rows, sheet) {
+    var hc = Core.toHC(rows, { region: 'Upper Egypt', roles: hcRoles.roles, areaLeaders: hcRoles.areaLeaders });
+    if (!hc.total) return hc;
+    hc.sheet = sheet || '';
+    state.hc = hc;
+    state.tl = 'all'; state.area = 'all';
+    /* قاعدة محمد: Upper Egypt بس — الفلتر بيتظبط لوحده */
+    if (state.regions && state.regions.indexOf('Upper Egypt') >= 0) { state.region = 'Upper Egypt'; renderRegions(); }
+    try {
+      /* بنخزّن نسخة نضيفة من الصفوف (نصوص وأرقام بس) عشان الكاش يشتغل على كل المتصفحات */
+      var slim = (rows || []).map(function (r) {
+        var o = {};
+        Object.keys(r || {}).forEach(function (k) {
+          var v = r[k];
+          if (v == null) return;
+          if (v instanceof Date) o[k] = v.toISOString().slice(0, 10);
+          else if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') o[k] = v;
+        });
+        return o;
+      });
+      localStorage.setItem('aman_hc', JSON.stringify({ v: 3, sheet: hc.sheet, rows: slim }));
+    } catch (err) { try { console.warn('HC cache failed', err); } catch (e2) {} }
+    renderScopeChips();
+    if (state.model) render();
+    return hc;
+  }
   function loadHC(file) {
     var reader = new FileReader();
     reader.onload = function (e) {
@@ -570,16 +598,8 @@
         });
         var sheetName = pickSheet || wb.SheetNames[0];
         var rows = rowsAndLinks(wb.Sheets[sheetName]).rows;
-        var hc = Core.toHC(rows, { region: 'Upper Egypt' });
-        hc.sheet = sheetName;
+        var hc = applyHC(rows, sheetName);
         if (!hc.total) throw new Error(T('مفيش صفوف فيها تيم ليدر أو أريا', 'No rows with a team leader or area'));
-        state.hc = hc;
-        state.tl = 'all'; state.area = 'all';
-        /* قاعدة محمد: Upper Egypt بس — الفلتر بيتظبط لوحده */
-        if (state.regions.indexOf('Upper Egypt') >= 0) { state.region = 'Upper Egypt'; renderRegions(); }
-        try { localStorage.setItem('aman_hc', JSON.stringify({ v: 2, total: hc.total, tls: hc.tls, areas: hc.areas, byId: hc.byId, byName: hc.byName, region: hc.region, tlCount: hc.tlCount, repCount: hc.repCount, skippedRegion: hc.skippedRegion })); } catch (err) {}
-        renderScopeChips();
-        if (state.model) render();
         toast(T('الـHC اتحمّل: ' + hc.total + ' موظف', 'HC loaded: ' + hc.total + ' employees'));
       } catch (err) {
         toast(err.message || T('تعذر قراءة ملف الـHC', 'Could not read the HC file'), true);
@@ -587,14 +607,20 @@
     };
     reader.readAsArrayBuffer(file);
   }
-  (function restoreHC() {
+  function restoreHC() {
     try {
       var raw = localStorage.getItem('aman_hc');
       if (!raw) return;
-      var hc = JSON.parse(raw);
-      if (hc && hc.total && hc.v === 2) { state.hc = hc; }
+      var c = JSON.parse(raw);
+      if (c && c.v === 3 && c.rows && c.rows.length) applyHC(c.rows, c.sheet);
     } catch (err) {}
-  })();
+  }
+  /* بنقرا التصحيحات الأول، وبعدين نرجّع آخر HC محفوظ — عشان التصحيحات تتحسب */
+  fetch('hc-roles.json', { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) { if (j) hcRoles = { roles: j.roles || {}, areaLeaders: j.areaLeaders || {} }; })
+    .catch(function () {})
+    .then(restoreHC);
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
