@@ -460,7 +460,11 @@ function viewVisit(placeId) {
   h += '<div class="card"><div class="row sp"><div class="h2" style="margin:0">' + esc(L('صور المكان', 'Place photos')) + '</div><span class="tag">' + n2(V.photos.length) + '/6</span></div>' +
     '<div class="photos">' + V.photos.map(function (pid, i) {
       return '<div class="ph"><img data-photo="' + esc(pid) + '" alt=""/><button class="x" data-act="delPhoto" data-id="' + i + '">×</button></div>';
-    }).join('') + (V.photos.length < 6 ? '<label class="add">+<input type="file" accept="image/*" capture="environment" data-photopick style="display:none"/></label>' : '') + '</div>' +
+    }).join('') + '</div>' +
+    (V.photos.length < 6 ? '<div class="photo-actions">' +
+      '<label class="photo-pick">' + esc(L('من المعرض', 'From gallery')) + '<input type="file" accept="image/*" data-photopick="gallery" aria-label="' + esc(L('اختيار صورة من المعرض', 'Choose a photo from gallery')) + '"/></label>' +
+      '<label class="photo-pick">' + esc(L('صوّر', 'Take a photo')) + '<input type="file" accept="image/*" capture="environment" data-photopick="camera" aria-label="' + esc(L('التقاط صورة بالكاميرا', 'Take a photo with camera')) + '"/></label>' +
+      '</div>' : '') +
     '<div class="hint" style="margin-top:8px">' + esc(L('صور من مكان الزيارة نفسها (اختياري).', 'Photos from the place itself (optional).')) + '</div></div>';
 
   h += '<button class="btn primary block" data-act="saveVisit" data-id="' + esc(p.id) + '"' + (V.who.trim() ? '' : ' disabled') + '>' + IC.check + esc(L('تمت الزيارة', 'Visit done')) + '</button>';
