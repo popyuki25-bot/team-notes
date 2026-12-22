@@ -79,7 +79,7 @@ function db() {
 function idbPut(k, v) { return db().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('ph', 'readwrite'); t.objectStore('ph').put(v, k); t.oncomplete = res; t.onerror = function () { rej(t.error); }; }); }); }
 function idbGet(k) { return db().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('ph', 'readonly'), q = t.objectStore('ph').get(k); q.onsuccess = function () { res(q.result || ''); }; q.onerror = function () { rej(q.error); }; }); }); }
 function idbDel(k) { return db().then(function (d) { return new Promise(function (res) { var t = d.transaction('ph', 'readwrite'); t.objectStore('ph').delete(k); t.oncomplete = res; t.onerror = res; }); }); }
-function photoCache() { if (!photoCache.c) photoCache.c = {}; return photoCache.c; }
+function photoCache() { if (!photoCache.c) photoCache.c = Object.create(null); return photoCache.c; }
 function getPhoto(k) {
   var c = photoCache();
   if (c[k]) return Promise.resolve(c[k]);
@@ -123,6 +123,7 @@ function centerOf(slug, cid) {
   return c ? { id: c[0], ar: c[1], en: c[2], type: c[3] } : null;
 }
 function centerName(slug, cid) { var c = centerOf(slug, cid); return c ? L(c.ar, c.en || c.ar) : ''; }
+function visitCenter(v) { return centerName(v.gov, v.u) || (v.source === 'places2' ? v.u : ''); }
 function villagesOf(slug, cid) { var g = govOf(slug); if (!g) return []; return (g.v[String(cid)] || []); }
 
 /* ---------------- router ---------------- */
@@ -466,9 +467,10 @@ function viewVisitDetail(id) {
   var h = '';
   h += '<div class="card">';
   h += '<div class="h2" style="font-size:17px">' + esc(v.n) + '</div>';
-  h += '<div class="small mut">' + esc([v.v, centerName(v.gov, v.u), govName(v.gov)].filter(Boolean).join(' · ')) + '</div>';
+  h += '<div class="small mut">' + esc([v.v, visitCenter(v), govName(v.gov)].filter(Boolean).join(' · ')) + '</div>';
   h += '<div class="row wrap" style="gap:6px;margin-top:8px"><span class="tag">' + esc(typeLabel(v.cat)) + '</span>' + (v.stage ? '<span class="tag gold">' + esc(stageLabel(v.stage)) + '</span>' : '') +
     (v.rate ? '<span class="tag ' + (v.rate === 'hi' ? 'ok' : v.rate === 'lo' ? 'bad' : 'gold') + '">' + esc(rateLabel(v.rate)) + '</span>' : '') + '</div>';
+  if (v.source === 'places2' && v.addr) h += '<div class="small mut" style="margin-top:4px">' + esc(v.addr) + '</div>';
   h += '<div class="hr"></div>';
   h += '<div class="kv"><span class="k">' + esc(L('التاريخ', 'Date')) + '</span><span class="v">' + esc(dmy(v.t)) + ' · ' + esc(hm(v.t)) + '</span></div>';
   h += '<div class="kv"><span class="k">' + esc(L('الموظف', 'Employee')) + '</span><span class="v">' + esc(v.who || '—') + '</span></div>';
@@ -490,7 +492,7 @@ function viewVisitDetail(id) {
     h += '<div class="card"><div class="h2">' + esc(L('صور المكان', 'Photos')) + '</div><div class="photos">' +
       v.photos.map(function (pid) { return '<div class="ph"><img data-photo="' + esc(pid) + '" data-act="zoomPhoto" data-id="' + esc(pid) + '" alt=""/></div>'; }).join('') + '</div></div>';
   }
-  h += '<button class="btn primary block" data-act="openPlace" data-id="' + esc(v.placeId) + '">' + IC.pin + esc(L('افتح الجهة', 'Open the place')) + '</button>';
+  if (placeById(v.placeId)) h += '<button class="btn primary block" data-act="openPlace" data-id="' + esc(v.placeId) + '">' + IC.pin + esc(L('افتح الجهة', 'Open the place')) + '</button>';
   h += '<button class="btn danger block" style="margin-top:8px" data-act="delVisit" data-id="' + esc(v.id) + '">' + IC.trash + esc(L('امسح الزيارة', 'Delete visit')) + '</button>';
   setTimeout(fillPhotos, 0);
   return h;
@@ -506,7 +508,7 @@ function filteredVisits() {
     if (FV.from && isoDay(v.t) < FV.from) return false;
     if (FV.to && isoDay(v.t) > FV.to) return false;
     if (q) {
-      var blob = norm([v.n, v.v, centerName(v.gov, v.u), govName(v.gov), v.who, v.note, typeLabel(v.cat)].concat((v.people || []).map(function (p) { return [p.contact, p.cphone, p.occ, p.note].join(' '); })).join(' '));
+      var blob = norm([v.n, v.v, visitCenter(v), govName(v.gov), v.who, v.note, typeLabel(v.cat)].concat((v.people || []).map(function (p) { return [p.contact, p.cphone, p.occ, p.note].join(' '); })).join(' '));
       if (blob.indexOf(q) < 0) return false;
     }
     return true;
@@ -536,7 +538,7 @@ function viewVisits() {
     return '<button class="item" data-act="openVisit" data-id="' + esc(v.id) + '">' +
       '<span class="ic">' + IC.check + '</span><span class="bd">' +
       '<span class="nm">' + esc(v.n) + '</span>' +
-      '<span class="mt">' + esc([v.v, centerName(v.gov, v.u)].filter(Boolean).join(' · ')) + '</span>' +
+      '<span class="mt">' + esc([v.v, visitCenter(v)].filter(Boolean).join(' · ')) + '</span>' +
       '<span class="mt">' + esc(dmy(v.t)) + ' · ' + esc(v.who || '') + (v.people && v.people.length ? ' · ' + n2(v.people.length) + ' ' + esc(L('أشخاص', 'people')) : '') + '</span>' +
       '</span><span class="end"><span class="tag">' + esc(typeLabel(v.cat)) + '</span></span></button>';
   }).join('') + '</div>';
@@ -592,6 +594,7 @@ function viewSettings() {
   h += '<div class="btnrow" style="margin-top:10px"><button class="btn primary" data-act="backupOut">' + IC.dl + esc(L('نزّل نسخة', 'Download')) + '</button>' +
     '<button class="btn" data-act="backupIn">' + IC.file + esc(L('استرجاع من ملف', 'Restore')) + '</button></div>';
   h += '<div class="hint" style="margin-top:8px">' + esc(L('الاسترجاع بيضيف اللي في الملف للي عندك، مش بيمسح حاجة.', 'Restoring adds what is in the file to what you have; nothing is deleted.')) + '</div>';
+  h += '<div class="hint">' + esc(L('ملف التطبيق الأساسي بيستورد الزيارات بتفاصيلها بس، من غير قايمة الجهات أو الصور.', 'A Full app backup imports visit details only, without the place list or photos.')) + '</div>';
   h += '</div>';
 
   h += '<div class="card"><div class="h2">' + esc(L('عن التطبيق', 'About')) + '</div>';
@@ -606,7 +609,7 @@ function viewSettings() {
 }
 
 /* ---------------- files & libs ---------------- */
-var APP_VERSION = 'lite 1.0 · 21-12-2026';
+var APP_VERSION = 'lite 1.1 · 22-12-2026';
 function download(blob, name) {
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name;
@@ -640,47 +643,215 @@ function compressImage(file) {
 }
 
 /* ---------------- backup ---------------- */
+var BACKUP_APP = 'placesLite';
+var BACKUP_VERSION = 2;
+var BACKUP_FORMAT = 'aman-outdoor-lite-backup';
+var FULL_BACKUP_APP = 'places2';
+var FULL_VISITS_KEY = 'pl2.vlog.v1';
+
+function backupObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+function backupStrings(v, fields) { return fields.every(function (field) { return typeof v[field] === 'string'; }); }
+function backupId(id) { return typeof id === 'string' && /^[a-z0-9]+$/.test(id); }
+function backupCollection(records, check) {
+  if (!Array.isArray(records)) return false;
+  var seen = new Set();
+  return records.every(function (r) {
+    if (!backupObject(r) || !backupId(r.id) || seen.has(r.id) || !check(r)) return false;
+    seen.add(r.id); return true;
+  });
+}
+function backupValidation(d) {
+  if (!backupObject(d)) return 'invalid';
+  if (d.app !== BACKUP_APP) return 'app';
+  var legacy = d.v === 1 && !Object.prototype.hasOwnProperty.call(d, 'format');
+  if (!legacy && (d.v !== BACKUP_VERSION || d.format !== BACKUP_FORMAT)) return 'version';
+  var photoIds = new Set();
+  var allowedPlaces = new Set();
+  if (!backupCollection(d.places, function (p) {
+    allowedPlaces.add(p.id);
+    return backupStrings(p, ['n', 'cat', 'stage', 'gov', 'u', 'v', 'addr', 'phone', 'created']);
+  }) || !backupCollection(d.visits, function (v) {
+    var imported = v.source === FULL_BACKUP_APP && /^fullv[0-9a-f]+$/.test(v.id) && /^fullp[0-9a-f]+$/.test(v.placeId);
+    return (allowedPlaces.has(v.placeId) || imported) &&
+      backupStrings(v, ['t', 'n', 'cat', 'stage', 'gov', 'u', 'v', 'addr', 'who', 'note', 'rate']) &&
+      typeof v.draft === 'boolean' && Array.isArray(v.people) && v.people.every(function (p) {
+        return backupObject(p) && backupStrings(p, ['contact', 'cphone', 'occ', 'note']);
+      }) && Array.isArray(v.photos) && v.photos.every(function (id) {
+        if (!backupId(id)) return false;
+        photoIds.add(id); return true;
+      });
+  }) || !backupObject(d.photos) || !Object.keys(d.photos).every(function (id) {
+    return photoIds.has(id) && typeof d.photos[id] === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(d.photos[id]);
+  })) return 'invalid';
+  var missing = Array.from(photoIds).some(function (id) { return !Object.prototype.hasOwnProperty.call(d.photos, id); });
+  return missing ? 'missingPhotos' : '';
+}
+function fullId(prefix, value) {
+  // Stable, collision-free keys for the Full app's place ID and visit timestamp.
+  return prefix + Array.from(new TextEncoder().encode(JSON.stringify(value)), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+}
+function fullText(v) { return typeof v === 'string' ? v : (typeof v === 'number' && isFinite(v) ? String(v) : ''); }
+function fullPerson(p) { return { contact: fullText(p.contact), cphone: fullText(p.cphone), occ: fullText(p.occ), note: fullText(p.note) }; }
+function fullBackupVisits(d) {
+  if (d.v !== 2 && d.v !== 3) return { problem: 'version' };
+  if (!backupObject(d.data) || typeof d.date !== 'string' || !isFinite(Date.parse(d.date))) return { problem: 'invalid' };
+  if (!Object.prototype.hasOwnProperty.call(d.data, FULL_VISITS_KEY)) return { problem: 'noFullVisits' };
+  var raw = d.data[FULL_VISITS_KEY], records;
+  if (typeof raw !== 'string') return { problem: 'invalid' };
+  try { records = JSON.parse(raw); } catch (e) { return { problem: 'invalid' }; }
+  if (!Array.isArray(records)) return { problem: 'invalid' };
+  var seen = new Set(), out = [];
+  for (var i = 0; i < records.length; i++) {
+    var r = records[i];
+    if (!backupObject(r) || !fullText(r.id) || typeof r.n !== 'string' || !r.n.trim() ||
+      typeof r.t !== 'string' || !isFinite(Date.parse(r.t)) ||
+      (r.people != null && (!Array.isArray(r.people) || !r.people.every(backupObject)))) return { problem: 'invalid' };
+    var originalId = fullText(r.id);
+    var id = fullId('fullv', [originalId, r.t]);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    var gov = fullText(r.govKey) || fullText(r.gov);
+    var knownGov = GEO.order.filter(function (slug) { return [slug, GEO.g[slug].ar, GEO.g[slug].en].some(function (n) { return norm(n).toLowerCase() === norm(gov).toLowerCase(); }); })[0];
+    var ppl = (r.people && r.people.length ? r.people.map(fullPerson) : [fullPerson(r)]).filter(function (p) { return p.contact || p.cphone || p.occ || p.note; });
+    out.push({ id: id, placeId: fullId('fullp', originalId), source: FULL_BACKUP_APP,
+      t: r.t, n: r.n, cat: fullText(r.cat), stage: fullText(r.st || r.stage),
+      gov: knownGov || gov, u: fullText(r.u), v: fullText(r.v), addr: fullText(r.addr),
+      who: fullText(r.who), people: ppl, note: fullText(r.note), rate: fullText(r.rate), photos: [], draft: false });
+  }
+  return out.length ? { visits: out } : { problem: 'noFullVisits' };
+}
+function restoreFullBackup(d) {
+  var parsed = fullBackupVisits(d);
+  if (parsed.problem) { backupProblem(parsed.problem); return; }
+  var added = missingRecords(parsed.visits, visits);
+  if (!added.length) { toast(L('الزيارات دي موجودة بالفعل. مفيش زيارات جديدة اتضافت.', 'These visits are already here. No new visits were added.')); return; }
+  confirmSheet(L('استيراد زيارات من التطبيق الأساسي', 'Import visits from the Full app'),
+    L('هيتضاف ' + n2(added.length) + ' زيارة بتفاصيلها، من غير قايمة الجهات أو الصور. بياناتك الحالية هتفضل زي ما هي.', 'This will add ' + n2(added.length) + ' visits with their details, without the place list or photos. Your existing data stays as it is.'),
+    L('استورد', 'Import'), false, function () {
+      // Read the current saved log so an older open tab cannot overwrite newer visits.
+      var current;
+      try {
+        var saved = localStorage.getItem(K.visits);
+        current = saved === null ? visits : JSON.parse(saved);
+        if (!Array.isArray(current)) throw new Error('Cannot read the current visit log');
+      } catch (e) {
+        toast(L('مش قادر أقرا سجلك الحالي. مفيش زيارات اتعدلت.', 'Your current visit log could not be read. No visits were changed.'));
+        return;
+      }
+      added = missingRecords(parsed.visits, current);
+      if (!added.length) return;
+      var next = current.concat(added);
+      if (!save(K.visits, next)) return;
+      visits = next;
+      FV = { q: '', gov: '', cat: '', from: '', to: '' };
+      tab('visits'); window.scrollTo(0, 0);
+      toast(L('تم استيراد ' + n2(added.length) + ' زيارة من التطبيق الأساسي', 'Imported ' + n2(added.length) + ' visits from the Full app'));
+    });
+}
+function backupProblem(reason) {
+  var msg;
+  if (reason === 'app') msg = L('الملف ده مش نسخة احتياطية معروفة. اختار ملف نزلته من اللايت أو من تطبيق الأماكن الأساسي.', 'This is not a recognized backup. Choose a file exported from Lite or the Full Places app.');
+  else if (reason === 'noFullVisits') msg = L('ملف التطبيق الأساسي ده مفيهوش زيارات للاستيراد.', 'This Full app backup has no visits to import.');
+  else if (reason === 'version') msg = L('إصدار النسخة الاحتياطية أو صيغتها مش متوافق مع اللايت.', 'This backup version or format is not supported by Lite.');
+  else msg = L('الملف تالف أو فيه بيانات ناقصة. اختار نسخة احتياطية تانية.', 'The file is damaged or incomplete. Choose another backup.');
+  var d = document.createElement('div');
+  d.className = 'sheet';
+  d.setAttribute('role', 'alertdialog');
+  d.setAttribute('aria-modal', 'true');
+  d.setAttribute('aria-labelledby', 'backup-rejected-title');
+  d.setAttribute('aria-describedby', 'backup-rejected-message');
+  d.innerHTML = '<div class="inner"><h3 id="backup-rejected-title">' + esc(L('الاسترجاع متمّش', 'Backup not restored')) + '</h3>' +
+    '<p id="backup-rejected-message">' + esc(msg + ' ' + L('بياناتك الحالية متغيرتش.', 'Your existing data was not changed.')) + '</p>' +
+    '<div class="btnrow"><button class="btn primary">' + esc(L('تمام', 'OK')) + '</button></div></div>';
+  document.body.appendChild(d);
+  var button = $('button', d);
+  function close() {
+    d.remove();
+    var opener = $('[data-act="backupIn"]');
+    if (opener) opener.focus();
+  }
+  button.addEventListener('click', close);
+  d.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') close();
+    if (e.key === 'Tab') { e.preventDefault(); button.focus(); }
+  });
+  button.focus();
+}
 function backupOut() {
-  var ids = {};
-  visits.forEach(function (v) { (v.photos || []).forEach(function (p) { ids[p] = 1; }); });
-  var keys = Object.keys(ids);
-  Promise.all(keys.map(function (k) { return getPhoto(k).then(function (d) { return [k, d]; }); })).then(function (pairs) {
-    var photos = {};
-    pairs.forEach(function (p) { if (p[1]) photos[p[0]] = p[1]; });
-    var data = { app: 'placesLite', v: 1, date: new Date().toISOString(), places: places, visits: visits, photos: photos };
+  var exportPlaces = places.slice(), exportVisits = visits.slice();
+  var ids = new Set();
+  exportVisits.forEach(function (v) { (v.photos || []).forEach(function (id) { ids.add(id); }); });
+  Promise.all(Array.from(ids, function (id) { return getPhoto(id).then(function (d) { return [id, d]; }); })).then(function (pairs) {
+    var photos = Object.fromEntries(pairs.filter(function (pair) { return !!pair[1]; }));
+    var data = { app: BACKUP_APP, v: BACKUP_VERSION, format: BACKUP_FORMAT, date: new Date().toISOString(), places: exportPlaces, visits: exportVisits, photos: photos };
+    var problem = backupValidation(data);
+    if (problem && problem !== 'missingPhotos') throw new Error('Invalid backup data');
     var blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
     download(blob, 'aman-outdoor-lite-backup-' + isoDay(new Date()) + '.json');
     cfg.lastBackup = new Date().toISOString(); save(K.cfg, cfg);
-    toast(L('النسخة نزلت على الموبايل', 'Backup downloaded'));
+    toast(problem === 'missingPhotos' ? L('النسخة نزلت، بس فيه صور مش موجودة على الموبايل.', 'Backup downloaded, but some photos are missing on this device.') : L('النسخة نزلت على الموبايل', 'Backup downloaded'));
     render();
+  }).catch(function () {
+    toast(L('النسخة الكاملة منزلتش. فيه بيانات أو صور مش مقروءة.', 'The full backup was not downloaded. Some data or photos could not be read.'));
   });
 }
+function restorePhotos(photos, keys) {
+  if (!keys.length) return Promise.resolve();
+  return db().then(function (d) { return new Promise(function (resolve, reject) {
+    var t = d.transaction('ph', 'readwrite'), store = t.objectStore('ph');
+    t.oncomplete = resolve;
+    t.onabort = function () { reject(t.error); };
+    keys.forEach(function (id) {
+      var q = store.getKey(id);
+      q.onsuccess = function () { if (q.result === undefined) store.add(photos[id], id); };
+    });
+  }); });
+}
+function missingRecords(records, existing) {
+  var ids = new Set(existing.map(function (r) { return r.id; }));
+  return records.filter(function (r) { return !ids.has(r.id); });
+}
+var restoringBackup = false;
 function backupIn() {
+  if (restoringBackup) return;
   var inp = document.createElement('input');
   inp.type = 'file'; inp.accept = '.json,application/json';
   inp.onchange = function () {
     var f = inp.files[0]; if (!f) return;
+    var oldToast = document.getElementById('toast');
+    if (oldToast) { clearTimeout(toast._t); oldToast.className = ''; }
     var fr = new FileReader();
+    fr.onerror = function () { backupProblem('invalid'); };
     fr.onload = function () {
-      var d = null;
-      try { d = JSON.parse(fr.result); } catch (e) { }
-      if (!d || (!Array.isArray(d.places) && !Array.isArray(d.visits))) { toast(L('الملف مش مقروء', 'Cannot read this file')); return; }
-      var np = d.places || [], nv = d.visits || [], ph = d.photos || {};
-      var haveP = {}; places.forEach(function (p) { haveP[p.id] = 1; });
-      var haveV = {}; visits.forEach(function (v) { haveV[v.id] = 1; });
-      var addP = np.filter(function (p) { return p && p.id && !haveP[p.id]; });
-      var addV = nv.filter(function (v) { return v && v.id && !haveV[v.id]; });
-      confirmSheet(L('استرجاع نسخة', 'Restore a backup'),
-        L('هيتضاف ' + n2(addP.length) + ' جهة و' + n2(addV.length) + ' زيارة للي عندك. مفيش حاجة هتتمسح.', 'This will add ' + n2(addP.length) + ' places and ' + n2(addV.length) + ' visits. Nothing is deleted.'),
+      var d;
+      try { d = JSON.parse(fr.result); } catch (e) { backupProblem('invalid'); return; }
+      if (backupObject(d) && d.app === FULL_BACKUP_APP) { restoreFullBackup(d); return; }
+      var problem = backupValidation(d);
+      var missingPhotos = problem === 'missingPhotos';
+      if (problem && !missingPhotos) { backupProblem(problem); return; }
+      var addP = missingRecords(d.places, places), addV = missingRecords(d.visits, visits);
+      var note = L('هيتضاف ' + n2(addP.length) + ' جهة و' + n2(addV.length) + ' زيارة للي عندك. مفيش حاجة هتتمسح.', 'This will add ' + n2(addP.length) + ' places and ' + n2(addV.length) + ' visits. Nothing is deleted.');
+      if (missingPhotos) note += ' ' + L('فيه صور ناقصة في الملف. هترجع بس الصور اللي موجودة فيه.', 'Some photos are missing. Only photos in the file can be restored.');
+      confirmSheet(L('استرجاع نسخة', 'Restore a backup'), note,
         L('استرجع', 'Restore'), false, function () {
-          places = places.concat(addP); visits = visits.concat(addV);
-          save(K.places, places); save(K.visits, visits);
-          var keys = Object.keys(ph);
-          Promise.all(keys.map(function (k) { return idbPut(k, ph[k]); })).then(function () {
-            photoCache().c = {};
+          if (restoringBackup) return;
+          restoringBackup = true;
+          restorePhotos(d.photos, Object.keys(d.photos)).then(function () {
+            addP = missingRecords(d.places, places);
+            addV = missingRecords(d.visits, visits);
+            var nextP = places.concat(addP), nextV = visits.concat(addV);
+            if (addP.length && !save(K.places, nextP)) throw new Error('Places not saved');
+            if (addV.length && !save(K.visits, nextV)) {
+              if (addP.length) save(K.places, places);
+              throw new Error('Visits not saved');
+            }
+            places = nextP; visits = nextV;
+            photoCache.c = Object.create(null);
             toast(L('تم الاسترجاع: ' + n2(addP.length) + ' جهة و' + n2(addV.length) + ' زيارة', 'Restored ' + n2(addP.length) + ' places and ' + n2(addV.length) + ' visits'));
             render();
-          });
+          }).catch(function () {
+            toast(L('الاسترجاع مكملش. اتأكد إن فيه مساحة كفاية وجرّب تاني.', 'Restore could not finish. Check available storage and try again.'));
+          }).finally(function () { restoringBackup = false; });
         });
     };
     fr.readAsText(f);
@@ -760,7 +931,7 @@ function expVisitsExcel() {
     list.forEach(function (v) {
       var row = {
         d: dmy(v.t), h: hm(v.t), n: v.n, cat: typeLabel(v.cat), stage: v.stage ? stageLabel(v.stage) : '',
-        v: v.v || '', u: centerName(v.gov, v.u), g: govName(v.gov), who: v.who || '', pc: (v.people || []).length,
+        v: v.v || '', u: visitCenter(v), g: govName(v.gov), who: v.who || '', pc: (v.people || []).length,
         rate: v.rate ? rateLabel(v.rate) : '', note: v.note || ''
       };
       (v.people || []).slice(0, maxPeople).forEach(function (p, i) {
@@ -790,7 +961,7 @@ function expVisitsExcel() {
         if (!(p.contact || p.cphone || p.occ || p.note)) return;
         ws2.addRow({
           name: p.contact || '', phone: p.cphone || '', job: p.occ || '', place: v.n, v: v.v || '',
-          u: centerName(v.gov, v.u), g: govName(v.gov), date: dmy(v.t), who: v.who || '', note: p.note || ''
+          u: visitCenter(v), g: govName(v.gov), date: dmy(v.t), who: v.who || '', note: p.note || ''
         });
       });
     });
@@ -953,7 +1124,7 @@ function expVisitsPdf() {
       { label: L('التقييم', 'Rating'), k: 'rate', w: 120 }
     ],
     rows: list.map(function (v) {
-      return { d: dmy(v.t), n: v.n, v: v.v || '—', u: centerName(v.gov, v.u), who: v.who || '—', pc: n2((v.people || []).length), rate: v.rate ? rateLabel(v.rate) : '—' };
+      return { d: dmy(v.t), n: v.n, v: v.v || '—', u: visitCenter(v), who: v.who || '—', pc: n2((v.people || []).length), rate: v.rate ? rateLabel(v.rate) : '—' };
     }),
     file: 'aman-visits-' + stamp()
   });
@@ -1054,7 +1225,7 @@ function onClick(e) {
     confirmSheet(L('امسح كل البيانات', 'Delete all data'), L('كل الجهات والزيارات والصور هتتمسح من الموبايل. نزّل نسخة احتياطية الأول لو محتاجها.', 'All places, visits and photos will be removed from this phone. Download a backup first if you need it.'), L('امسح كل حاجة', 'Delete everything'), true, function () {
       confirmSheet(L('متأكد؟', 'Are you sure?'), L('ده مش هينفع يترجع.', 'This cannot be undone.'), L('أيوه امسح', 'Yes, delete'), true, function () {
         places = []; visits = []; save(K.places, places); save(K.visits, visits);
-        photoCache().c = {}; cfg.lastBackup = ''; save(K.cfg, cfg);
+        photoCache.c = Object.create(null); cfg.lastBackup = ''; save(K.cfg, cfg);
         toast(L('اتمسح كله', 'All data deleted')); STACK = []; ROUTE = { name: 'home', p: {} }; render();
       });
     });
