@@ -119,6 +119,11 @@ td.nm small{color:var(--mut);font-size:10.5px}
 .msg.r{background:var(--badb);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 30%,transparent)}
 .msg.m{background:var(--midb);color:var(--mid);border-color:color-mix(in srgb,var(--mid) 30%,transparent)}
 .msg.i{background:var(--tealb);color:var(--teal);border-color:color-mix(in srgb,var(--teal) 30%,transparent)}
+.dt{margin-bottom:12px}
+.dt label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--mut);font-weight:700}
+.dt input{min-height:42px;padding:6px 10px;border:1.5px solid var(--line);border-radius:11px;background:var(--card2);font-size:15px;width:100%;max-width:240px}
+.dt p{margin:6px 0 0}
+.bad{color:var(--bad);font-weight:700}
 .map{display:grid;grid-template-columns:1fr 1.3fr;gap:6px 8px;align-items:center;font-size:12px}
 .map span{font-weight:700}
 .map select{min-height:38px;border:1.5px solid var(--line);border-radius:9px;background:var(--card2);padding:4px 6px;font-size:12.5px;width:100%}
@@ -261,6 +266,10 @@ td.nm small{color:var(--mut);font-size:10.5px}
       <div id="pv" class="hide" style="margin-top:12px"></div>
       <div id="mapBox" class="hide" style="margin-top:12px">
         <h2 style="font-size:14px">أعمدة الشيت <span class="tag">عدّل لو مش مظبوطة</span></h2>
+        <div class="dt">
+          <label>البيانات لحد تاريخ<input id="pendDate" type="date"></label>
+          <p id="pendDateSrc" class="xs mut"></p>
+        </div>
         <div class="map" id="map"></div>
         <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
           <button class="btn go" id="apply" type="button">اعتمد الشيت</button>
@@ -277,6 +286,7 @@ td.nm small{color:var(--mut);font-size:10.5px}
         <label class="full">أيام العمل المنقضية (تقدر تظبطها بنفسك)<input id="elapsed" type="number" min="1" max="31" inputmode="numeric"></label>
       </div>
       <p class="mut xs" style="margin:8px 0 0">التوقع = نسبة الإنجاز الحالية ÷ أيام العمل المنقضية × <span id="mdNote">22</span> يوم عمل (الجمعة والسبت أجازة). الأيام المنقضية بتتحسب تلقائي من تاريخ الشيت، وتقدر تكتبها بإيدك.</p>
+      <p class="xs" id="basisNote" style="margin:8px 0 0;color:var(--or);font-weight:700"></p>
       <div id="msg2"></div>
     </section>
 
@@ -312,11 +322,11 @@ const FIELDS=[
  ['hrid','HRID'],['name','الموظف'],['area','مدير الإريا'],['tl','التيم ليدر'],['region','المنطقة'],['city','المحافظة'],
  ['target','التارجت'],['ach','المحقق'],['subT','تارجت New Submission'],['subA','New Submission المحقق'],
  ['accT','تارجت POS'],['accA','POS المحقق'],['leadT','تارجت Leads'],['leadA','Leads المحقق'],
- ['newS','جديد (New)'],['oldS','قديم (Old)']
+ ['newS','جديد (New)'],['oldS','قديم (Old)'],['wknd','مبيعات الويك إند (لو موجود)']
 ];
 const REQ=['name','target','ach'];
 
-let S={rows:[],meta:{file:'',at:0,sheetDate:'',elapsed:0,monthDays:22,sheet:''},
+let S={rows:[],meta:{file:'',at:0,sheetDate:'',elapsed:0,monthDays:22,sheet:'',basis:'',dateSrc:''},
   ui:{q:'',f:{},m:'s',g:'tl',sort:'proj',dir:-1,band:-1,theme:'dark'}};
 
 function load(){try{const r=JSON.parse(localStorage.getItem(LS)||'null');if(r&&r.rows){S=Object.assign(S,r);S.ui=Object.assign({q:'',f:{},m:'s',g:'tl',sort:'proj',dir:-1,band:-1,theme:'dark'},r.ui||{});S.meta=Object.assign(S.meta,r.meta||{})}}catch(e){}}
@@ -333,13 +343,53 @@ function elapsedWorkdays(dateStr,monthDays){
   return Math.max(1,Math.min(monthDays||22,c));
 }
 function todayISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function dateLabel(dateStr){try{const d=new Date(dateStr+'T12:00:00');if(isNaN(d))return'';return d.toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric'})}catch(e){return''}}
 function monthLabel(dateStr){try{const d=new Date(dateStr+'T12:00:00');return d.toLocaleDateString('ar-EG-u-nu-latn',{month:'long',year:'numeric'})}catch(e){return''}}
 
 /* ---------- derived ---------- */
 function dayF(){const md=S.meta.monthDays||22,el=S.meta.elapsed||elapsedWorkdays(S.meta.sheetDate,md)||md;return md/Math.max(1,el)}
-function derive(r){const f=dayF();const pct=r.target?r.ach/r.target*100:0;return {pct,proj:pct*f,
+function projBase(r,basis){const b=basis||S.meta.basis;if(b==='weekend'&&r.wknd)return Math.max(0,r.ach-r.wknd);return r.ach}
+function derive(r,basis){const f=dayF();const pct=r.target?r.ach/r.target*100:0;
+  const pproj=r.target?projBase(r,basis)/r.target*100*f:0;
+  return {pct,proj:pproj,
   spct:r.subT?r.subA/r.subT*100:0,apct:r.accT?r.accA/r.accT*100:0,lpct:r.leadT?r.leadA/r.leadT*100:0}}
 function rows(){const f=dayF();return S.rows.map(r=>{const d=derive(r);return Object.assign({},r,d,{sproj:d.spct*f,aproj:d.apct*f,lproj:d.lpct*f})})}
+function basisLabel(){return S.meta.basis==='weekend'?'مبيعات أيام العمل (الويك إند مستبعد)':'إجمالي المحقق (الشيت مش بيفرّق الويك إند)'}
+
+/* ---------- data date ---------- */
+const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function isoOf(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function mk(y,m,d){if(!(y>=2000&&y<=2100)||!(m>=1&&m<=12)||!(d>=1&&d<=31))return null;
+  const dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1||dt.getDate()!==d)return null;return dt}
+function parseDateVal(v,yh){
+  if(v instanceof Date&&!isNaN(v))return v;
+  const s=String(v??'').trim();if(!s||s.length>40)return null;
+  let m=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if(m)return mk(+m[1],+m[2],+m[3]);
+  m=s.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+  if(m){let y=+m[3];if(y<100)y+=2000;let a=+m[1],b=+m[2];if(a>12&&b<=12)return mk(y,b,a);return mk(y,b,a)}
+  m=s.match(/(\d{1,2})\s*[-\s\/]\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*(\d{4})?/i);
+  if(m)return mk(+(m[3]||yh||new Date().getFullYear()),MON.indexOf(m[2].toLowerCase())+1,+m[1]);
+  m=s.match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*(\d{1,2})(?:st|nd|rd|th)?,?\s*(\d{4})?/i);
+  if(m)return mk(+(m[3]||yh||new Date().getFullYear()),MON.indexOf(m[1].toLowerCase())+1,+m[2]);
+  return null;
+}
+function findDataDate(aoa,hi,fileName){
+  let best=null;
+  const rows=Math.min(aoa.length,Math.max(hi+1,6));
+  for(let r=0;r<rows;r++){
+    for(const c of (aoa[r]||[])){
+      const d=parseDateVal(c);
+      if(d&&!best)best={date:isoOf(d),src:'من الشيت'};
+    }
+    if(best)break;
+  }
+  if(!best&&fileName){
+    const d=parseDateVal(String(fileName).replace(/[_]/g,' '));
+    if(d)best={date:isoOf(d),src:'من اسم الملف'};
+  }
+  return best||{date:'',src:''};
+}
 
 /* ---------- parse sheet ---------- */
 const GROUPS=[['sub','new submission'],['acc','acceptance'],['acc2','accept'],['lead','leeds'],['lead2','leads']];
@@ -367,6 +417,7 @@ function detect(headers){
   if(g>=0){map.accT=subOf(g,[/target/]);if(map.accT>=0)used.add(map.accT);map.accA=subOf(g,[/^(ach|ach\.|achieved|actual|total ach)/]);if(map.accA>=0)used.add(map.accA);used.add(g)}
   g=groupAt(/leeds|leads/);
   if(g>=0){map.leadT=subOf(g,[/target/]);if(map.leadT>=0)used.add(map.leadT);map.leadA=subOf(g,[/^(ach|ach\.|achieved|actual|total ach)/]);if(map.leadA>=0)used.add(map.leadA);used.add(g)}
+  take('wknd',/week ?end|fri.*sat|sat.*fri|off ?days/);
   take('newS',/^(new|new sub(mission)? count|new business)$/);
   take('oldS',/^(old|old sub(mission)? count)$/);
   take('ach',/^(total ach|total ach\.|total achieved|total actual|achieved|ach|ach\.|المحقق|اجمالي المحقق)$/);
@@ -397,7 +448,7 @@ function findHeader(aoa){
   }
   return bestScore>=5?best:-1;
 }
-function parseSheet(aoa){
+function parseSheet(aoa,fileName){
   const hi=findHeader(aoa);
   if(hi<0)throw 'مش لاقي صف العناوين (HRID / Name / Target) في الشيت.';
   const headers=headerRows(aoa,hi);
@@ -416,10 +467,11 @@ function parseSheet(aoa){
       tl:map.tl==null?'':String(r[map.tl]??'').trim(),
       region:map.region==null?'':String(r[map.region]??'').trim(),
       city:map.city==null?'':String(r[map.city]??'').trim(),
-      target:t,ach:a,subT:g('subT'),subA:g('subA'),accT:g('accT'),accA:g('accA'),leadT:g('leadT'),leadA:g('leadA'),newS:g('newS'),oldS:g('oldS')});
+      target:t,ach:a,subT:g('subT'),subA:g('subA'),accT:g('accT'),accA:g('accA'),leadT:g('leadT'),leadA:g('leadA'),newS:g('newS'),oldS:g('oldS'),wknd:g('wknd')});
   }
   if(!out.length)throw 'مفيش صفوف موظفين اتقرت من الشيت.';
-  return {rows:out,map,headers,headerRow:hi};
+  const dd=findDataDate(aoa,hi,fileName);
+  return {rows:out,map,headers,headerRow:hi,date:dd.date,dateSrc:dd.src};
 }
 function remap(aoa,map){
   const out=[];
@@ -432,15 +484,16 @@ function remap(aoa,map){
       tl:map.tl==null||map.tl===''?'':String(r[+map.tl]??'').trim(),
       region:map.region==null||map.region===''?'':String(r[+map.region]??'').trim(),
       city:map.city==null||map.city===''?'':String(r[+map.city]??'').trim(),
-      target:g('target'),ach:g('ach'),subT:g('subT'),subA:g('subA'),accT:g('accT'),accA:g('accA'),leadT:g('leadT'),leadA:g('leadA'),newS:g('newS'),oldS:g('oldS')});
+      target:g('target'),ach:g('ach'),subT:g('subT'),subA:g('subA'),accT:g('accT'),accA:g('accA'),leadT:g('leadT'),leadA:g('leadA'),newS:g('newS'),oldS:g('oldS'),wknd:g('wknd')});
   }
   return out;
 }
 /* ---------- aggregate ---------- */
-function agg(list){
-  const t={n:list.length,target:0,ach:0,subT:0,subA:0,accT:0,accA:0,leadT:0,leadA:0,newS:0,oldS:0,on:0};
-  for(const r of list){for(const k of ['target','ach','subT','subA','accT','accA','leadT','leadA','newS','oldS'])t[k]+=+r[k]||0;if(r.proj>=100)t.on++}
-  t.pct=t.target?t.ach/t.target*100:0;t.proj=t.pct*dayF();
+function agg(list,basis){
+  const t={n:list.length,target:0,ach:0,subT:0,subA:0,accT:0,accA:0,leadT:0,leadA:0,newS:0,oldS:0,on:0,pbase:0};
+  for(const r of list){for(const k of ['target','ach','subT','subA','accT','accA','leadT','leadA','newS','oldS'])t[k]+=+r[k]||0;
+    t.pbase+=projBase(r,basis);if((r.proj!=null?r.proj:(r.target?projBase(r,basis)/r.target*100*dayF():0))>=100)t.on++}
+  t.pct=t.target?t.ach/t.target*100:0;t.proj=t.target?t.pbase/t.target*100*dayF():0;
   t.spct=t.subT?t.subA/t.subT*100:0;t.apct=t.accT?t.accA/t.accT*100:0;t.lpct=t.leadT?t.leadA/t.leadT*100:0;
   t.sproj=t.spct*dayF();t.aproj=t.apct*dayF();t.lproj=t.lpct*dayF();
   return t;
@@ -477,17 +530,18 @@ function render(){
   const T=agg(list);
   const f=dayF();
   $('cnt').textContent=`${list.length} موظف`;
-  $('srcChip').textContent=S.meta.file?S.meta.file+(S.meta.at?' · '+new Date(S.meta.at).toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'short'}):''):'—';
+  $('srcChip').textContent='البيانات لحد '+(dateLabel(S.meta.sheetDate)||'—');
+  $('srcChip').title=S.meta.file||'';
   $('sub').textContent=`إنجاز ${pc(T.pct)} · توقع ${pc(T.proj)} · ${list.length} موظف`;
   $('tbT').textContent=S.ui.band<0?`كل الموظفين (${list.length})`:`توقع ${BANDS[S.ui.band][0]} (${list.length})`;
 
   /* KPIs */
   const pair=(a,t)=>t?`<span dir="ltr">${fmt(a)} / ${fmt(t)}</span>`:fmt(a);
-  const kpi=(lbl,val,sub,bar,o)=>`<div class="k${o?' o':''}"><small>${lbl}</small><div class="v">${val}</div><div class="s">${sub||''}</div>${bar!=null?`<div class="bar${o?' o':''}"><i style="width:${Math.max(0,Math.min(100,bar))}%"></i></div>`:''}</div>`;
+  const kpi=(lbl,val,sub,bar,o,note)=>`<div class="k${o?' o':''}"><small>${lbl}</small><div class="v">${val}</div><div class="s">${sub||''}</div>${note?`<div class="s" style="color:var(--or);font-weight:700">${note}</div>`:''}${bar!=null?`<div class="bar${o?' o':''}"><i style="width:${Math.max(0,Math.min(100,bar))}%"></i></div>`:''}</div>`;
   const el=S.meta.elapsed||elapsedWorkdays(S.meta.sheetDate,S.meta.monthDays);
   $('kpis').innerHTML=
     kpi('المحقق من التارجت',fmt(T.ach),`من ${fmt(T.target)} · باقي ${fmt(Math.max(0,T.target-T.ach))}`,T.pct)+
-    kpi('الإنجاز والتوقع',`<span dir="ltr">${pc(T.pct)} / ${pc(T.proj)}</span>`,`على ${S.meta.monthDays||22} يوم عمل · منقضي ${el}`,null,true)+
+    kpi('الإنجاز والتوقع',`<span dir="ltr">${pc(T.pct)} / ${pc(T.proj)}</span>`,`توقع ${monthLabel(S.meta.sheetDate)||'الشهر'} · ${S.meta.monthDays||22} يوم عمل · منقضي ${el}`,null,true,S.meta.basis==='weekend'?'الأساس: مبيعات أيام العمل (الويك إند مستبعد)':'الأساس: إجمالي المحقق (مش بيفرّق الويك إند)')+
     kpi('New Submission',T.subT?pair(T.subA,T.subT):(T.subA?fmt(T.subA):'—'),T.subT?`إنجاز ${pc(T.spct)} · توقع ${pc(T.sproj)}`:(T.subA?'إجمالي المحقق':'مش في الشيت'),T.subT?T.spct:null)+
     kpi('POS (Acceptance)',T.accT?pair(T.accA,T.accT):(T.accA?fmt(T.accA):'—'),T.accT?`إنجاز ${pc(T.apct)} · توقع ${pc(T.aproj)}`:(T.accA?'إجمالي المحقق':'مش في الشيت'),T.accT?T.apct:null,true)+
     kpi('Leads',T.leadT?pair(T.leadA,T.leadT):(T.leadA?fmt(T.leadA):'—'),T.leadT?`إنجاز ${pc(T.lpct)} · توقع ${pc(T.lproj)}`:(T.leadA?'إجمالي المحقق':'مش في الشيت'),T.leadT?T.lpct:null)+
@@ -515,7 +569,7 @@ function render(){
   const bcol=['var(--bad)','var(--or)','var(--ok)'];
   $('bands').innerHTML=BANDS.map(([l],i)=>`<button type="button" data-b="${i}" style="color:${bcol[i]}" aria-pressed="${S.ui.band===i}"><b>${bc[i]}</b><small>${l}</small></button>`).join('');
   $('stk').innerHTML=list.length?bc.map((c,i)=>`<i style="width:${c/list.length*100}%;background:${bcol[i]}"></i>`).join(''):'';
-  $('bandNote').textContent=`التوقع = نسبة الإنجاز × ${S.meta.monthDays||22} ÷ ${S.meta.elapsed||elapsedWorkdays(S.meta.sheetDate,S.meta.monthDays)} يوم عمل. اضغط على فئة لعرض موظفيها.`;
+  $('bandNote').textContent=`التوقع = ${S.meta.basis==='weekend'?'مبيعات أيام العمل':'إجمالي المحقق'} ÷ التارجت × ${S.meta.monthDays||22} ÷ ${S.meta.elapsed||elapsedWorkdays(S.meta.sheetDate,S.meta.monthDays)} يوم عمل · البيانات لحد ${dateLabel(S.meta.sheetDate)}. اضغط على فئة لعرض موظفيها.`;
 
   /* top / bottom */
   const byP=[...list].sort((a,b)=>b.proj-a.proj);
@@ -581,8 +635,8 @@ async function handleFile(f){
       const aoa=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:true,blankrows:false});
       if(!aoa.length)continue;
       try{
-        const p=parseSheet(aoa);
-        if(!best||p.rows.length>best.rows.length){aoa.__hi=p.headerRow;best={rows:p.rows,map:p.map,headers:p.headers,aoa,sheet:sn,fileName:f.name}}
+        const p=parseSheet(aoa,f.name);
+        if(!best||p.rows.length>best.rows.length){aoa.__hi=p.headerRow;best={rows:p.rows,map:p.map,headers:p.headers,aoa,sheet:sn,fileName:f.name,date:p.date,dateSrc:p.dateSrc}}
       }catch(e){err=String(e)}
     }
     if(!best)throw err||'مفيش بيانات اتقرت من الملف.';
@@ -596,14 +650,19 @@ function mapSelect(k,idx){
 function showPreview(){
   const {rows:R0,map,headers,fileName,sheet}=PEND;
   const missing=REQ.filter(k=>map[k]==null);
-  const D=R0.map(r=>Object.assign({},r,derive(r)));
-  const T=agg(D);
+  const basis=map.wknd!=null?'weekend':'total';
+  const D=R0.map(r=>Object.assign({},r,derive(r,basis)));
+  const T=agg(D,basis);
+  const dsrc=PEND.date?('تاريخ البيانات اتقرا '+PEND.dateSrc+' — راجعه وعدّله لو غلط'):'الشيت مفيهوش تاريخ — لازم تكتب تاريخ البيانات قبل الاعتماد';
   $('pv').innerHTML=`<div class="msg g"><b>${esc(fileName)}</b>${sheet?` · ${esc(sheet)}`:''} — ${R0.length} موظف · التارجت ${fmt(T.target)} · المحقق ${fmt(T.ach)} (${pc(T.pct)})</div>
   <div class="scroll" style="margin-top:10px"><table style="min-width:420px"><thead><tr><th>HRID</th><th>الموظف</th><th>التارجت</th><th>المحقق</th><th>%</th><th>التوقع</th></tr></thead><tbody>
   ${D.slice(0,5).map(r=>`<tr><td class="num">${esc(r.hrid)}</td><td>${esc(r.name)}</td><td class="num">${fmt(r.target)}</td><td class="num">${fmt(r.ach)}</td><td class="num">${pc(r.pct)}</td><td class="num"><span class="pp ${cls(r.proj)}">${pc(r.proj)}</span></td></tr>`).join('')}
   </tbody></table></div>
-  <p class="mut xs" style="margin:8px 0 0">أول 5 صفوف للمراجعة. ${missing.length?'':'<button class="rst" id="mapT" type="button">تعديل الأعمدة</button>'}</p>`;
+  <p class="mut xs" style="margin:8px 0 0">أول 5 صفوف للمراجعة · أساس التوقع: ${basis==='weekend'?'مبيعات أيام العمل':'إجمالي المحقق'}. ${missing.length?'':'<button class="rst" id="mapT" type="button">تعديل الأعمدة</button>'}</p>`;
   $('pv').classList.remove('hide');
+  $('pendDate').value=PEND.date||'';
+  $('pendDateSrc').textContent=dsrc;
+  $('pendDateSrc').className='xs '+(PEND.date?'mut':'bad');
   $('map').innerHTML=FIELDS.map(([k])=>mapSelect(k,map[k])).join('');
   $('mapBox').classList.remove('hide');
   $('map').classList.toggle('hide',!missing.length);
@@ -621,11 +680,14 @@ function applySheet(){
   const map=currentMap();
   const miss=REQ.filter(k=>map[k]==null);
   if(miss.length){msg('msg1','لسه ناقص: '+miss.map(k=>FIELDS.find(f=>f[0]===k)[1]).join('، '),'r');$('map').classList.remove('hide');return}
+  const dd=$('pendDate').value;
+  if(!dd){msg('msg1','اكتب تاريخ البيانات (آخر يوم في الشيت) الأول — التوقع بيتحسب عليه.','r');$('pendDate').focus();return}
   const R1=remap(PEND.aoa,map);
   if(!R1.length){msg('msg1','مفيش صفوف بالأعمدة دي. جرّب تعديلها.','r');return}
   S.rows=R1;
   S.meta.file=PEND.fileName;S.meta.at=Date.now();S.meta.sheet=PEND.sheet||'';
-  if(!S.meta.sheetDate)S.meta.sheetDate=todayISO();
+  S.meta.sheetDate=dd;S.meta.dateSrc=PEND.dateSrc||'اتكتب يدوي';
+  S.meta.basis=map.wknd!=null?'weekend':'total';
   S.meta.monthDays=+($('monthDays').value||22);
   S.meta.elapsed=elapsedWorkdays(S.meta.sheetDate,S.meta.monthDays);
   PEND=null;$('pv').classList.add('hide');$('mapBox').classList.add('hide');msg('msg1','');
@@ -638,6 +700,7 @@ function syncSettings(){
   $('monthDays').value=S.meta.monthDays||22;
   $('elapsed').value=S.meta.elapsed||elapsedWorkdays(S.meta.sheetDate,S.meta.monthDays);
   $('mdNote').textContent=S.meta.monthDays||22;
+  $('basisNote').textContent=`التوقع لشهر ${monthLabel(S.meta.sheetDate)||'—'} على ${S.meta.monthDays||22} يوم عمل · الأساس: ${basisLabel()}${S.meta.dateSrc?' · تاريخ البيانات: '+S.meta.dateSrc:''}`;
   $('storeNote').textContent=S.rows.length?`محمّل: ${S.meta.file||'شيت'} · ${S.rows.length} موظف · ${new Date(S.meta.at||Date.now()).toLocaleString('ar-EG-u-nu-latn',{dateStyle:'medium',timeStyle:'short'})}`:'مفيش شيت متحمّل لسه.';
 }
 function download(name,text,type){
