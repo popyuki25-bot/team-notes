@@ -417,7 +417,7 @@ function viewVisit(placeId) {
   if (!p) return '<div class="card"><div class="empty"><b>' + esc(L('الجهة مش موجودة', 'Place not found')) + '</b></div></div>';
   if (!V) V = freshVisit();
   var h = '';
-  h += '<div class="card tight"><div class="row" style="gap:10px"><span class="ic" style="width:34px;height:34px;border-radius:10px;background:var(--chipbg);display:grid;place-items:center">' + IC.pin + '</span>' +
+  h += '<div class="card tight"><div class="row" style="gap:10px"><span class="ic" style="width:36px;height:36px;border-radius:12px;background:linear-gradient(150deg,var(--orangebg),#ffe6d3);border:1px solid var(--orangelin);display:grid;place-items:center">' + IC.pin + '</span>' +
     '<div class="grow"><div style="font-weight:700">' + esc(p.n) + '</div><div class="small mut ell">' + esc([p.v, centerName(p.gov, p.u), govName(p.gov)].filter(Boolean).join(' · ')) + '</div></div></div></div>';
   h += '<div class="card"><label class="field" style="margin-bottom:0"><span>' + esc(L('اسمك (الموظف)', 'Your name (employee)')) + ' <span class="req">*</span></span>' +
     '<input class="in" data-input="who" value="' + esc(V.who) + '" placeholder="' + esc(L('اكتب اسمك', 'Type your name')) + '"/></label></div>';
