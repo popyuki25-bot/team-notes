@@ -8,7 +8,7 @@
 
   var state = {
     visits: [], attendance: [], regions: [], dates: [],
-    region: 'all', from: '', to: '',
+    region: 'all', from: '', to: '', hc: null, tl: 'all', area: 'all',
     threshold: 150, locIndex: null, entities: null, fileName: '', sheetInfo: '', mode: 'visits', model: null, showAll: false, hoursAll: false, govAll: false, plan: []
   };
 
@@ -31,6 +31,12 @@
     return map[r] || r;
   }
   function allRegions() { return T('كل المناطق', 'All regions'); }
+  function scopeTxt() {
+    var parts = [];
+    if (state.tl && state.tl !== 'all') parts.push(T('تيم ليدر: ', 'TL: ') + state.tl);
+    if (state.area && state.area !== 'all') parts.push(T('أريا: ', 'Area: ') + state.area);
+    return parts.join(' · ');
+  }
   function periodTxt() {
     if (state.from && state.to && state.from === state.to) return state.from;
     if (state.from && state.to) return state.from + ' → ' + state.to;
@@ -167,6 +173,7 @@
     $('report').hidden = false;
     $('hdrSub').textContent = periodTxt() + ' · ' + (state.region === 'all' ? allRegions() : regionLabel(state.region));
     renderRegions();
+    renderScopeChips();
     render();
   }
 
@@ -256,7 +263,8 @@
   function render() {
     var m = Core.analyze(state.visits, state.attendance, {
       region: state.region, from: state.from, to: state.to,
-      threshold: state.threshold, locIndex: state.locIndex || null, plan: state.plan || [], entities: state.entities || null
+      threshold: state.threshold, locIndex: state.locIndex || null, plan: state.plan || [], entities: state.entities || null,
+      hc: state.hc || null, tl: state.tl || 'all', area: state.area || 'all'
     });
     state.model = m;
     $('hdrSub').textContent = periodTxt() + ' · ' + (state.region === 'all' ? allRegions() : regionLabel(state.region));
@@ -415,8 +423,174 @@
     $('runAt').textContent = new Date().toLocaleString(isEN() ? 'en-GB' : 'ar-EG-u-nu-latn', { hour12: false });
     $('fMeta').textContent = T('الفلتر: ', 'Filter: ') + (state.region === 'all' ? allRegions() : regionLabel(state.region)) + ' · ' + periodTxt() + ' · ' + num(k.visits) + T(' زيارة و', ' visits and ') + num(k.att) + T(' سجل حضور', ' attendance records');
 
+    renderScopeTables(m);
     renderCharts();
   }
+
+  /* ---------- التيم ليدر / الأريا ---------- */
+  function scopeChips(kind) {
+    var box = $(kind === 'tl' ? 'tlChips' : 'areaChips');
+    if (!box) return;
+    var hc = state.hc;
+    var list = hc ? (kind === 'tl' ? hc.tls : hc.areas) : [];
+    var cur = kind === 'tl' ? state.tl : state.area;
+    box.innerHTML = '';
+    var items = [{ k: 'all', t: T('الكل', 'All') }];
+    list.forEach(function (v) { items.push({ k: v, t: v }); });
+    items.push({ k: 'غير محدد', t: T('غير محدد', 'Not set') });
+    items.forEach(function (it) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (cur === it.k ? ' on' : '');
+      b.textContent = it.t;
+      b.addEventListener('click', function () {
+        if (kind === 'tl') state.tl = it.k; else state.area = it.k;
+        renderScopeChips();
+        render();
+      });
+      box.appendChild(b);
+    });
+  }
+  function renderScopeChips() {
+    var has = !!state.hc;
+    if ($('tlRow')) $('tlRow').hidden = false;
+    if ($('areaRow')) $('areaRow').hidden = false;
+    scopeChips('tl'); scopeChips('area');
+    if ($('hcNote')) {
+      $('hcNote').textContent = has
+        ? T('الـHC محمّل: ' + state.hc.total + ' موظف · ' + state.hc.tls.length + ' تيم ليدر · ' + state.hc.areas.length + ' أريا', 'HC loaded: ' + state.hc.total + ' employees · ' + state.hc.tls.length + ' team leaders · ' + state.hc.areas.length + ' areas')
+        : T('من غير الـHC: التيم ليدر والأريا بيتعرضوا «غير محدد».', 'Without the HC file, team leader and area show as "not set".');
+    }
+  }
+  function scopeRow(o, kind) {
+    var mp = (o.match + o.mismatch) ? Math.round((o.match / (o.match + o.mismatch)) * 1000) / 10 : null;
+    var tr = document.createElement('tr');
+    var cur = kind === 'tl' ? state.tl : state.area;
+    if (cur === o.key) tr.className = 'on';
+    tr.innerHTML = '<td>' + esc(o.key) + '</td><td>' + num(o.peopleCount) + '</td><td>' + num(o.ownVisits) + '</td><td>' + num(o.teamVisits) +
+      '</td><td>' + num(o.visits) + '</td><td>' + num(o.att) + '</td><td>' + num(o.complete) + '</td><td>' + num(o.open) +
+      '</td><td>' + (o.avgDur == null ? '—' : Core.fmtDuration(o.avgDur)) + '</td><td>' + (mp == null ? '—' : mp + '%') + '</td>';
+    tr.addEventListener('click', function () {
+      if (kind === 'tl') state.tl = (state.tl === o.key ? 'all' : o.key);
+      else state.area = (state.area === o.key ? 'all' : o.key);
+      renderScopeChips();
+      render();
+    });
+    return tr;
+  }
+  function renderScopeTables(m) {
+    if (!$('tlTbl')) return;
+    var tbody = $('tlTbl').querySelector('tbody');
+    tbody.innerHTML = '';
+    (m.byTL || []).forEach(function (o) { tbody.appendChild(scopeRow(o, 'tl')); });
+    var tbody2 = $('areaTbl').querySelector('tbody');
+    tbody2.innerHTML = '';
+    if (!$('areaCard') || !$('areaCard').hidden) {
+      (m.byArea || []).forEach(function (o) { tbody2.appendChild(scopeRow(o, 'area')); });
+    }
+    var sc = m.scope || {};
+    var tlSrc = sc.hasTlColumn
+      ? T('الربط من عمود التيم ليدر في الـHC', 'Linked from the HC team-leader column')
+      : T('الـHC مفيهوش عمود تيم ليدر للمندوبين، فالمندوب اتربط بتيم ليدر أرياه لما يكون في الأريا تيم ليدر واحد (مشتق: ' + num(sc.derivedTl) + ' زيارة)', 'The HC has no team-leader column for reps, so each rep is linked to their area team leader only where the area has exactly one (derived: ' + num(sc.derivedTl) + ' visits)');
+    $('tlSub').textContent = sc.hc
+      ? T('من ملف الـHC · ' + sc.tlCount + ' تيم ليدر · ' + tlSrc + ' · زيارات «غير محدد»: ' + num(sc.unknownTl), 'From the HC · ' + sc.tlCount + ' team leaders · ' + tlSrc + ' · "not set" visits: ' + num(sc.unknownTl))
+      : T('مفيش HC — كل الزيارات تحت «غير محدد» لحد ما ترفع الملف', 'No HC file — everything is under "not set" until you upload it');
+    $('areaSub').textContent = sc.hc
+      ? T('من ملف الـHC · ' + sc.areaCount + ' أريا · زيارات غير مربوطة: ' + num(sc.unknownArea), 'From the HC file · ' + sc.areaCount + ' areas · unmapped visits: ' + num(sc.unknownArea))
+      : T('مفيش HC — كل الزيارات تحت «غير محدد» لحد ما ترفع الملف', 'No HC file — everything is under "not set" until you upload it');
+  }
+
+  /* ---------- تحليل الأريا الشخصي: باسورد ---------- */
+  var AREA_HASH = '3f3523ac168330e6b429b23d2b25b6c6d7efaf564c1a9f1feaf5398d2bb45318';
+  function sha256(txt) {
+    if (!(window.crypto && crypto.subtle)) return Promise.resolve('');
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt)).then(function (b) {
+      return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    });
+  }
+  function unlockArea() {
+    if ($('areaCard')) $('areaCard').hidden = false;
+    if ($('areaGateCard')) $('areaGateCard').hidden = true;
+    try { sessionStorage.setItem('aman_area_ok', '1'); } catch (e) {}
+    if (state.model) render();
+  }
+  (function areaGate() {
+    if (!$('areaGo')) return;
+    try { if (sessionStorage.getItem('aman_area_ok') === '1') { unlockArea(); return; } } catch (e) {}
+    var lockUntil = 0, tries = 0;
+    function go() {
+      var now = Date.now();
+      if (now < lockUntil) {
+        $('areaGateNote').textContent = T('مقفول — استنى ' + Math.ceil((lockUntil - now) / 1000) + ' ثانية', 'Locked — wait ' + Math.ceil((lockUntil - now) / 1000) + 's');
+        return;
+      }
+      var v = ($('areaPwd').value || '').trim();
+      if (!v) return;
+      sha256(v).then(function (h) {
+        if (h === AREA_HASH) { $('areaPwd').value = ''; unlockArea(); }
+        else {
+          tries++;
+          $('areaPwd').value = '';
+          if (tries >= 5) { lockUntil = Date.now() + 60000; tries = 0; $('areaGateNote').textContent = T('محاولات كتير — مقفول دقيقة', 'Too many tries — locked for a minute'); }
+          else $('areaGateNote').textContent = T('باسورد غلط (' + tries + '/5)', 'Wrong password (' + tries + '/5)');
+        }
+      });
+    }
+    $('areaGo').addEventListener('click', go);
+    $('areaPwd').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+  })();
+
+  /* رفع ملف الـHC */
+  (function () {
+    if (!$('hcBtn')) return;
+    $('hcBtn').addEventListener('click', function () { $('hcInput').click(); });
+    $('hcInput').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (f) loadHC(f);
+      e.target.value = '';
+    });
+  })();
+  function loadHC(file) {
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      try {
+        var wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: true });
+        /* بنختار الشيت اللي فيه HRID + (Address أو Title) — مش أي شيت تاني في الملف */
+        var pickSheet = null;
+        wb.SheetNames.forEach(function (n) {
+          if (pickSheet) return;
+          var rr = rowsAndLinks(wb.Sheets[n]).rows;
+          if (!rr.length) return;
+          var keys = Object.keys(rr[0]).map(function (k) { return String(k).trim().toLowerCase(); });
+          var hasId = keys.some(function (k) { return k === 'hrid' || k.indexOf('employee id') >= 0; });
+          var hasMore = keys.some(function (k) { return k.indexOf('address') >= 0 || k.indexOf('title') >= 0 || k.indexOf('team leader') >= 0; });
+          if (hasId && hasMore) pickSheet = n;
+        });
+        var sheetName = pickSheet || wb.SheetNames[0];
+        var rows = rowsAndLinks(wb.Sheets[sheetName]).rows;
+        var hc = Core.toHC(rows);
+        hc.sheet = sheetName;
+        if (!hc.total) throw new Error(T('مفيش صفوف فيها تيم ليدر أو أريا', 'No rows with a team leader or area'));
+        state.hc = hc;
+        state.tl = 'all'; state.area = 'all';
+        try { localStorage.setItem('aman_hc', JSON.stringify({ total: hc.total, tls: hc.tls, areas: hc.areas, byId: hc.byId, byName: hc.byName })); } catch (err) {}
+        renderScopeChips();
+        if (state.model) render();
+        toast(T('الـHC اتحمّل: ' + hc.total + ' موظف', 'HC loaded: ' + hc.total + ' employees'));
+      } catch (err) {
+        toast(err.message || T('تعذر قراءة ملف الـHC', 'Could not read the HC file'), true);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+  (function restoreHC() {
+    try {
+      var raw = localStorage.getItem('aman_hc');
+      if (!raw) return;
+      var hc = JSON.parse(raw);
+      if (hc && hc.total) { state.hc = hc; }
+    } catch (err) {}
+  })();
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
@@ -523,7 +697,8 @@
   function renderReport(m) {
     if (!window.Report || !$('reportWrap')) return;
     reportModel = m;
-    reportMeta = { period: periodTxt(), regionTxt: state.region === 'all' ? allRegions() : regionLabel(state.region) };
+    var scT = scopeTxt();
+    reportMeta = { period: periodTxt(), regionTxt: (state.region === 'all' ? allRegions() : regionLabel(state.region)) + (scT ? ' · ' + scT : '') };
     try {
       var wrap0 = $('reportWrap');
       var wpx = (wrap0 && wrap0.clientWidth) || window.innerWidth;

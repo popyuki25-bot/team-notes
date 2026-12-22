@@ -89,6 +89,22 @@
       <span class="f-lbl" data-en="Region">المنطقة</span>
       <div class="chips" id="regionChips"></div>
     </div>
+    <div class="f-row" id="tlRow" hidden>
+      <span class="f-lbl" data-en="Team leader">تيم ليدر</span>
+      <div class="chips" id="tlChips"></div>
+    </div>
+    <div class="f-row" id="areaRow" hidden>
+      <span class="f-lbl" data-en="Area">أريا</span>
+      <div class="chips" id="areaChips"></div>
+    </div>
+    <div class="f-row">
+      <span class="f-lbl" data-en="HC file">ملف الـHC</span>
+      <div class="hc-box">
+        <button id="hcBtn" class="mini" type="button" data-en="Upload HC (employee → team leader → area)">ارفع الـHC (موظف ← تيم ليدر ← أريا)</button>
+        <input id="hcInput" type="file" accept=".xlsx,.xls,.csv" hidden>
+        <p class="f-meta" id="hcNote">من غير الـHC: التيم ليدر والأريا بيتعرضوا «غير محدد».</p>
+      </div>
+    </div>
     <div class="f-dates">
       <label><span data-en="From">من</span><input type="date" id="fromDate"></label>
       <label><span data-en="To">إلى</span><input type="date" id="toDate"></label>
@@ -190,6 +206,39 @@
         <table class="tbl tbl-people" id="peopleTbl">
           <thead><tr>
             <th data-en="Rep">المندوب</th><th data-en="Region">المنطقة</th><th data-en="Visits">زيارات</th><th data-en="Done">مكتملة</th><th data-en="Drafts">مسودات</th><th data-en="On time">في الموعد</th><th data-en="In">حضور</th><th data-en="Out">انصراف</th><th data-en="Avg day">متوسط اليوم</th><th data-en="First in">أبكر حضور</th><th data-en="Reference">نوع المرجع</th><th data-en="150 m %">مطابقة 150م</th><th data-en="Est. %">مطابقة تقديرية</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <h2 class="sec" data-en="Team leaders and areas">التيم ليدرز والأريات</h2>
+    <div class="card">
+      <div class="card-head"><div><h3 data-en="Team leaders">تحليل التيم ليدرز</h3><p id="tlSub"></p></div></div>
+      <div class="tbl-wrap">
+        <table class="tbl" id="tlTbl">
+          <thead><tr>
+            <th data-en="Team leader">التيم ليدر</th><th data-en="Reps">مندوبين</th><th data-en="His visits">زياراته هو</th><th data-en="Team visits">زيارات فريقه</th><th data-en="Total">إجمالي</th><th data-en="Attendance">حضور</th><th data-en="Complete">مكتمل</th><th data-en="No checkout">بدون انصراف</th><th data-en="Avg day">متوسط اليوم</th><th data-en="150 m match">مطابقة 150م</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card" id="areaGateCard">
+      <div class="card-head"><div><h3 data-en="Personal area analysis">تحليل الأريا الشخصي</h3><p id="areaGateSub">محمي — اكتب الباسورد عشان يفتح.</p></div></div>
+      <div class="gate-row">
+        <input id="areaPwd" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" aria-label="password">
+        <button id="areaGo" class="mini" type="button" data-en="Open">فتح</button>
+      </div>
+      <p class="f-meta" id="areaGateNote"></p>
+    </div>
+
+    <div class="card" id="areaCard" hidden>
+      <div class="card-head"><div><h3 data-en="Areas">تحليل الأريات</h3><p id="areaSub"></p></div></div>
+      <div class="tbl-wrap">
+        <table class="tbl" id="areaTbl">
+          <thead><tr>
+            <th data-en="Area">الأريا</th><th data-en="Reps">مندوبين</th><th data-en="Visits">زيارات</th><th data-en="Attendance">حضور</th><th data-en="Complete">مكتمل</th><th data-en="No checkout">بدون انصراف</th><th data-en="Avg day">متوسط اليوم</th><th data-en="150 m match">مطابقة 150م</th>
           </tr></thead>
           <tbody></tbody>
         </table>

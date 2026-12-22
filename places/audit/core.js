@@ -484,6 +484,60 @@
     return t.slice(0, 2).join(' ') + '|' + t[t.length - 1];
   }
 
+  var HC_COLS = {
+    name: ['Name', 'اسم الموظف', 'الموظف', 'اسم المندوب', 'المندوب', 'Employee Name'],
+    id: ['HRID', 'رقم الموظف', 'Employee ID', 'ID', 'كود الموظف', 'الكود'],
+    title: ['Title', 'المسمى الوظيفي', 'الوظيفة'],
+    tl: ['Team Leader', 'التيم ليدر', 'تيم ليدر', 'المدير المباشر', 'Reports To', 'المشرف', 'Manager'],
+    area: ['Address', 'الأريا', 'Area', 'العنوان'],
+    region: ['Region', 'المنطقة']
+  };
+  /* ملف الـHC: ماب موظف → تيم ليدر → أريا.
+     لو مفيش عمود تيم ليدر للمندوب، بنربط المندوب بتيم ليدر الأريا بس لما يكون في الأريا تيم ليدر واحد،
+     وبنعلّم الربط ده كـ«مشتق». اللي مش متأكد منه بيفضل «غير محدد». */
+  function toHC(rows) {
+    var recs = [];
+    (rows || []).forEach(function (r) {
+      var id = clean(pick(r, HC_COLS.id));
+      var nm = clean(pick(r, HC_COLS.name));
+      if (!id && !nm) return;
+      var title = clean(pick(r, HC_COLS.title));
+      recs.push({
+        id: id, name: nm, title: title,
+        area: clean(pick(r, HC_COLS.area)),
+        region: clean(pick(r, HC_COLS.region)),
+        tlCol: clean(pick(r, HC_COLS.tl)),
+        isTL: /team\s*leader|تيم ليدر/i.test(title)
+      });
+    });
+    var tlsByArea = {};
+    recs.forEach(function (x) { if (x.isTL && x.area) { (tlsByArea[x.area] = tlsByArea[x.area] || []).push(x.name); } });
+    var byId = {}, byName = {}, tls = {}, areas = {}, derived = 0, unknown = 0, hasTlCol = false, areaTL = {};
+    recs.forEach(function (x) {
+      if (x.tlCol) hasTlCol = true;
+      var tl = x.tlCol || (x.isTL ? x.name : '');
+      var der = false;
+      if (!tl && x.area) {
+        var cand = tlsByArea[x.area] || [];
+        if (cand.length === 1) { tl = cand[0]; der = true; }
+      }
+      if (!tl) { tl = 'غير محدد'; unknown++; } else if (der) derived++;
+      var rec = { name: x.name, empId: x.id, title: x.title, tl: tl, area: x.area || 'غير محدد', region: x.region || '', tlDerived: der, isTL: x.isTL };
+      if (x.id) byId[normText(x.id)] = rec;
+      if (x.name) byName[nameKey(x.name)] = rec;
+      tls[rec.tl] = (tls[rec.tl] || 0) + 1;
+      areas[rec.area] = (areas[rec.area] || 0) + 1;
+    });
+    Object.keys(tlsByArea).forEach(function (a) { areaTL[a] = tlsByArea[a].length === 1 ? tlsByArea[a][0] : null; });
+    return {
+      byId: byId, byName: byName, total: recs.length, areaTL: areaTL,
+      derived: derived, unknownTl: unknown, hasTlColumn: hasTlCol,
+      tls: Object.keys(tls).sort(function (a, b) { return a.localeCompare(b, 'ar'); }),
+      areas: Object.keys(areas).sort(function (a, b) { return a.localeCompare(b, 'ar'); }),
+      tlsCount: tls, areasCount: areas
+    };
+  }
+
   function analyze(visits, attendance, opts) {
     opts = opts || {};
     var threshold = opts.threshold > 0 ? +opts.threshold : 150;
@@ -495,6 +549,35 @@
 
     var V = visits.filter(function (v) { return (!region || v.region === region) && inRange(v.date, from, to); });
     var A = attendance.filter(function (a) { return (!region || a.region === region) && inRange(a.date, from, to); });
+
+    /* نطاق التحليل: تيم ليدر / أريا من ملف الـHC. اللي مش موجود في الـHC = «غير محدد» */
+    var hc = opts.hc || null;
+    var tlSel = opts.tl && opts.tl !== 'all' ? opts.tl : null;
+    var areaSel = opts.area && opts.area !== 'all' ? opts.area : null;
+    function scopeOf(row) {
+      var hit = null;
+      if (hc) {
+        if (row.empId && hc.byId[normText(row.empId)]) hit = hc.byId[normText(row.empId)];
+        if (!hit && row.name && hc.byName[nameKey(row.name)]) hit = hc.byName[nameKey(row.name)];
+      }
+      return { tl: (hit && hit.tl) || 'غير محدد', area: (hit && hit.area) || 'غير محدد', derived: !!(hit && hit.tlDerived), self: !!(hit && hit.isTL && hit.tl === hit.name) };
+    }
+    V.forEach(function (v) { var s2 = scopeOf(v); v.tl = s2.tl; v.area = s2.area; v._tlDerived = s2.derived; v._tlSelf = s2.self; });
+    A.forEach(function (a) { var s2 = scopeOf(a); a.tl = s2.tl; a.area = s2.area; a._tlDerived = s2.derived; a._tlSelf = s2.self; });
+    if (tlSel) { V = V.filter(function (v) { return v.tl === tlSel; }); A = A.filter(function (a) { return a.tl === tlSel; }); }
+    if (areaSel) { V = V.filter(function (v) { return v.area === areaSel; }); A = A.filter(function (a) { return a.area === areaSel; }); }
+    if (tlSel || areaSel) {
+      var keepIds = {}, keepNames = {};
+      V.concat(A).forEach(function (x) {
+        if (x.empId) keepIds[normText(x.empId)] = 1;
+        if (x.name) keepNames[nameKey(x.name)] = 1;
+      });
+      plan = plan.filter(function (p) {
+        if (p.empId) return !!keepIds[normText(p.empId)];
+        if (p.name) return !!keepNames[nameKey(p.name)];
+        return true;
+      });
+    }
 
     var kpi = {
       visits: V.length,
@@ -766,8 +849,54 @@
       .map(function (p) { return { name: p.name, visits: p.visits, byType: p.byType }; })
       .sort(function (a, b) { return b.visits - a.visits || a.name.localeCompare(b.name, 'ar'); });
 
+    function scopeAgg(field) {
+      var map = {};
+      function rowOf(k) {
+        if (!map[k]) map[k] = { key: k, people: {}, areas: {}, visits: 0, att: 0, complete: 0, open: 0, durs: [], match: 0, mismatch: 0, review: 0, missing: 0, ownVisits: 0, teamVisits: 0, ownAtt: 0, teamAtt: 0, teamPeople: {} };
+        return map[k];
+      }
+      V.forEach(function (v) {
+        var o = rowOf(v[field] || 'غير محدد');
+        o.visits++;
+        if (v._tlSelf) o.ownVisits++; else o.teamVisits++;
+        if (v.empId) o.people['i' + normText(v.empId)] = 1; else if (v.name) o.people[nameKey(v.name)] = 1;
+        if (v.area) o.areas[v.area] = 1;
+        var c = v._cls ? v._cls.kind : 'missing';
+        if (c === 'match') o.match++; else if (c === 'mismatch') o.mismatch++; else if (c === 'review') o.review++; else o.missing++;
+      });
+      A.forEach(function (a) {
+        var o = rowOf(a[field] || 'غير محدد');
+        o.att++;
+        if (a._tlSelf) o.ownAtt++; else o.teamAtt++;
+        if (a.empId) o.people['i' + normText(a.empId)] = 1; else if (a.name) o.people[nameKey(a.name)] = 1;
+        if (a.outMin != null) {
+          o.complete++;
+          var d = a.outMin - a.inMin; if (d < 0) d += 1440;
+          if (d > 0) o.durs.push(d);
+        } else o.open++;
+      });
+      return Object.keys(map).map(function (k) {
+        var o = map[k];
+        o.peopleCount = Object.keys(o.people).length;
+        o.teamCount = Math.max(0, o.peopleCount - (o.ownVisits || o.ownAtt ? 1 : 0));
+        o.areasCount = Object.keys(o.areas).length;
+        o.avgDur = o.durs.length ? o.durs.reduce(function (s3, x) { return s3 + x; }, 0) / o.durs.length : null;
+        return o;
+      }).sort(function (a, b) { return b.visits - a.visits || String(a.key).localeCompare(String(b.key), 'ar'); });
+    }
+
     return {
       kpi: kpi,
+      byTL: scopeAgg('tl'),
+      byArea: scopeAgg('area'),
+      scope: {
+        tl: tlSel, area: areaSel, hc: !!hc, hcTotal: hc ? hc.total : 0,
+        unknownTl: V.filter(function (v) { return v.tl === 'غير محدد'; }).length,
+        derivedTl: V.filter(function (v) { return v._tlDerived; }).length,
+        hasTlColumn: hc ? !!hc.hasTlColumn : false,
+        unknownArea: V.filter(function (v) { return v.area === 'غير محدد'; }).length,
+        tlCount: hc ? hc.tls.length : 0, areaCount: hc ? hc.areas.length : 0
+      },
       people: personList.sort(function (a, b) { return b.visits - a.visits || a.name.localeCompare(b.name, 'ar'); }),
       compliance: compliance,
       daily: daily,
@@ -823,7 +952,7 @@
     parseDateCell: parseDateCell, parseTimeCell: parseTimeCell, parseDurationCell: parseDurationCell,
     parseCoord: parseCoord, haversine: haversine,
     buildLocIndex: buildLocIndex, buildEntityIndex: buildEntityIndex, matchEntity: matchEntity,
-    toVisits: toVisits, toAttendance: toAttendance, toPlan: toPlan, matchPlan: matchPlan, parsePair: parsePair, analyze: analyze,
+    toVisits: toVisits, toAttendance: toAttendance, toPlan: toPlan, matchPlan: matchPlan, parsePair: parsePair, analyze: analyze, toHC: toHC,
     fmtTime: fmtTime, fmtDuration: fmtDuration, pad: pad
   };
 });
