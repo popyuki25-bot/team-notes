@@ -243,3 +243,19 @@ body.dark .cov-sub{color:#f7b877}
 .gate-row{display:flex;gap:8px;align-items:center}
 .gate-row input{flex:1;min-height:40px;border:1px solid var(--line);border-radius:9px;padding:0 12px;font-size:15px;letter-spacing:4px;background:transparent;color:inherit}
 .gate-row .mini{width:auto;min-height:40px;padding:0 18px}
+
+/* على الموبايل: أهم 4 أعمدة بس في جداول التيم ليدر/الأريا */
+@media (max-width:560px){
+  #tlTbl th:nth-child(2),#tlTbl td:nth-child(2),
+  #tlTbl th:nth-child(6),#tlTbl td:nth-child(6),
+  #tlTbl th:nth-child(7),#tlTbl td:nth-child(7),
+  #tlTbl th:nth-child(8),#tlTbl td:nth-child(8),
+  #tlTbl th:nth-child(9),#tlTbl td:nth-child(9),
+  #tlTbl th:nth-child(10),#tlTbl td:nth-child(10){display:none}
+  #areaTbl th:nth-child(2),#areaTbl td:nth-child(2),
+  #areaTbl th:nth-child(5),#areaTbl td:nth-child(5),
+  #areaTbl th:nth-child(6),#areaTbl td:nth-child(6),
+  #areaTbl th:nth-child(7),#areaTbl td:nth-child(7){display:none}
+  #tlTbl,#areaTbl{width:100%;table-layout:auto;font-size:12px}
+  #tlTbl td:first-child,#areaTbl td:first-child{min-width:0}
+}

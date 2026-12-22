@@ -450,6 +450,7 @@
       });
       box.appendChild(b);
     });
+    box.scrollLeft = 0;
   }
   function renderScopeChips() {
     var has = !!state.hc;
