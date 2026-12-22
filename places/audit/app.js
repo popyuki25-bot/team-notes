@@ -459,8 +459,8 @@
     scopeChips('tl'); scopeChips('area');
     if ($('hcNote')) {
       $('hcNote').textContent = has
-        ? T('الـHC محمّل: ' + state.hc.total + ' موظف (Upper Egypt فقط) — ' + (state.hc.tlCount || 0) + ' تيم ليدر + ' + (state.hc.repCount || 0) + ' مندوب · ' + state.hc.areas.length + ' أريا' + (state.hc.skippedRegion ? ' · اتجاهل ' + state.hc.skippedRegion + ' صف برّه الصعيد' : ''),
-            'HC loaded: ' + state.hc.total + ' employees (Upper Egypt only) — ' + (state.hc.tlCount || 0) + ' team leaders + ' + (state.hc.repCount || 0) + ' reps · ' + state.hc.areas.length + ' areas')
+        ? T('الـHC محمّل: ' + state.hc.total + ' موظف (Upper Egypt فقط) — ' + (state.hc.tlCount || 0) + ' تيم ليدر + ' + (state.hc.repCount || 0) + ' مندوب' + (state.hc.skippedRegion ? ' · اتجاهل ' + state.hc.skippedRegion + ' صف برّه الصعيد' : ''),
+            'HC loaded: ' + state.hc.total + ' employees (Upper Egypt only) — ' + (state.hc.tlCount || 0) + ' team leaders + ' + (state.hc.repCount || 0) + ' reps' + (state.hc.skippedRegion ? ' · skipped ' + state.hc.skippedRegion + ' rows outside Upper Egypt' : ''))
         : T('من غير الـHC: التيم ليدر والأريا بيتعرضوا «غير محدد».', 'Without the HC file, team leader and area show as "not set".');
     }
   }
