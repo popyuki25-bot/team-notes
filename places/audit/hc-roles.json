@@ -1,0 +1,24 @@
+{
+  "note": "قايمة تيم ليدرز محمد المعروفة (مش من أعمدة الـHC). roles = تصحيح المسمى الوظيفي بالـHRID. areaLeaders = أريا → HRID التيم ليدر.",
+  "updated": "2026-12-22",
+  "roles": {
+    "125517": { "title": "Outdoor Team Leader" }
+  },
+  "areaLeaders": {
+    "Aswan": "115211",
+    "Luxor": "115211",
+    "Hurghada": "115211",
+    "Qena": "115211",
+    "Assuit": "125517",
+    "Assiut": "125517",
+    "Souhag": "125517",
+    "Sohag": "125517",
+    "New Valley": "125517",
+    "Fayum": "114825",
+    "Fayoum": "114825",
+    "Bani Sueif": "114825",
+    "Beni Suef": "114825",
+    "Minya": "114825",
+    "Minia": "114825"
+  }
+}
