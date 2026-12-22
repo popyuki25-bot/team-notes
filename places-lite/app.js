@@ -95,9 +95,13 @@ function setTheme(t) { cfg.theme = t; save(K.cfg, cfg); document.documentElement
 /* ---------------- geo data ---------------- */
 var TYPES = [
   ['government', 'جهات حكومية', 'Government'],
-  ['utility', 'مرافق وشركات حكومية', 'Utilities'],
-  ['hospital', 'مستشفيات', 'Hospitals'],
   ['school', 'مدارس', 'Schools'],
+  ['hospital', 'مستشفيات', 'Hospitals'],
+  ['other', 'أخرى', 'Other']
+];
+/* types saved before 22 Dec 2026 — kept only so old places still show their own type */
+var OLD_TYPES = [
+  ['utility', 'مرافق وشركات حكومية', 'Utilities'],
   ['clinic', 'عيادات', 'Clinics'],
   ['lab', 'معامل', 'Labs'],
   ['pharmacy', 'صيدليات', 'Pharmacies'],
@@ -107,8 +111,7 @@ var TYPES = [
   ['club', 'نوادي', 'Clubs'],
   ['university', 'جامعات', 'Universities'],
   ['factory', 'مصانع وشركات', 'Factories'],
-  ['industrial_zone', 'مناطق صناعية', 'Industrial zones'],
-  ['other', 'أخرى', 'Other']
+  ['industrial_zone', 'مناطق صناعية', 'Industrial zones']
 ];
 var TIC = {
   government: '<svg viewBox="0 0 24 24"><path d="M3 21h18M4 21V10l8-5 8 5v11"/><path d="M9 21v-5h6v5"/><path d="M7 13h.01M12 13h.01M17 13h.01"/></svg>',
@@ -130,7 +133,17 @@ var TIC = {
 function typeIcon(k) { return TIC[k] || TIC.other; }
 var STAGES = [['', 'كل المراحل', 'All stages'], ['ابتدائي', 'ابتدائي', 'Primary'], ['إعدادي', 'إعدادي', 'Preparatory'], ['ثانوي', 'ثانوي', 'Secondary'], ['أخرى', 'أخرى', 'Other']];
 var RATES = [['hi', 'مهم', 'Important'], ['mid', 'أقل أهمية', 'Less important'], ['lo', 'مش مستهدف', 'Not a target']];
-function typeLabel(k) { var t = TYPES.filter(function (x) { return x[0] === k; })[0] || TYPES[TYPES.length - 1]; return L(t[1], t[2]); }
+function typeLabel(k) { var t = TYPES.concat(OLD_TYPES).filter(function (x) { return x[0] === k; })[0] || TYPES[TYPES.length - 1]; return L(t[1], t[2]); }
+function isOldType(k) { return !!OLD_TYPES.filter(function (x) { return x[0] === k; })[0]; }
+function typeChips(k) {
+  var list = TYPES.slice();
+  if (k && !TYPES.filter(function (x) { return x[0] === k; }).length) {
+    var o = OLD_TYPES.filter(function (x) { return x[0] === k; })[0];
+    if (o) list = [o].concat(list);
+  }
+  return list;
+}
+function typeFull(k, extra) { var b = typeLabel(k); return extra ? b + ' — ' + extra : b; }
 function stageLabel(k) { var t = STAGES.filter(function (x) { return x[0] === k; })[0]; return t ? L(t[1], t[2]) : (k || ''); }
 function rateLabel(k) { var t = RATES.filter(function (x) { return x[0] === k; })[0]; return t ? L(t[1], t[2]) : ''; }
 function govOf(slug) { return GEO.g[slug] || null; }
@@ -228,7 +241,7 @@ var HSEARCH = '';
 function viewHome() {
   var list = sortedPlaces();
   var q = norm(HSEARCH);
-  if (q) list = list.filter(function (p) { return norm(p.n + ' ' + p.v + ' ' + p.addr + ' ' + p.phone + ' ' + centerName(p.gov, p.u) + ' ' + govName(p.gov)).indexOf(q) >= 0; });
+  if (q) list = list.filter(function (p) { return norm(p.n + ' ' + (p.catName || '') + ' ' + p.v + ' ' + p.addr + ' ' + p.phone + ' ' + centerName(p.gov, p.u) + ' ' + govName(p.gov)).indexOf(q) >= 0; });
   var h = '';
   h += '<div class="stats">' +
     '<div class="stat"><b>' + n2(places.length) + '</b><span>' + esc(L('جهاتي', 'My places')) + '</span></div>' +
@@ -252,7 +265,7 @@ function viewHome() {
       '<span class="ic">' + IC.pin + '</span>' +
       '<span class="bd"><span class="nm">' + esc(p.n) + '</span>' +
       '<span class="mt">' + esc([p.v, centerName(p.gov, p.u), govName(p.gov)].filter(Boolean).join(' · ')) + '</span>' +
-      '<span class="mt"><span class="tag">' + esc(typeLabel(p.cat)) + '</span>' + (p.stage ? ' <span class="tag gold">' + esc(stageLabel(p.stage)) + '</span>' : '') + '</span></span>' +
+      '<span class="mt"><span class="tag">' + esc(typeFull(p.cat, p.catName)) + '</span>' + (p.stage ? ' <span class="tag gold">' + esc(stageLabel(p.stage)) + '</span>' : '') + '</span></span>' +
       '<span class="end"><b' + (vs.length ? '' : ' class="z"') + '>' + n2(vs.length) + '</b>' + '&nbsp;' + esc(L('زيارة', 'visits')) + '</span>' +
       '</button>';
   }).join('') + '</div>';
@@ -284,12 +297,12 @@ function photoSheet(src) {
 
 /* ---------------- add / edit place ---------------- */
 var F = null;
-function freshForm() { return { gov: '', cid: '', village: '', other: false, villageText: '', cat: '', stage: '', name: '', phone: '', addr: '' }; }
+function freshForm() { return { gov: '', cid: '', village: '', other: false, villageText: '', cat: '', catName: '', stage: '', name: '', phone: '', addr: '' }; }
 function viewAdd() {
   var editing = ROUTE.p && ROUTE.p.id ? placeById(ROUTE.p.id) : null;
   if (!F) {
     F = freshForm();
-    if (editing) { F.gov = editing.gov; F.cid = String(editing.u); F.village = editing.v || ''; F.cat = editing.cat; F.stage = editing.stage || ''; F.name = editing.n || ''; F.phone = editing.phone || ''; F.addr = editing.addr || ''; }
+    if (editing) { F.gov = editing.gov; F.cid = String(editing.u); F.village = editing.v || ''; F.cat = editing.cat; F.catName = editing.catName || ''; F.stage = editing.stage || ''; F.name = editing.n || ''; F.phone = editing.phone || ''; F.addr = editing.addr || ''; }
   }
   var g = govOf(F.gov);
   var centers = g ? g.c.slice() : [];
@@ -314,7 +327,11 @@ function viewAdd() {
   h += '</div>';
 
   h += '<div class="card"><div class="h2">' + esc(L('نوع الجهة', 'Place type')) + ' <span class="req">*</span></div><div class="chips">' +
-    TYPES.map(function (t) { return '<button class="chip' + (F.cat === t[0] ? ' on' : '') + '" data-act="pickCat" data-id="' + t[0] + '">' + typeIcon(t[0]) + esc(L(t[1], t[2])) + '</button>'; }).join('') + '</div>';
+    typeChips(F.cat).map(function (t) {
+      return '<button class="chip' + (F.cat === t[0] ? ' on' : '') + '" data-act="pickCat" data-id="' + t[0] + '">' + typeIcon(t[0]) + esc(L(t[1], t[2])) + (isOldType(t[0]) ? ' <span class="chipcur">' + esc(L('(الحالي)', '(current)')) + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+  h += '<label class="field" style="margin:12px 0 0"><span>' + esc(L('اسم النوع (اختياري)', 'Type name (optional)')) + '</span><input class="in" data-input="catName" maxlength="40" value="' + esc(F.catName) + '" placeholder="' + esc(L('مثال: معهد أزهري / مركز أشعة', 'e.g. Azhari institute / radiology center')) + '"/></label>';
+  h += '<div class="hint" style="margin-top:6px">' + esc(L('اكتب اسم النوع بنفسك لو مش في الاختيارات اللي فوق.', 'Type the type name yourself if it is not in the list above.')) + '</div>';
   if (F.cat === 'school') {
     h += '<div class="h2" style="margin-top:14px">' + esc(L('المرحلة', 'Stage')) + '</div><div class="chips">' +
       STAGES.slice(1).map(function (s) { return '<button class="chip' + (F.stage === s[0] ? ' on' : '') + '" data-act="pickStage" data-id="' + esc(s[0]) + '">' + esc(L(s[1], s[2])) + '</button>'; }).join('') + '</div>';
@@ -341,7 +358,7 @@ function savePlace() {
   if (err) { if (box) box.innerHTML = '<p class="err">' + esc(err) + '</p>'; toast(err); return; }
   var vname = F.other ? F.villageText.trim() : F.village;
   if (editing) {
-    editing.gov = F.gov; editing.u = F.cid; editing.v = vname; editing.cat = F.cat; editing.stage = F.cat === 'school' ? F.stage : '';
+    editing.gov = F.gov; editing.u = F.cid; editing.v = vname; editing.cat = F.cat; editing.catName = (F.catName || '').trim(); editing.stage = F.cat === 'school' ? F.stage : '';
     editing.n = F.name.trim(); editing.phone = F.phone.trim(); editing.addr = F.addr.trim();
     save(K.places, places);
     F = null;
@@ -352,7 +369,7 @@ function savePlace() {
     return;
   }
   var p = {
-    id: uid(), n: F.name.trim(), cat: F.cat, stage: F.cat === 'school' ? F.stage : '',
+    id: uid(), n: F.name.trim(), cat: F.cat, catName: (F.catName || '').trim(), stage: F.cat === 'school' ? F.stage : '',
     gov: F.gov, u: F.cid, v: vname, addr: F.addr.trim(), phone: F.phone.trim(), created: new Date().toISOString()
   };
   places.push(p);
@@ -385,7 +402,7 @@ function viewPlace(id) {
   var h = '';
   h += '<div class="card">';
   h += '<div class="h2" style="font-size:17px;margin-bottom:6px">' + esc(p.n) + '</div>';
-  h += '<div class="row wrap" style="gap:6px;margin-bottom:8px"><span class="tag">' + esc(typeLabel(p.cat)) + '</span>' + (p.stage ? '<span class="tag gold">' + esc(stageLabel(p.stage)) + '</span>' : '') +
+  h += '<div class="row wrap" style="gap:6px;margin-bottom:8px"><span class="tag">' + esc(typeFull(p.cat, p.catName)) + '</span>' + (p.stage ? '<span class="tag gold">' + esc(stageLabel(p.stage)) + '</span>' : '') +
     '<span class="tag ok">' + esc(L('ضفتها بنفسك', 'Added by you')) + '</span></div>';
   h += '<div class="small mut">' + esc([p.v, centerName(p.gov, p.u), govName(p.gov)].filter(Boolean).join(' · ')) + '</div>';
   if (p.addr) h += '<div class="small mut" style="margin-top:3px">' + esc(p.addr) + '</div>';
@@ -465,7 +482,7 @@ function saveVisit(placeId, draft) {
     return { contact: (x.contact || '').trim(), cphone: (x.cphone || '').trim(), occ: (x.occ || '').trim(), note: (x.note || '').trim() };
   }).filter(function (x) { return x.contact || x.cphone || x.occ || x.note; });
   var rec = {
-    id: uid(), t: new Date().toISOString(), placeId: p.id, n: p.n, cat: p.cat, stage: p.stage || '',
+    id: uid(), t: new Date().toISOString(), placeId: p.id, n: p.n, cat: p.cat, catName: p.catName || '', stage: p.stage || '',
     gov: p.gov, u: p.u, v: p.v || '', addr: p.addr || '', who: V.who.trim(),
     people: people, note: (V.note || '').trim(), rate: V.rate || '', photos: V.photos.slice(), draft: !!draft
   };
@@ -486,7 +503,7 @@ function viewVisitDetail(id) {
   h += '<div class="card">';
   h += '<div class="h2" style="font-size:17px">' + esc(v.n) + '</div>';
   h += '<div class="small mut">' + esc([v.v, visitCenter(v), govName(v.gov)].filter(Boolean).join(' · ')) + '</div>';
-  h += '<div class="row wrap" style="gap:6px;margin-top:8px"><span class="tag">' + esc(typeLabel(v.cat)) + '</span>' + (v.stage ? '<span class="tag gold">' + esc(stageLabel(v.stage)) + '</span>' : '') +
+  h += '<div class="row wrap" style="gap:6px;margin-top:8px"><span class="tag">' + esc(typeFull(v.cat, v.catName)) + '</span>' + (v.stage ? '<span class="tag gold">' + esc(stageLabel(v.stage)) + '</span>' : '') +
     (v.rate ? '<span class="tag ' + (v.rate === 'hi' ? 'ok' : v.rate === 'lo' ? 'bad' : 'gold') + '">' + esc(rateLabel(v.rate)) + '</span>' : '') + '</div>';
   if (v.source === 'places2' && v.addr) h += '<div class="small mut" style="margin-top:4px">' + esc(v.addr) + '</div>';
   h += '<div class="hr"></div>';
@@ -518,6 +535,11 @@ function viewVisitDetail(id) {
 
 /* ---------------- my visits ---------------- */
 var FV = { q: '', gov: '', cat: '', from: '', to: '' };
+function filterCats() {
+  var used = {};
+  visits.forEach(function (v) { if (v.cat && isOldType(v.cat)) used[v.cat] = 1; });
+  return TYPES.concat(OLD_TYPES.filter(function (t) { return used[t[0]]; }));
+}
 
 /* ---------------- why a row matched ---------------- */
 function hasText(hay, q) { return !!q && norm(hay).indexOf(q) >= 0; }
@@ -534,7 +556,7 @@ function visitMatchLabels(v, q) {
     [L('القرية', 'Village'), v.v],
     [L('المركز', 'Center'), visitCenter(v)],
     [L('المحافظة', 'Governorate'), govName(v.gov)],
-    [L('النوع', 'Type'), typeLabel(v.cat)],
+    [L('النوع', 'Type'), typeFull(v.cat, v.catName)],
     [L('اسم الموظف', 'Employee name'), v.who],
     [L('اسم الشخص', 'Person name'), names.join(' ')],
     [L('موبايل الشخص', 'Person mobile'), phones.join(' ')],
@@ -579,7 +601,7 @@ function filteredVisits() {
     if (FV.from && isoDay(v.t) < FV.from) return false;
     if (FV.to && isoDay(v.t) > FV.to) return false;
     if (q) {
-      var blob = norm([v.n, v.v, visitCenter(v), govName(v.gov), v.who, v.note, typeLabel(v.cat)].concat((v.people || []).map(function (p) { return [p.contact, p.cphone, p.occ, p.note].join(' '); })).join(' '));
+      var blob = norm([v.n, v.v, visitCenter(v), govName(v.gov), v.who, v.note, typeFull(v.cat, v.catName)].concat((v.people || []).map(function (p) { return [p.contact, p.cphone, p.occ, p.note].join(' '); })).join(' '));
       if (blob.indexOf(q) < 0) return false;
     }
     return true;
@@ -601,7 +623,7 @@ function viewVisits() {
   h += '<div class="two"><label class="field"><span>' + esc(L('المحافظة', 'Governorate')) + '</span><select class="in" data-sel="fvgov"><option value="">' + esc(L('كل المحافظات', 'All')) + '</option>' +
     GEO.order.map(function (s) { return '<option value="' + s + '"' + (FV.gov === s ? ' selected' : '') + '>' + esc(L(GEO.g[s].ar, GEO.g[s].en)) + '</option>'; }).join('') + '</select></label>';
   h += '<label class="field"><span>' + esc(L('النوع', 'Type')) + '</span><select class="in" data-sel="fvacat"><option value="">' + esc(L('كل الأنواع', 'All')) + '</option>' +
-    TYPES.map(function (t) { return '<option value="' + t[0] + '"' + (FV.cat === t[0] ? ' selected' : '') + '>' + esc(L(t[1], t[2])) + '</option>'; }).join('') + '</select></label></div>';
+    filterCats().map(function (t) { return '<option value="' + t[0] + '"' + (FV.cat === t[0] ? ' selected' : '') + '>' + esc(L(t[1], t[2])) + '</option>'; }).join('') + '</select></label></div>';
   h += '<div class="two"><label class="field" style="margin-bottom:0"><span>' + esc(L('من تاريخ', 'From')) + '</span><input class="in" type="date" data-input="fvfrom" value="' + esc(FV.from) + '"/></label>';
   h += '<label class="field" style="margin-bottom:0"><span>' + esc(L('إلى تاريخ', 'To')) + '</span><input class="in" type="date" data-input="fvto" value="' + esc(FV.to) + '"/></label></div>';
   h += '</div>';
@@ -616,7 +638,7 @@ function viewVisits() {
       '<span class="mt">' + esc([v.v, visitCenter(v)].filter(Boolean).join(' · ')) + '</span>' +
       '<span class="mt">' + esc(dmy(v.t)) + ' · ' + esc(v.who || '') + (v.people && v.people.length ? ' · ' + n2(v.people.length) + '&nbsp;' + esc(L('أشخاص', 'people')) : '') + '</span>' +
       whyLine(v._m) +
-      '</span><span class="end"><span class="tag">' + esc(typeLabel(v.cat)) + '</span></span></button>';
+      '</span><span class="end"><span class="tag">' + esc(typeFull(v.cat, v.catName)) + '</span></span></button>';
   }).join('') + '</div>';
   return h;
 }
@@ -689,7 +711,7 @@ function viewSettings() {
 }
 
 /* ---------------- files & libs ---------------- */
-var APP_VERSION = 'lite 1.4 · 22-12-2026';
+var APP_VERSION = 'lite 1.5 · 22-12-2026';
 function download(blob, name) {
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name;
@@ -1011,7 +1033,7 @@ function expVisitsExcel() {
     styleSheet(ws, cols, L('تقرير الزيارات الميدانية', 'Field visits report') + ' — ' + stamp());
     list.forEach(function (v) {
       var row = {
-        d: dmy(v.t), h: hm(v.t), n: v.n, cat: typeLabel(v.cat), stage: v.stage ? stageLabel(v.stage) : '',
+        d: dmy(v.t), h: hm(v.t), n: v.n, cat: typeFull(v.cat, v.catName), stage: v.stage ? stageLabel(v.stage) : '',
         v: v.v || '', u: visitCenter(v), g: govName(v.gov), who: v.who || '', pc: (v.people || []).length,
         rate: v.rate ? rateLabel(v.rate) : '', note: v.note || ''
       };
@@ -1262,7 +1284,7 @@ function expVisitsPdf() {
         { label: L('التقييم', 'Rating'), k: 'rate', w: 120 }
       ],
       rows: list.map(function (v) {
-        return { d: dmy(v.t), n: v.n, v: v.v || '—', u: visitCenter(v), who: v.who || '—', pc: n2((v.people || []).length), rate: v.rate ? rateLabel(v.rate) : '—', note: v.note || '' };
+        return { d: dmy(v.t), n: v.n + (v.catName ? ' · ' + v.catName : ''), v: v.v || '—', u: visitCenter(v), who: v.who || '—', pc: n2((v.people || []).length), rate: v.rate ? rateLabel(v.rate) : '—', note: v.note || '' };
       }),
       file: 'aman-visits-' + stamp()
     });

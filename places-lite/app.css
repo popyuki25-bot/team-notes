@@ -144,32 +144,18 @@ main{padding:12px 12px 24px}
 /* ---------- chips ---------- */
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{
-  border:1px solid var(--cb,var(--line));background:var(--cg,var(--card));color:var(--ct,var(--ink));
+  border:1px solid var(--line);background:var(--chipbg);color:var(--ink);
   border-radius:999px;padding:9px 13px;font:inherit;font-size:13px;font-weight:700;
   display:inline-flex;align-items:center;gap:6px;cursor:pointer;
   box-shadow:0 1px 2px rgba(10,39,64,.04);
 }
 .chip svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
-.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--c,var(--petrol2));flex:none}
-/* place types: four palette families (dot + soft tint) */
-.chip[data-id="government"],.chip[data-id="doctor"],.chip[data-id="university"],.chip[data-id="industrial_zone"]{
-  --c:var(--navyfill);--ct:var(--navyt);--cg:var(--navybg);--cb:var(--navyln);
-}
-.chip[data-id="utility"],.chip[data-id="lab"],.chip[data-id="physio"],.chip[data-id="factory"]{
-  --c:var(--petrolfill);--ct:var(--petrolt);--cg:var(--petrolbg);--cb:var(--petrolln);
-}
-.chip[data-id="hospital"],.chip[data-id="clinic"],.chip[data-id="dentist"]{
-  --c:var(--skyfill);--ct:var(--skyt);--cg:var(--skybg);--cb:var(--skyln);
-}
-.chip[data-id="school"],.chip[data-id="pharmacy"],.chip[data-id="club"]{
-  --c:var(--greenfill);--ct:var(--greent);--cg:var(--greenbg);--cb:var(--greenln);
-}
-.chip[data-id="other"]{--c:var(--mut);--ct:var(--mut);--cg:var(--soft);--cb:var(--line)}
-/* school stages */
-.chip[data-act="pickStage"]{--c:var(--skyfill);--ct:var(--skyt);--cg:var(--skybg);--cb:var(--skyln)}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
+.chip .chipcur{font-weight:600;font-size:11.5px;opacity:.72}
+/* one neutral chip colour for every type and stage; selection = orange */
 /* selection = orange, everywhere */
 .chip.on{
-  background:linear-gradient(150deg,#c2410c,#a23a07);border-color:transparent;color:#fff;
+  background:linear-gradient(150deg,#c2410c,#a23a07);border-color:#a23a07;color:#fff;
   box-shadow:0 6px 16px var(--orangeglow),inset 0 1px 0 rgba(255,255,255,.22);
 }
 .chip.on svg{display:none}
