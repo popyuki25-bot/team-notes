@@ -519,11 +519,22 @@
         isTL: /team\s*leader|تيم ليدر/i.test(title)
       });
     });
-    var tlsByArea = {};
-    recs.forEach(function (x) { if (x.isTL && x.area) { (tlsByArea[x.area] = tlsByArea[x.area] || []).push(x.name); } });
-    /* تصحيح الأريا → تيم ليدر لما الـHC نفسه ناقص (من نفس الملف) */
+    var nameById = {};
+    recs.forEach(function (x) { if (x.id) nameById[normText(x.id)] = x.name; });
+    var tlsByArea = {}, areaLabel = {};
+    recs.forEach(function (x) {
+      if (!x.area) return;
+      var k = normText(x.area);
+      areaLabel[k] = areaLabel[k] || x.area;
+      if (x.isTL) { (tlsByArea[k] = tlsByArea[k] || []).push(x.name); }
+    });
+    /* قايمة تيم ليدرز الأريا (من hc-roles.json): القيمة ممكن تكون HRID أو اسم */
     Object.keys(opts.areaLeaders || {}).forEach(function (a) {
-      if (opts.areaLeaders[a]) tlsByArea[a] = [opts.areaLeaders[a]];
+      var v = opts.areaLeaders[a];
+      if (!v) return;
+      var k = normText(a);
+      areaLabel[k] = areaLabel[k] || a;
+      tlsByArea[k] = [nameById[normText(v)] || v];
     });
     var byId = {}, byName = {}, tls = {}, areas = {}, derived = 0, unknown = 0, hasTlCol = false, areaTL = {}, tlCount = 0, repCount = 0;
     recs.forEach(function (x) {
@@ -531,7 +542,7 @@
       var tl = x.tlCol || (x.isTL ? x.name : '');
       var der = false;
       if (!tl && x.area) {
-        var cand = tlsByArea[x.area] || [];
+        var cand = tlsByArea[normText(x.area)] || [];
         if (cand.length === 1) { tl = cand[0]; der = true; }
       }
       if (!tl) { tl = 'غير محدد'; unknown++; } else if (der) derived++;
@@ -542,7 +553,7 @@
       tls[rec.tl] = (tls[rec.tl] || 0) + 1;
       areas[rec.area] = (areas[rec.area] || 0) + 1;
     });
-    Object.keys(tlsByArea).forEach(function (a) { areaTL[a] = tlsByArea[a].length === 1 ? tlsByArea[a][0] : null; });
+    Object.keys(tlsByArea).forEach(function (k) { areaTL[areaLabel[k] || k] = tlsByArea[k].length === 1 ? tlsByArea[k][0] : null; });
     return {
       byId: byId, byName: byName, total: recs.length, areaTL: areaTL,
       region: opts.region || null, skippedRegion: skippedRegion, tlCount: tlCount, repCount: repCount,
