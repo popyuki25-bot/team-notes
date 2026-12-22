@@ -207,7 +207,7 @@ function header() {
   return '<header class="hdr">' +
     (canBack ? '<button class="iconbtn" data-act="back" aria-label="' + esc(L('رجوع', 'Back')) + '">' + IC.back + '</button>'
       : '<div class="brand">' + IC.building + '</div>') +
-    '<div class="ttl"><h1>' + esc(t) + '</h1><div class="sub">' + esc(L('أمان أوت دور — نسخة الموظف', 'Aman Outdoor — employee version')) + '</div></div>' +
+    '<div class="ttl"><h1>' + esc(t) + '</h1><div class="sub">' + esc(L('Outdoor Visit — نسخة الموظف', 'Outdoor Visit — employee version')) + '</div></div>' +
     '</header>';
 }
 function nav() {

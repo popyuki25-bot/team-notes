@@ -1,7 +1,7 @@
 {
-  "name": "أمان أوت دور — نسخة الموظف",
-  "short_name": "إضافة الجهات",
-  "description": "إضافة الجهات وتسجيل الزيارات للموظف — أمان أوت دور لوكيشن",
+  "name": "Outdoor Visit",
+  "short_name": "Outdoor Visit",
+  "description": "إضافة الجهات وتسجيل الزيارات للموظف — Outdoor Visit",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
