@@ -22,9 +22,9 @@
   }
 
   function dataRows() {
-    var rows = [['التاريخ', 'الأريا', 'التيم ليدر', 'اسم الموظف', 'HRID', 'عدد الطلبات', 'المصدر', 'اسم الفرع', 'ملاحظات']];
+    var rows = [['Date', 'Area', 'Team Leader', 'Employee Name', 'HRID', 'Requests Count', 'Source', 'Notes']];
     A.S.rows.slice().sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; }).forEach(function (r) {
-      rows.push([r.d, r.area, r.tl, r.emp, r.hrid, A.num(r.n), r.src, r.branch, r.note]);
+      rows.push([r.d, r.area, r.tl, r.emp, r.hrid, A.num(r.n), A.srcOf(r) === 'visit' ? 'Visit' : A.srcOf(r) === 'branch' ? 'Branch' : '', r.note]);
     });
     return rows;
   }

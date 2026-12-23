@@ -6,18 +6,17 @@
 
   var FIELDS = [
     ['date', 'date'], ['area', 'areaName'], ['tl', 'tlName'], ['emp', 'empName'],
-    ['hrid', 'hrid'], ['n', 'count'], ['src', 'source'], ['branch', 'branchName'], ['note', 'note']
+    ['hrid', 'hrid'], ['n', 'count'], ['src', 'source'], ['note', 'note']
   ];
   var ALIAS = {
     date: ['التاريخ', 'تاريخ', 'اليوم', 'date', 'day'],
-    area: ['الأريا', 'الارياء', 'الارياء', 'ارياء', 'الأرياء', 'المنطقة', 'المنطقه', 'area', 'region'],
-    tl: ['التيم ليدر', 'تيم ليدر', 'تيم ليدر ', 'القائد', 'قائد الفريق', 'team leader', 'teamleader', 'tl', 'leader'],
-    emp: ['اسم الموظف', 'الموظف', 'اسم المندوب', 'المندوب', 'الاسم', 'employee', 'employee name', 'name', 'staff', 'rep'],
-    hrid: ['hrid', 'الرقم الوظيفي', 'كود الموظف', 'id', 'employee id'],
-    n: ['عدد الطلبات', 'الطلبات', 'عدد', 'العدد', 'requests', 'request', 'count', 'qty', 'orders'],
-    src: ['المصدر', 'مصدر', 'source', 'type', 'نوع'],
-    branch: ['اسم الفرع', 'الفرع', 'فرع', 'branch', 'store', 'outlet'],
-    note: ['ملاحظات', 'ملاحظة', 'notes', 'note', 'comment', 'comments']
+    area: ['Area', 'الأريا', 'الارياء', 'ارياء', 'الأرياء', 'المنطقة', 'المنطقه', 'region'],
+    tl: ['Team Leader', 'تيم ليدر', 'التيم ليدر', 'القائد', 'قائد الفريق', 'teamleader', 'tl', 'leader'],
+    emp: ['Employee Name', 'اسم الموظف', 'الموظف', 'اسم المندوب', 'المندوب', 'الاسم', 'employee', 'name', 'staff', 'rep'],
+    hrid: ['HRID', 'الرقم الوظيفي', 'كود الموظف', 'id', 'employee id'],
+    n: ['Requests Count', 'عدد الطلبات', 'الطلبات', 'عدد', 'العدد', 'requests', 'request', 'count', 'qty', 'orders'],
+    src: ['Source', 'المصدر', 'مصدر', 'type', 'نوع'],
+    note: ['Notes', 'ملاحظات', 'ملاحظة', 'note', 'comment', 'comments']
   };
   var REQUIRED = ['date', 'emp', 'n'];
 
@@ -104,8 +103,8 @@
         id: 'u' + Date.now().toString(36) + i, d: d,
         area: cell(raw, map.area) || '—', tl: cell(raw, map.tl) || '—',
         emp: emp, hrid: cell(raw, map.hrid), n: n,
-        src: srcKey === 'visit' ? 'زيارة' : srcKey === 'branch' ? 'فرع' : 'غير محدد',
-        branch: cell(raw, map.branch), note: cell(raw, map.note), demo: false
+        src: srcKey === 'visit' ? 'Visit' : srcKey === 'branch' ? 'Branch' : '',
+        note: cell(raw, map.note), demo: false
       });
     });
     U.parsed = { rows: out, bad: bad };
@@ -135,12 +134,12 @@
     var p = U.parsed, rows = p.rows.slice(0, 12);
     var head = '<tr><th>' + A.T('date') + '</th><th>' + A.T('areaName') + '</th><th>' + A.T('tlName') + '</th>' +
       '<th>' + A.T('empName') + '</th><th>' + A.T('hrid') + '</th><th>' + A.T('count') + '</th>' +
-      '<th>' + A.T('source') + '</th><th>' + A.T('branchName') + '</th></tr>';
+      '<th>' + A.T('source') + '</th></tr>';
     var body = rows.map(function (r) {
       var cls = A.srcOf(r) === 'visit' ? 'v' : A.srcOf(r) === 'branch' ? 'b' : 'o';
       return '<tr><td class="num">' + r.d + '</td><td>' + A.esc(r.area) + '</td><td>' + A.esc(r.tl) + '</td>' +
         '<td>' + A.esc(r.emp) + '</td><td>' + A.esc(r.hrid) + '</td><td class="num">' + A.fmt(r.n) + '</td>' +
-        '<td><span class="pill ' + cls + '">' + A.T(A.srcOf(r)) + '</span></td><td>' + A.esc(r.branch || '—') + '</td></tr>';
+        '<td><span class="pill ' + cls + '">' + A.T(A.srcOf(r)) + '</span></td></tr>';
     }).join('');
     var more = p.rows.length > 12 ? '<tr><td colspan="8" style="color:var(--muted)">+ ' + (p.rows.length - 12) + ' ' + A.T('rowsWord') + '</td></tr>' : '';
     return '<div class="tablewrap"><table class="pv"><thead>' + head + '</thead><tbody>' + body + more + '</tbody></table></div>';
@@ -210,8 +209,8 @@
     };
     var tpl = document.getElementById('btnTpl');
     if (tpl) tpl.onclick = function () {
-      var head = ['التاريخ', 'الأريا', 'التيم ليدر', 'اسم الموظف', 'HRID', 'عدد الطلبات', 'المصدر', 'اسم الفرع', 'ملاحظات'];
-      var ex = [A.todayISO(), 'سوهاج', 'أحمد صابر', 'محمد سيد', 'HR1001', 7, 'زيارة', '', ''];
+      var head = ['Date', 'Area', 'Team Leader', 'Employee Name', 'HRID', 'Requests Count', 'Source', 'Notes'];
+      var ex = [A.todayISO(), 'Upper Egypt', 'Ahmed Saber', 'Mohamed Sayed', 'HR1001', 7, 'Visit', ''];
       var blob = window.XL.buildXlsx([{ name: 'الطلبات', rows: [head, ex] }]);
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -247,7 +246,7 @@
     p.rows.forEach(function (r) {
       var k = r.d + '|' + A.normKey(r.emp) + '|' + A.srcOf(r);
       var hit = index[k];
-      if (hit) { hit.n = A.num(hit.n) + r.n; merged++; if (!hit.branch && r.branch) hit.branch = r.branch; }
+      if (hit) { hit.n = A.num(hit.n) + r.n; merged++; }
       else { S.rows.push(r); index[k] = r; }
     });
     // persist mapping by header name for next time

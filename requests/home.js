@@ -125,12 +125,10 @@
         A.monthRows(d.date, { src: S.f.src, area: S.f.area, tl: S.f.tl }).forEach(function (r) {
           if (A.empKey(r) === e.key) m += A.num(r.n);
         });
-        var br = e.rows.map(function (r) { return r.branch; }).filter(Boolean);
         return '<div class="row">' +
           '<div><div class="nm"><span class="t">' + A.esc(r0.emp || '—') + '</span>' +
           (r0.hrid ? '<span class="badge">' + A.esc(r0.hrid) + '</span>' : '') + '</div>' +
-          '<div class="meta">' + deltaHTML(e.n - prev) + srcBadges(e.v, e.b, 0) +
-          (br.length ? '<span class="badge">' + A.esc(br[0]) + '</span>' : '') + '</div>' +
+          '<div class="meta">' + deltaHTML(e.n - prev) + srcBadges(e.v, e.b, 0) + '</div>' +
           shareHTML(A.pct(e.n, d.dTot)) + '</div>' +
           '<div class="side"><div class="big num">' + A.fmt(e.n) + '</div><div class="lbl">' + A.T('colMonth') + ' ' + A.fmt(m) + '</div></div>' +
           '</div>';
@@ -220,10 +218,11 @@
   };
 
   /* ---------- demo data ---------- */
-  var AREAS = ['سوهاج', 'قنا', 'أسيوط', 'المنيا', 'الأقصر'];
-  var TLS = [['أحمد صابر', 'محمود فتحي'], ['كريم عبد الله', 'هشام رمضان', 'سيد النوبي'], ['مصطفى جابر', 'إبراهيم عادل'],
-    ['عمرو الشريف', 'طارق سليم'], ['ياسر عبد الحميد', 'نادر فؤاد', 'رامي زكي']];
-  var EMPS = ['محمد سيد', 'حسن علي', 'عبد الرحمن ماهر', 'أيمن خالد', 'شريف نبيل', 'وليد سمير', 'أمير جمال', 'تامر رشاد', 'سامح فوزي', 'زياد منير'];
+  var AREAS = ['Upper Egypt', 'Greater Cairo', 'Giza', 'Delta'];
+  var TLS = [['Ahmed Saber', 'Mahmoud Fathy'], ['Karim Abdallah', 'Hesham Ramadan', 'Sayed Elnoby'],
+    ['Mostafa Gaber', 'Ibrahim Adel'], ['Amr Elshrief', 'Tarek Selim']];
+  var EMPS = ['Mohamed Sayed', 'Hassan Ali', 'Abdelrahman Maher', 'Ayman Khaled', 'Sherif Nabil',
+    'Walid Samir', 'Amir Gamal', 'Tamer Rashad', 'Sameh Fawzy', 'Ziad Mounir'];
 
   window.makeDemo = function () {
     var S = A.S;
@@ -243,8 +242,7 @@
             rows.push({
               id: 'd' + date + ai + ti + e, d: date, area: area, tl: tl, emp: emp,
               hrid: 'HR' + (1000 + ai * 100 + ti * 10 + e), n: n,
-              src: rnd() > 0.42 ? 'زيارة' : 'فرع', branch: rnd() > 0.6 ? 'فرع ' + (ai + 1) + (ti + 1) : '',
-              note: '', demo: true
+              src: rnd() > 0.42 ? 'Visit' : 'Branch', note: '', demo: true
             });
           }
         });

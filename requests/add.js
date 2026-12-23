@@ -32,11 +32,10 @@
       '<div class="grid2">' +
       '<div class="field"><label>' + A.T('hrid') + '</label><input id="aHrid" placeholder="HR1001"></div>' +
       '<div class="field"><label>' + A.T('source') + '</label><select id="aSrc">' +
-      '<option value="زيارة">' + A.T('visit') + '</option>' +
-      '<option value="فرع">' + A.T('branch') + '</option>' +
-      '<option value="غير محدد">' + A.T('other') + '</option></select></div>' +
+      '<option value="Visit">' + A.T('visit') + '</option>' +
+      '<option value="Branch">' + A.T('branch') + '</option>' +
+      '<option value="">' + A.T('other') + '</option></select></div>' +
       '</div>' +
-      '<div class="field"><label>' + A.T('branchName') + '</label><input id="aBranch" placeholder="—"></div>' +
       '<div class="field"><label>' + A.T('note') + '</label><input id="aNote" placeholder="—"></div>' +
       '<div class="btnrow"><button class="btn primary wide" id="aSave">' + A.T('save') + '</button></div>' +
       '</div></div></div>';
@@ -56,14 +55,13 @@
         hrid: (document.getElementById('aHrid').value || '').trim(),
         n: A.num(document.getElementById('aN').value),
         src: document.getElementById('aSrc').value,
-        branch: (document.getElementById('aBranch').value || '').trim(),
         note: (document.getElementById('aNote').value || '').trim()
       };
       if (!r.d || !r.area || !r.emp || !r.n) { A.toast(A.T('needFields'), true); return; }
       if (!r.tl) r.tl = '—';
       var key = r.d + '|' + A.normKey(r.emp) + '|' + A.srcOf(r);
       var hit = S.rows.filter(function (x) { return x.d + '|' + A.normKey(x.emp) + '|' + A.srcOf(x) === key; })[0];
-      if (hit) { hit.n = A.num(hit.n) + r.n; if (!hit.branch && r.branch) hit.branch = r.branch; }
+      if (hit) { hit.n = A.num(hit.n) + r.n; }
       else S.rows.push(r);
       S.date = r.d;
       A.save();
