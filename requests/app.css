@@ -17,6 +17,7 @@ html[data-theme="light"]{
   --shadow:0 12px 28px -22px rgba(14,42,49,.45);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
 html,body{margin:0;padding:0}
 body{
   background:radial-gradient(1200px 600px at 100% -10%,var(--bg2),var(--bg) 60%);
