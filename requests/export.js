@@ -76,19 +76,54 @@
 
   function dataSheet() {
     var rows = [[
-      { v: 'Date', s: 'head' }, { v: 'Area', s: 'head' }, { v: 'Team Leader', s: 'head' },
-      { v: 'Employee Name', s: 'head' }, { v: 'HRID', s: 'head' }, { v: 'Requests Count', s: 'head' },
+      { v: 'Team', s: 'head' }, { v: 'Employee Name', s: 'head' }, { v: 'HRID', s: 'head' },
+      { v: 'Date', s: 'head' }, { v: 'Area', s: 'head' }, { v: 'Requests Count', s: 'head' },
+      { v: 'Revenue', s: 'head' }, { v: 'POS', s: 'head' }, { v: 'Leads', s: 'head' },
       { v: 'Source', s: 'head' }, { v: 'Notes', s: 'head' }
     ]];
     A.S.rows.slice().sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; }).forEach(function (r) {
       rows.push([
-        { v: r.d, s: 'cellc' }, { v: r.area, s: 'cell' }, { v: r.tl, s: 'cell' },
-        { v: r.emp, s: 'cell' }, { v: r.hrid, s: 'cellc' }, { v: A.num(r.n), s: 'num' },
+        { v: A.teamOf(r), s: 'cell' }, { v: r.emp, s: 'cell' }, { v: r.hrid, s: 'cellc' },
+        { v: r.d, s: 'cellc' }, { v: r.area, s: 'cell' }, { v: A.num(r.n), s: 'num' },
+        { v: A.dec(r.rev), s: 'num' }, { v: A.dec(r.pos), s: 'num' }, { v: A.dec(r.leads), s: 'num' },
         { v: A.srcOf(r) === 'visit' ? 'Visit' : A.srcOf(r) === 'branch' ? 'Branch' : '', s: 'cellc' },
         { v: r.note, s: 'cell' }
       ]);
     });
-    return { name: 'Data', rows: rows, cols: [12, 16, 20, 22, 12, 15, 10, 24] };
+    return { name: 'All data', rows: rows, cols: [22, 22, 12, 12, 16, 15, 13, 9, 9, 10, 24] };
+  }
+
+  function teamsSheet(d) {
+    var g = A.groupBy(d.dRows, A.teamOf).sort(function (x, y) { return y.n - x.n; });
+    var rows = [[
+      { v: 'Team', s: 'head' }, { v: 'Requests', s: 'head' }, { v: 'Share', s: 'head' },
+      { v: 'Visits', s: 'head' }, { v: 'Branches', s: 'head' }, { v: 'Month', s: 'head' },
+      { v: 'Employees', s: 'head' }, { v: 'Revenue', s: 'head' }, { v: 'POS', s: 'head' },
+      { v: 'Leads', s: 'head' }, { v: 'Delta', s: 'head' }
+    ]];
+    var even = 100 / (g.length || 1);
+    var T = { n: 0, v: 0, b: 0, m: 0, rev: 0, pos: 0, leads: 0, emp: 0, d: 0 };
+    g.forEach(function (t) {
+      var prev = A.total(A.dayRows(d.prevDate, { src: '', area: '', tl: '', team: t.key }));
+      var m = A.total(A.monthRows(d.date, { src: '', area: '', tl: '', team: t.key }));
+      var x = A.sums(t.rows);
+      var et = {}; t.rows.forEach(function (r) { if (A.num(r.n) > 0) et[A.empKey(r)] = 1; });
+      var share = A.pct(t.n, d.dTot), dl = t.n - prev;
+      T.n += t.n; T.v += t.v; T.b += t.b; T.m += m; T.rev += x.rev; T.pos += x.pos; T.leads += x.leads; T.emp += Object.keys(et).length; T.d += dl;
+      rows.push([
+        { v: t.key, s: 'cell' }, { v: t.n, s: share >= even ? 'ok' : 'warn' }, { v: share + '%', s: share >= even ? 'ok' : 'warn' },
+        { v: t.v, s: 'num' }, { v: t.b, s: 'num' }, { v: m, s: 'num' }, { v: Object.keys(et).length, s: 'num' },
+        { v: x.rev, s: 'num' }, { v: x.pos, s: 'num' }, { v: x.leads, s: 'num' },
+        { v: (dl > 0 ? '+' : dl < 0 ? '-' : '') + Math.abs(dl), s: dl > 0 ? 'ok' : dl < 0 ? 'warn' : 'cellc' }
+      ]);
+    });
+    rows.push([
+      { v: 'Total', s: 'total' }, { v: T.n, s: 'totalc' }, { v: '100%', s: 'totalc' },
+      { v: T.v, s: 'totalc' }, { v: T.b, s: 'totalc' }, { v: T.m, s: 'totalc' }, { v: T.emp, s: 'totalc' },
+      { v: T.rev, s: 'totalc' }, { v: T.pos, s: 'totalc' }, { v: T.leads, s: 'totalc' },
+      { v: (T.d > 0 ? '+' : T.d < 0 ? '-' : '') + Math.abs(T.d), s: 'totalc' }
+    ]);
+    return { name: 'Teams', rows: rows, cols: [24, 12, 10, 10, 12, 11, 12, 14, 9, 9, 10] };
   }
 
   function daysSheet() {
@@ -111,7 +146,7 @@
   window.exportExcel = function () {
     if (!A.S.rows.length) { A.toast(A.T('empty'), true); return; }
     var d = A.build(A.S.date, A.S.f);
-    var blob = window.XL.buildXlsx([summarySheet(d), dataSheet(), daysSheet()]);
+    var blob = window.XL.buildXlsx([summarySheet(d), teamsSheet(d), dataSheet(), daysSheet()]);
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'requests-' + A.S.date + '.xlsx';

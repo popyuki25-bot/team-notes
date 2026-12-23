@@ -76,11 +76,14 @@
       ['visit', 'branch', 'other'].map(function (s) {
         return '<option value="' + s + '"' + (S.f.src === s ? ' selected' : '') + '>' + A.T('filterSrc') + ': ' + A.T(s) + '</option>';
       }).join('');
+    var teams = {};
+    S.rows.forEach(function (r) { var v = A.teamOf(r); if (v) teams[v] = 1; });
     return '<div class="filters">' +
       '<div class="dateNav"><button data-day="-1" aria-label="prev">‹</button>' +
       '<input type="date" id="fDate" value="' + S.date + '">' +
       '<button data-day="1" aria-label="next">›</button></div>' +
       '<select id="fSrc">' + srcOpt + '</select>' +
+      '<select id="fTeam">' + opts(teams, S.f.team, A.T('filterTeam') + ': ' + A.T('all')) + '</select>' +
       '<select id="fArea">' + opts(areas, S.f.area, A.T('filterArea') + ': ' + A.T('all')) + '</select>' +
       '<select id="fTl">' + opts(tls, S.f.tl, A.T('filterTl') + ': ' + A.T('all')) + '</select>' +
       '</div>';
@@ -90,33 +93,51 @@
     var S = A.S;
     if (!S.f.area) {
       return { icon: ICONS.area, key: 'area', rows: d.areas.map(function (a) {
-        return { name: a.name, n: a.n, month: a.month, share: a.share, delta: a.delta };
+        return { name: a.name, n: a.n, month: a.month, share: a.share, delta: a.delta, rev: a.rev, pos: a.pos, leads: a.leads };
       }) };
     }
     if (!S.f.tl) {
       var g = A.groupBy(d.dRows, function (r) { return r.tl || '—'; }).sort(function (x, y) { return y.n - x.n; });
       return { icon: ICONS.tl, key: 'tl', rows: g.map(function (t) {
-        var prev = A.total(A.dayRows(d.prevDate, { src: S.f.src, area: S.f.area, tl: t.key }));
-        var m = A.total(A.monthRows(d.date, { src: S.f.src, area: S.f.area, tl: t.key }));
-        return { name: t.key, n: t.n, month: m, share: A.pct(t.n, d.dTot), delta: t.n - prev };
+        var prev = A.total(A.dayRows(d.prevDate, { src: S.f.src, area: S.f.area, tl: t.key, team: S.f.team }));
+        var m = A.total(A.monthRows(d.date, { src: S.f.src, area: S.f.area, tl: t.key, team: S.f.team }));
+        var x = A.sums(t.rows);
+        return { name: t.key, n: t.n, month: m, share: A.pct(t.n, d.dTot), delta: t.n - prev, rev: x.rev, pos: x.pos, leads: x.leads };
       }) };
     }
     var emps = A.groupBy(d.dRows, A.empKey).sort(function (x, y) { return y.n - x.n; });
     return { icon: ICONS.person, key: 'emp', rows: emps.map(function (e) {
       var prev = 0, m = 0;
-      A.dayRows(d.prevDate, { src: S.f.src, area: S.f.area, tl: S.f.tl }).forEach(function (r) { if (A.empKey(r) === e.key) prev += A.num(r.n); });
-      A.monthRows(d.date, { src: S.f.src, area: S.f.area, tl: S.f.tl }).forEach(function (r) { if (A.empKey(r) === e.key) m += A.num(r.n); });
-      return { name: e.rows[0].emp, sub: e.rows[0].hrid || '', n: e.n, month: m, share: A.pct(e.n, d.dTot), delta: e.n - prev };
+      A.dayRows(d.prevDate, { src: S.f.src, area: S.f.area, tl: S.f.tl, team: S.f.team }).forEach(function (r) { if (A.empKey(r) === e.key) prev += A.num(r.n); });
+      A.monthRows(d.date, { src: S.f.src, area: S.f.area, tl: S.f.tl, team: S.f.team }).forEach(function (r) { if (A.empKey(r) === e.key) m += A.num(r.n); });
+      var x = A.sums(e.rows);
+      return { name: e.rows[0].emp, sub: e.rows[0].hrid || '', n: e.n, month: m, share: A.pct(e.n, d.dTot), delta: e.n - prev,
+        rev: x.rev, pos: x.pos, leads: x.leads };
     }) };
+  }
+
+  function monthDays(date) {
+    var p = date.split('-');
+    return new Date(+p[0], +p[1], 0).getDate();
+  }
+  function fnum(v) {
+    var n = parseFloat(v) || 0;
+    return n >= 1000 ? Math.round(n).toLocaleString('en-US') : (Math.round(n * 10) / 10).toLocaleString('en-US');
   }
 
   function table(d) {
     var S = A.S, lv = levelRows(d);
+    var hasKpi = lv.rows.some(function (r) { return (r.rev || 0) || (r.pos || 0) || (r.leads || 0); });
+    var kpi = !!(S.showKpi && hasKpi);
+    var dWith = daysInMonth(d.date), dTotal = monthDays(d.date);
+    var proj = dWith >= 3;
     if (!lv.rows.length) return '<div class="empty">' + A.T(S.f.area ? 'emptyAreas' : 'empty') + '</div>';
     var max = Math.max.apply(null, lv.rows.map(function (r) { return r.n; })) || 1;
     var even = 100 / lv.rows.length;
     var head = '<div class="rhead"><span>' + A.esc(A.T(lv.key === 'area' ? 'area' : lv.key === 'tl' ? 'tl' : 'employee')) + '</span>' +
-      '<span>' + A.T('colToday') + '</span><span>%</span><span>' + A.T('colMonth') + '</span><span>%</span><span>Δ</span><span></span></div>';
+      '<span>' + A.T('colToday') + '</span><span>%</span><span>' + A.T('colMonth') + '</span><span>%</span><span>Δ</span>' +
+      (kpi ? '<span>' + A.T('revenue') + '</span><span>' + A.T('pos') + '</span><span>' + A.T('leads') + '</span>' : '') +
+      '<span></span></div>';
     var body = lv.rows.map(function (r) {
       var attr = lv.key === 'area' ? ' data-area="' + A.esc(r.name) + '"'
         : lv.key === 'tl' ? ' data-tl="' + A.esc(r.name) + '"' : '';
@@ -130,32 +151,60 @@
         '<span><span class="numb ok num">' + A.fmt(r.n) + '</span>' +
         '<span class="barline"><i style="width:' + Math.round((r.n / max) * 100) + '%"></i></span></span>' +
         '<span class="pcell">' + donut(r.share, col) + '<b>' + r.share + '%</b></span>' +
-        '<span class="numb num">' + A.fmt(r.month) + '</span>' +
+        '<span class="numb num">' + A.fmt(r.month) +
+        (proj && r.month ? '<span class="proj">→ ' + A.fmt(Math.round((r.month / dWith) * dTotal)) + '</span>' : '') + '</span>' +
         '<span class="pcell">' + donut(mshare, mcol) + '<b>' + mshare + '%</b></span>' +
         '<span class="numb num" style="font-size:12.5px;color:' + (r.delta > 0 ? 'var(--ok)' : r.delta < 0 ? 'var(--red)' : 'var(--muted)') + '">' +
         (r.delta === 0 ? '0' : (r.delta > 0 ? '+' : '−') + A.fmt(Math.abs(r.delta))) + '</span>' +
+        (kpi ? '<span class="knum num">' + fnum(r.rev) + '</span><span class="knum num">' + fnum(r.pos) + '</span><span class="knum num">' + fnum(r.leads) + '</span>' : '') +
         '<span>' + (lv.key === 'emp' ? '' : chev()) + '</span>' +
         '</' + tag + '>';
     }).join('');
     var totN = lv.rows.reduce(function (a, r) { return a + r.n; }, 0);
     var totM = lv.rows.reduce(function (a, r) { return a + r.month; }, 0);
     var totD = lv.rows.reduce(function (a, r) { return a + r.delta; }, 0);
+    var totR = lv.rows.reduce(function (a, r) { return a + (r.rev || 0); }, 0);
+    var totP = lv.rows.reduce(function (a, r) { return a + (r.pos || 0); }, 0);
+    var totL = lv.rows.reduce(function (a, r) { return a + (r.leads || 0); }, 0);
     var total = '<div class="rtotal"><span class="lbl">Total</span>' +
       '<span class="num">' + A.fmt(totN) + '</span><span>100%</span>' +
       '<span class="num">' + A.fmt(totM) + '</span><span>100%</span>' +
-      '<span class="num">' + (totD === 0 ? '0' : (totD > 0 ? '+' : '−') + A.fmt(Math.abs(totD))) + '</span><span></span></div>';
-    return '<div class="rtable"><div class="tblscroll">' + head + body + total + '</div></div>';
+      '<span class="num">' + (totD === 0 ? '0' : (totD > 0 ? '+' : '−') + A.fmt(Math.abs(totD))) + '</span>' +
+      (kpi ? '<span class="num">' + fnum(totR) + '</span><span class="num">' + fnum(totP) + '</span><span class="num">' + fnum(totL) + '</span>' : '') +
+      '<span></span></div>';
+    return '<div class="rtable' + (kpi ? ' kpi' : '') + '"><div class="tblscroll">' + head + body + total + '</div></div>';
+  }
+
+  function teamCards(d) {
+    var S = A.S;
+    if (!d.teams || d.teams.length < 2) return '';
+    var items = [{ name: A.T('teamTotal'), n: d.dTot, delta: d.delta, month: d.month, share: 100, key: '' }]
+      .concat(d.teams.map(function (x) { return { name: x.name, n: x.n, delta: x.delta, month: x.month, share: x.share, key: x.name }; }));
+    return '<div class="sec"><h2>' + A.T('teams') + '</h2><span class="hint">' + A.T('teamSub') + '</span></div>' +
+      '<div class="teamrow">' + items.map(function (x) {
+        var on = (S.f.team || '') === x.key;
+        var dcls = x.delta > 0 ? 'up' : x.delta < 0 ? 'dn' : 'fl';
+        var dtxt = x.delta === 0 ? '0' : (x.delta > 0 ? '▲ +' : '▼ −') + A.fmt(Math.abs(x.delta));
+        return '<button class="tcard' + (on ? ' on' : '') + (x.key ? '' : ' all') + '" data-team="' + A.esc(x.key) + '">' +
+          '<span class="tn">' + A.esc(x.name) + '</span>' +
+          '<span class="tv num">' + A.fmt(x.n) + '</span>' +
+          '<span class="td ' + dcls + '">' + dtxt + '</span>' +
+          '<span class="tbar"><i style="width:' + Math.max(2, Math.min(100, x.share)) + '%"></i></span>' +
+          '<span class="tm"><b class="num">' + A.fmt(x.month) + '</b> ' + A.T('month') + ' · ' + x.share + '%</span>' +
+          '</button>';
+      }).join('') + '</div>';
   }
 
   window.renderHome = function () {
     var S = A.S;
     var d = A.build(S.date, S.f);
-    S.crumb = S.f.area ? (S.f.area + (S.f.tl ? ' › ' + S.f.tl : '')) : '';
-    return '<div class="col">' + titleBar() + filterBar() + cards(d) +
+    S.crumb = S.f.area ? (S.f.area + (S.f.tl ? ' › ' + S.f.tl : '')) : (S.f.team || '');
+    return '<div class="col">' + titleBar() + filterBar() + cards(d) + teamCards(d) +
       '<div class="btnrow" style="margin:0 0 8px">' +
       '<button class="btn sm primary" id="btnImage">' + A.T('image') + '</button>' +
       '<button class="btn sm" id="btnExcel">' + A.T('excel') + '</button>' +
       '<button class="btn sm ghost" id="btnAddRow">' + A.T('navAdd') + '</button>' +
+      '<button class="btn sm ghost" id="btnKpi">' + A.T('kpiCols') + '</button>' +
       '</div>' + table(d) + '</div>';
   };
 
@@ -206,37 +255,42 @@
     };
   };
 
-  /* ---------- demo data ---------- */
-  var AREAS = ['Upper Egypt', 'Greater Cairo', 'Giza', 'Delta'];
-  var TLS = [['Ahmed Saber', 'Mahmoud Fathy'], ['Karim Abdallah', 'Hesham Ramadan', 'Sayed Elnoby'],
-    ['Mostafa Gaber', 'Ibrahim Adel'], ['Amr Elshrief', 'Tarek Selim']];
-  var EMPS = ['Mohamed Sayed', 'Hassan Ali', 'Abdelrahman Maher', 'Ayman Khaled', 'Sherif Nabil',
-    'Walid Samir', 'Amir Gamal', 'Tamer Rashad', 'Sameh Fawzy', 'Ziad Mounir'];
+  /* ---------- demo data (7 fake teams, never touches real rows) ---------- */
+  var DEMO = [
+    ['Upper Egypt', 'Ahmed Saber', ['Mohamed Sayed', 'Hassan Ali', 'Abdelrahman Maher', 'Ayman Khaled', 'Sherif Nabil']],
+    ['Upper Egypt', 'Mahmoud Fathy', ['Walid Samir', 'Amir Gamal', 'Tamer Rashad', 'Sameh Fawzy']],
+    ['Upper Egypt', 'Omar Refaat', ['Ziad Mounir', 'Islam Hamdy', 'Mostafa Adham', 'Ramy Fouad', 'Hany Ezzat', 'Kareem Nabil']],
+    ['Giza', 'Mostafa Gaber', ['Ahmed Lotfy', 'Youssef Ashraf', 'Mahmoud Selim', 'Eslam Tarek']],
+    ['Giza', 'Ibrahim Adel', ['Omar Hany', 'Tarek Magdy', 'Bassem Nabil', 'Fady Samir', 'Aly Hassan']],
+    ['Greater Cairo', 'Karim Abdallah', ['Mohamed Fathy', 'Sherif Adel', 'Amr Sobhy', 'Hesham Kamal']],
+    ['Delta', 'Amr Elshrief', ['Ahmed Zakaria', 'Wael Gamal', 'Nader Ashraf', 'Sayed Ibrahim', 'Hamza Ali']]
+  ];
 
   window.makeDemo = function () {
-    var S = A.S, seed = 7;
+    var S = A.S, seed = 11;
     function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
     var rows = [], today = A.todayISO();
-    for (var dd = 13; dd >= 0; dd--) {
-      var date = A.addDays(today, -dd);
-      AREAS.forEach(function (area, ai) {
-        TLS[ai].forEach(function (tl, ti) {
-          var count = 3 + Math.floor(rnd() * 2);
-          for (var e = 0; e < count; e++) {
-            var emp = EMPS[(ai * 3 + ti + e) % EMPS.length];
-            var n = Math.floor(rnd() * 9);
-            if (!n) continue;
-            rows.push({
-              id: 'd' + date + ai + ti + e, d: date, area: area, tl: tl, emp: emp,
-              hrid: 'HR' + (1000 + ai * 100 + ti * 10 + e), n: n,
-              src: rnd() > 0.42 ? 'Visit' : 'Branch', note: '', demo: true
-            });
-          }
+    DEMO.forEach(function (tm, ti) {
+      var area = tm[0], tl = tm[1], staff = tm[2];
+      for (var dd = 4; dd >= 0; dd--) {
+        var date = A.addDays(today, -dd);
+        staff.forEach(function (emp, ei) {
+          var n = 2 + Math.floor(rnd() * 8);
+          var visit = rnd() > 0.45;
+          rows.push({
+            id: 'd' + ti + '_' + ei + '_' + dd, d: date, area: area, tl: tl, team: tl, emp: emp,
+            hrid: 'HR' + (1100 + ti * 10 + ei), n: n,
+            rev: Math.round(n * (620 + Math.floor(rnd() * 9) * 95)),
+            pos: Math.floor(rnd() * 3), leads: Math.floor(rnd() * 3),
+            src: visit ? 'Visit' : 'Branch', note: '', up: '', demo: true
+          });
         });
-      });
-    }
+      }
+    });
     S.rows = S.rows.filter(function (r) { return !r.demo; }).concat(rows);
     S.demo = true;
+    S.date = today;
+    S.f = { src: '', area: '', tl: '', team: '' };
     A.save();
     A.toast(A.T('demoOn'));
   };
@@ -253,6 +307,14 @@
     }
     var fs = document.getElementById('fSrc');
     if (fs) fs.onchange = function () { S.f.src = this.value; S.f.tl = ''; A.render(); };
+    var ft2 = document.getElementById('fTeam');
+    if (ft2) ft2.onchange = function () { S.f.team = this.value; A.render(); };
+    var tc = document.querySelectorAll('[data-team]');
+    for (var q = 0; q < tc.length; q++) {
+      tc[q].onclick = function () { S.f.team = this.getAttribute('data-team'); A.render(); };
+    }
+    var bk = document.getElementById('btnKpi');
+    if (bk) bk.onclick = function () { S.showKpi = !S.showKpi; A.save(); A.render(); };
     var fa = document.getElementById('fArea');
     if (fa) fa.onchange = function () { S.f.area = this.value; S.f.tl = ''; A.render(); };
     var ft = document.getElementById('fTl');
@@ -274,11 +336,13 @@
     if (ba) ba.onclick = function () { A.go('add'); };
 
     var bar = document.getElementById('backbar');
-    if (S.f.area || S.f.tl) {
+    if (S.f.area || S.f.tl || S.f.team) {
       bar.hidden = false;
-      document.getElementById('crumb').textContent = S.f.area + (S.f.tl ? ' › ' + S.f.tl : '');
+      document.getElementById('crumb').textContent = (S.f.area || S.f.team) + (S.f.tl ? ' › ' + S.f.tl : '');
       document.getElementById('btnBack').onclick = function () {
-        if (S.f.tl) S.f.tl = ''; else S.f.area = '';
+        if (S.f.tl) S.f.tl = '';
+        else if (S.f.area) S.f.area = '';
+        else S.f.team = '';
         A.render();
       };
     }
