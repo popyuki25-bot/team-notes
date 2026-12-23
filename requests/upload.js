@@ -322,8 +322,7 @@
         '<div class="field" style="margin-top:10px"><label>' + t('طريقة الحفظ', 'Save mode') + '</label>' +
         '<select id="selMode">' +
         '<option value="update"' + (U.mode === 'update' ? ' selected' : '') + '>' + A.T('modeUpdate') + '</option>' +
-        '<option value="scope"' + (U.mode === 'scope' ? ' selected' : '') + '>' + A.T('modeScope') + '</option>' +
-        '<option value="day"' + (U.mode === 'day' ? ' selected' : '') + '>' + A.T('modeDay') + '</option>' +
+        '<option value="replace"' + (U.mode === 'replace' ? ' selected' : '') + '>' + A.T('modeReplace') + '</option>' +
         '<option value="merge"' + (U.mode === 'merge' ? ' selected' : '') + '>' + A.T('modeMerge') + '</option>' +
         '</select></div>' +
         '<div class="btnrow"><button class="btn primary wide" id="btnSaveFile">' + A.T('confirmSave') + '</button>' +
@@ -420,21 +419,19 @@
     var srcList = Object.keys(srcs);
     var singleSrc = srcList.length === 1 ? srcList[0] : null;
 
+    // removal only happens in the explicit "replace" mode (one day + one team)
     function inScope(r) {
-      if (mode === 'merge') return false;
+      if (mode !== 'replace') return false;
       if (!dates[r.d]) return false;
-      if (mode === 'day') return true;
-      if (mode === 'update') return !!teams[A.teamOf(r)];
-      if (!areas[A.normKey(r.area)]) return false;
-      if (singleSrc && A.srcOf(r) !== singleSrc) return false;
-      return true;
+      return !!teams[A.teamOf(r)];
     }
     var scopeRows = S.rows.filter(inScope);
-    var scopeKeys = {}, incKeys = {};
+    var scopeKeys = {}, incKeys = {}, existingKeys = {};
     scopeRows.forEach(function (r) { scopeKeys[A.rowKey(r)] = 1; });
+    S.rows.forEach(function (r) { existingKeys[A.rowKey(r)] = 1; });
     inc.rows.forEach(function (r) { incKeys[A.rowKey(r)] = 1; });
     var upd = 0, nw = 0;
-    inc.rows.forEach(function (r) { if (scopeKeys[A.rowKey(r)]) upd++; else nw++; });
+    inc.rows.forEach(function (r) { if (existingKeys[A.rowKey(r)]) upd++; else nw++; });
     var removed = scopeRows.filter(function (r) { return !incKeys[A.rowKey(r)]; });
     var removeIds = {};
     removed.forEach(function (r) { removeIds[r.id] = 1; });
@@ -474,7 +471,10 @@
     return {
       mode: mode, result: result, upId: upId, upd: upd, nw: nw, dup: inc.dup, removed: removed.length,
       rowsN: inc.rows.length, addN: inc.rows.reduce(function (a, r) { return a + r.n; }, 0),
-      perDate: perDate, team: teamLabel(), dates: Object.keys(dates).sort(), singleSrc: singleSrc
+      perDate: perDate, team: teamLabel(), dates: Object.keys(dates).sort(), singleSrc: singleSrc,
+      removedList: removed.slice(0, 30).map(function (r) {
+        return { emp: r.emp, d: r.d, n: A.num(r.n), src: A.srcOf(r) === 'store' ? 'Store' : 'Visit' };
+      })
     };
   }
 
@@ -506,17 +506,14 @@
 
   function showConfirm(plan) {
     var sheet = document.getElementById('sheet');
-    var modeNote = plan.mode === 'day'
-      ? t('استبدال اليوم بالكامل: هيمسح كل صفوف التواريخ دي لكل الفرق. استخدمه بس لو الملف فيه كل حاجة.',
-        'Whole-day replace: clears every row on these dates for all teams. Complete files only.')
+    var modeNote = plan.mode === 'replace'
+      ? t('استبدال كامل ليوم/فريق: هيمسح صفوف اليوم للفريق ده اللي مش في الملف (شوف الأسماء فوق). باقي الفرق والتواريخ مش هتتلمس.',
+        'Full replace for this day/team: rows of that team on that day that are not in the file are removed (see the list above). Other teams and dates are untouched.')
       : plan.mode === 'merge'
         ? t('بدون استبدال: الأعداد هتتجمع على الموجود (لو رفعت نفس الملف مرتين هتتحسب مرتين).',
           'No replace: counts add to what is stored (uploading the same file twice doubles it).')
-        : plan.mode === 'scope'
-          ? t('الاستبدال محدود بنطاق الملف: التواريخ والأريا اللي جواه بس.',
-            'Replace is limited to the file scope: its own dates and areas.')
-          : t('التجميع: صفوف الفريق ده في التواريخ دي بتتحدّث أو تتضاف، وباقي الفرق مش هتتلمس. الصفوف القديمة اللي مش في الملف بتتشال.',
-            'Merge: this team\u2019s rows on these dates are updated or added, other teams are untouched. Old rows missing from the file are removed.');
+        : t('تحديث: بيتحدّث بس اللي مفتاحه موجود في الملف (نفس التاريخ والموظف والفريق). أي صف قديم مش في الملف بيفضل زي ما هو — مفيش حذف.',
+          'Update: only rows whose key exists in the file are changed. Old rows not in the file stay as they are — nothing is deleted.');
 
     sheet.innerHTML = '<div class="panel">' +
       '<h3>' + t('تأكيد الحفظ', 'Confirm save') + '</h3>' +
@@ -536,6 +533,10 @@
           (diff > 0 ? '+' : diff < 0 ? '−' : '') + A.fmt(Math.abs(diff)) + '</div>' +
           '<div class="b num">' + A.fmt(x.after) + '</div></div>';
       }).join('') + '</div>' +
+      ((plan.mode === 'replace' && plan.removedList && plan.removedList.length) ? '<div class="errbox" style="margin-top:10px">' +
+        t('هيتشال ', 'Will be removed: ') + plan.removed + t(' صف', ' rows') + '<br>' +
+        plan.removedList.map(function (x) { return A.esc(x.emp) + ' · ' + A.esc(x.d) + ' · ' + x.src + ' ' + A.fmt(x.n); }).join('<br>') +
+        (plan.removed > plan.removedList.length ? '<br>…' : '') + '</div>' : '') +
       '<div class="note" style="margin-top:10px">' + modeNote + '</div>' +
       '<div class="btnrow"><button class="btn primary wide" id="cGo">' + t('تأكيد الحفظ', 'Confirm save') + '</button>' +
       '<button class="btn wide ghost" id="cNo">' + A.T('cancel') + '</button></div></div>';
