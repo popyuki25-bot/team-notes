@@ -21,13 +21,25 @@
     return '<div class="share"><div class="bar"><i style="width:' + Math.min(100, p) + '%"></i></div><b>' + p + '%</b></div>';
   }
 
+  function extremes(d) {
+    if (d.areas.length > 1) return { single: false, top: d.areas[0], low: d.areas[d.areas.length - 1] };
+    var g = A.groupBy(d.dRows, function (r) { return r.tl || '—'; }).sort(function (a, b) { return b.n - a.n; });
+    if (g.length > 1) return { single: true, top: { name: g[0].key, n: g[0].n }, low: { name: g[g.length - 1].key, n: g[g.length - 1].n } };
+    return { single: false, top: d.top, low: d.low };
+  }
+
   function kpis(d) {
     var tot = d.dTot, prev = d.prevTot;
+    var ex = extremes(d);
+    var lTop = ex.single ? (A.S.lang === 'ar' ? 'أعلى تيم ليدر' : 'Top team leader') : A.T('kpiTop');
+    var lLow = ex.single ? (A.S.lang === 'ar' ? 'أقل تيم ليدر' : 'Lowest team leader') : A.T('kpiLow');
     var topLow = '';
-    if (d.top) {
+    if (ex.top && ex.low && ex.top.name !== ex.low.name) {
       topLow = '<div class="pair">' +
-        '<div><span>' + A.T('kpiTop') + '</span><b>' + A.esc(d.top.name) + ' · ' + A.fmt(d.top.n) + '</b></div>' +
-        '<div><span>' + A.T('kpiLow') + '</span><b>' + A.esc(d.low.name) + ' · ' + A.fmt(d.low.n) + '</b></div></div>';
+        '<div><span>' + lTop + '</span><b>' + A.esc(ex.top.name) + ' · ' + A.fmt(ex.top.n) + '</b></div>' +
+        '<div><span>' + lLow + '</span><b>' + A.esc(ex.low.name) + ' · ' + A.fmt(ex.low.n) + '</b></div></div>';
+    } else if (ex.top) {
+      topLow = '<div class="pair"><div><span>' + lTop + '</span><b>' + A.esc(ex.top.name) + ' · ' + A.fmt(ex.top.n) + '</b></div></div>';
     }
     return '<div class="kpis">' +
       '<div class="card kpi tot wide"><i class="accent a-teal"></i>' +

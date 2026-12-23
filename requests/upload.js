@@ -165,8 +165,8 @@
       '<div class="sec" style="margin-top:0"><h2>' + A.T('uploadTitle') + '</h2></div>' +
       '<p style="margin:0 0 10px;color:var(--muted);font-size:12px">' + A.T('uploadSub') + '</p>' +
       '<div class="btnrow">' +
-      '<label class="btn primary" style="flex:1">' + A.T('pickFile') +
-      '<input type="file" id="fFile" accept=".xlsx,.csv,.txt" hidden></label>' +
+      '<label class="btn primary" style="flex:1;position:relative;overflow:hidden">' + A.T('pickFile') +
+      '<input type="file" id="fFile" accept=".xlsx,.csv,.txt" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer"></label>' +
       '<button class="btn" id="btnTpl">' + (A.S.lang === 'ar' ? 'نموذج الشيت' : 'Template') + '</button>' +
       '</div>' +
       '<div class="note" style="margin-top:10px">' + A.T('fileHint') + '</div>' +
