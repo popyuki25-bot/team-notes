@@ -9,7 +9,11 @@
     kpiToday: 'إجمالي طلبات اليوم', kpiVisit: 'من زيارات', kpiBranch: 'من فروع', kpiMonth: 'تراكمي الشهر',
     kpiEmps: 'موظفين جابوا طلبات', kpiTop: 'أعلى أريا', kpiLow: 'أقل أريا',
     hierarchy: 'التقسيم: أريا ← تيم ليدر ← موظف', tapHint: 'اضغط على أي أريا أو تيم ليدر لعرض التفاصيل',
-    all: 'الكل', visit: 'زيارة', branch: 'فرع', other: 'غير محدد', source: 'المصدر',
+    all: 'الكل', visit: 'فيزيت', store: 'ستور', branch: 'فرع', other: 'غير محدد', source: 'المصدر',
+    gov: 'المحافظة', filterGov: 'المحافظة', modeArea: 'الأريا', modeEmp: 'الموظفين',
+    colStore: 'ستور', colVisit: 'فيزيت', colTotal: 'الإجمالي',
+    exportArea: 'تصدير الأريا', exportEmp: 'تصدير الموظفين',
+    areaMode: 'كروت الأريا والمحافظات — بدون أسماء', empMode: 'الموظفين والتيم ليدرز',
     filterSrc: 'المصدر', filterArea: 'الأريا', filterTl: 'التيم ليدر', filterTeam: 'الفريق',
     team: 'الفريق', teams: 'الفرق', teamTotal: 'إجمالي الأريا', teamSub: 'اضغط على كارت الفريق للفلترة',
     noTeam: 'اختار الفريق الأول',
@@ -51,7 +55,11 @@
     kpiToday: "Today's total", kpiVisit: 'From visits', kpiBranch: 'From branches', kpiMonth: 'Month to date',
     kpiEmps: 'Employees with requests', kpiTop: 'Top area', kpiLow: 'Lowest area',
     hierarchy: 'Area → Team leader → Employee', tapHint: 'Tap an area or team leader to drill down',
-    all: 'All', visit: 'Visit', branch: 'Branch', other: 'Unspecified', source: 'Source',
+    all: 'All', visit: 'Visit', store: 'Store', branch: 'Branch', other: 'Unspecified', source: 'Source',
+    gov: 'Governorate', filterGov: 'Governorate', modeArea: 'Areas', modeEmp: 'People',
+    colStore: 'Store', colVisit: 'Visit', colTotal: 'Total',
+    exportArea: 'Export areas', exportEmp: 'Export people',
+    areaMode: 'Area and governorate cards — no names', empMode: 'Employees and team leaders',
     filterSrc: 'Source', filterArea: 'Area', filterTl: 'Team leader', filterTeam: 'Team',
     team: 'Team', teams: 'Teams', teamTotal: 'Area total', teamSub: 'Tap a team card to filter',
     noTeam: 'Pick the team first',
@@ -135,15 +143,15 @@
   /* ---------- source ---------- */
   function srcOf(r) {
     var v = normKey(r.src);
-    if (/زيار|visit|field/.test(v)) return 'visit';
-    if (/فرع|branch|store|outlet/.test(v)) return 'branch';
+    if (/فيزيت|زيار|visit|field/.test(v)) return 'visit';
+    if (/ستور|فرع|store|branch|outlet/.test(v)) return 'store';
     return 'other';
   }
 
   /* ---------- state ---------- */
   var S = {
-    rows: [], uploads: [], mapping: null, lang: 'ar', theme: 'light', demo: false, showKpi: false,
-    view: 'home', date: todayISO(), f: { src: '', area: '', tl: '', team: '' },
+    rows: [], uploads: [], mapping: null, lang: 'ar', theme: 'light', demo: false, showKpi: false, mode: 'area',
+    view: 'home', date: todayISO(), f: { src: '', area: '', gov: '', tl: '', team: '' },
     nav: { area: '', tl: '' }, stack: [], restored: false
   };
 
@@ -163,7 +171,7 @@
       if (o && Array.isArray(o.rows)) {
         S.rows = o.rows.map(function (r, i) {
           return {
-            id: r.id || ('r' + i), d: r.d || '', area: r.area || '', tl: r.tl || '', team: r.team || '',
+            id: r.id || ('r' + i), d: r.d || '', area: r.area || '', gov: r.gov || '', tl: r.tl || '', team: r.team || '',
             emp: r.emp || '', hrid: r.hrid || '', n: num(r.n), src: r.src || '', branch: r.branch || '',
             rev: dec(r.rev), pos: dec(r.pos), leads: dec(r.leads), up: r.up || '',
             note: r.note || '', demo: !!r.demo
@@ -188,6 +196,7 @@
   function pass(r, f) {
     if (f.src && srcOf(r) !== f.src) return false;
     if (f.team && teamOf(r) !== f.team) return false;
+    if (f.gov && (r.gov || '—') !== f.gov) return false;
     if (f.area && r.area !== f.area) return false;
     if (f.tl && r.tl !== f.tl) return false;
     return true;
@@ -202,11 +211,6 @@
     return S.rows.filter(function (r) { return r.d.slice(0, 7) === m && r.d <= date && pass(r, f); });
   }
   function total(rows) { return rows.reduce(function (a, r) { return a + num(r.n); }, 0); }
-  function sums(rows) {
-    var o = { rev: 0, pos: 0, leads: 0 };
-    rows.forEach(function (r) { o.rev += dec(r.rev); o.pos += dec(r.pos); o.leads += dec(r.leads); });
-    return o;
-  }
   function bySrc(rows, s) { return total(rows.filter(function (r) { return srcOf(r) === s; })); }
 
   function groupBy(rows, keyFn) {
@@ -224,37 +228,81 @@
 
   function empKey(r) { return r.hrid ? ('h:' + r.hrid) : ('n:' + normKey(r.emp)); }
 
+  function sums(rows) {
+    var o = { store: 0, visit: 0, other: 0 };
+    rows.forEach(function (r) {
+      var n = num(r.n), k = srcOf(r);
+      if (k === 'store') o.store += n; else if (k === 'visit') o.visit += n; else o.other += n;
+    });
+    return o;
+  }
+
   function build(date, f) {
     f = f || S.f;
     var prevDate = addDays(date, -1);
     var dRows = dayRows(date, f), pRows = dayRows(prevDate, f), mRows = monthRows(date, f);
-    var dTot = total(dRows), mTot = total(mRows);
-    var prevTot = total(pRows);
-    var areas = groupBy(dRows, function (r) { return r.area || '—'; }).map(function (g) {
-      var p = total(dayRows(prevDate, { src: f.src, area: g.key, tl: f.tl, team: f.team }));
-      var m = total(monthRows(date, { src: f.src, area: g.key, tl: f.tl, team: f.team }));
-      var x = sums(g.rows);
-      return { name: g.key, n: g.n, v: g.v, b: g.b, prev: p, delta: g.n - p, month: m, share: pct(g.n, dTot), rev: x.rev, pos: x.pos, leads: x.leads };
+    var dTot = total(dRows), mTot = total(mRows), prevTot = total(pRows);
+    var tot = sums(dRows);
+
+    function grp(rows, keyFn) {
+      var map = {}, order = [];
+      rows.forEach(function (r) {
+        var k = keyFn(r);
+        if (!map[k]) { map[k] = []; order.push(k); }
+        map[k].push(r);
+      });
+      return order.map(function (k) { return { key: k, rows: map[k], n: total(map[k]) }; });
+    }
+    function prevTotal(keyFn, key) {
+      return total(pRows.filter(function (r) { return keyFn(r) === key; }));
+    }
+    function monthTotal(keyFn, key) {
+      return total(mRows.filter(function (r) { return keyFn(r) === key; }));
+    }
+    function areaKey(r) { return r.area || '—'; }
+    var useGov = dRows.some(function (r) { return r.gov && r.gov !== '—'; });
+    function govKey(r) { return useGov ? (r.gov || '—') : teamOf(r); }
+
+    var areas = grp(dRows, areaKey).map(function (x) {
+      var s2 = sums(x.rows);
+      var p = prevTotal(areaKey, x.key);
+      var govs = grp(x.rows, govKey).map(function (y) {
+        var s3 = sums(y.rows);
+        var py = prevTotal(function (r) { return areaKey(r) + '\u0001' + govKey(r); }, x.key + '\u0001' + y.key);
+        return {
+          name: y.key, area: x.key, n: y.n, store: s3.store, visit: s3.visit, other: s3.other,
+          prev: py, delta: y.n - py, month: monthTotal(function (r) { return areaKey(r) + '\u0001' + govKey(r); }, x.key + '\u0001' + y.key),
+          share: pct(y.n, dTot)
+        };
+      }).sort(function (a, b) { return b.n - a.n; });
+      return {
+        name: x.key, n: x.n, store: s2.store, visit: s2.visit, other: s2.other,
+        prev: p, delta: x.n - p, month: monthTotal(areaKey, x.key), share: pct(x.n, dTot), govs: govs
+      };
     }).sort(function (a, b) { return b.n - a.n; });
 
-    var teams = groupBy(dRows, teamOf).map(function (g) {
-      var p = total(pRows.filter(function (r) { return teamOf(r) === g.key; }));
-      var m = total(mRows.filter(function (r) { return teamOf(r) === g.key; }));
-      var et = {}, x = sums(g.rows);
-      g.rows.forEach(function (r) { if (num(r.n) > 0) et[empKey(r)] = 1; });
-      return { name: g.key, n: g.n, v: g.v, b: g.b, prev: p, delta: g.n - p, month: m,
-        share: pct(g.n, dTot), empCount: Object.keys(et).length, rev: x.rev, pos: x.pos, leads: x.leads };
+    var govs = [];
+    areas.forEach(function (a) { a.govs.forEach(function (g) { govs.push(g); }); });
+
+    var teams = grp(dRows, teamOf).map(function (x) {
+      var s2 = sums(x.rows);
+      var p = prevTotal(teamOf, x.key);
+      var et = {};
+      x.rows.forEach(function (r) { if (num(r.n) > 0) et[empKey(r)] = 1; });
+      return {
+        name: x.key, n: x.n, store: s2.store, visit: s2.visit, prev: p, delta: x.n - p,
+        month: monthTotal(teamOf, x.key), share: pct(x.n, dTot), empCount: Object.keys(et).length
+      };
     }).sort(function (a, b) { return b.n - a.n; });
 
     var emps = {};
     dRows.forEach(function (r) { if (num(r.n) > 0) emps[empKey(r)] = 1; });
 
-    var tls = groupBy(dRows, function (r) { return (r.area || '—') + '\u0001' + (r.tl || '—'); });
-
     return {
       date: date, prevDate: prevDate, dTot: dTot, prevTot: prevTot, delta: dTot - prevTot,
-      visit: bySrc(dRows, 'visit'), branch: bySrc(dRows, 'branch'), other: bySrc(dRows, 'other'),
-      month: mTot, empCount: Object.keys(emps).length, areas: areas, teams: teams, tlsRaw: tls,
+      store: tot.store, visit: tot.visit, other: tot.other,
+      month: mTot, empCount: Object.keys(emps).length, areas: areas, govs: govs, teams: teams,
+      govLabel: useGov ? 'gov' : 'tl',
       dRows: dRows, mRows: mRows, pTot: prevTot,
       top: areas[0] || null, low: areas.length ? areas[areas.length - 1] : null
     };
@@ -377,7 +425,7 @@
     S: S, T: T, save: save, load: load, render: render, go: go, back: back, toast: toast,
     build: build, dayRows: dayRows, monthRows: monthRows, total: total, bySrc: bySrc,
     groupBy: groupBy, empKey: empKey, srcOf: srcOf, teamOf: teamOf, rowKey: rowKey,
-    dec: dec, sums: sums,
+    dec: dec, sums: sums, govOf: function (r) { return r.gov || '—'; },
     fmt: fmt, num: num, pct: pct, esc: esc, norm: norm, normKey: normKey,
     todayISO: todayISO, addDays: addDays, monthStart: monthStart, iso: iso,
     fmtDay: fmtDay, shortDay: shortDay, applyLang: applyLang, applyTheme: applyTheme,

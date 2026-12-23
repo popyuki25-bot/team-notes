@@ -314,3 +314,20 @@ html[data-theme="light"] .tab.active{color:#fff}
 html[data-theme="dark"] .badge.team{color:#9BE7F5}
 .sheetrow .del{border:1px solid var(--line);background:transparent;color:#EF5D5D;border-radius:10px;
   width:32px;height:32px;font-size:13px;font-weight:900;flex:0 0 auto}
+
+/* ---------- modes / store-visit split ---------- */
+.seg{display:flex;gap:6px;background:var(--surface3);padding:4px;border-radius:12px;margin:2px 0 10px}
+.seg button{flex:1;border:0;background:transparent;padding:9px 10px;border-radius:9px;
+  font-size:12px;font-weight:800;color:var(--muted);font-family:inherit}
+.seg button.on{background:var(--surface);color:var(--head);box-shadow:var(--shadow)}
+.cards6.n5{grid-template-columns:1fr 1fr}
+@media(min-width:640px){.cards6.n5{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1000px){.cards6.n5{grid-template-columns:repeat(5,1fr)}}
+.card6.c-store .ic{background:var(--green)} .card6.c-vis .ic{background:#2F6FED}
+.tcard .tsplit{display:flex;gap:7px;font-size:9.5px;font-weight:800;white-space:nowrap}
+.tcard .tsplit .s{color:var(--ok)} .tcard .tsplit .v{color:#2F6FED}
+.rtable.g .rhead,.rtable.g .rrow,.rtable.g .rtotal{grid-template-columns:1.5fr .8fr .8fr .9fr .55fr .5fr;min-width:440px}
+.rtable.e .rhead,.rtable.e .rrow,.rtable.e .rtotal{grid-template-columns:1.4fr 1fr 1fr .65fr .65fr .7fr .5fr .45fr;min-width:640px}
+.rrow .sm{font-size:11px;font-weight:700;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.errbox{border:1px solid rgba(214,69,69,.35);background:rgba(214,69,69,.08);color:#C0392B;
+  border-radius:12px;padding:10px 12px;font-size:12px;font-weight:800;line-height:1.6}

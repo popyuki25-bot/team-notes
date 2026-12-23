@@ -1,41 +1,54 @@
-/* upload.js — file upload, team tagging, auto column mapping, preview, add/update save */
+/* upload.js — file upload, team tagging, shape detection (per-request / aggregated), preview, add-or-update save */
 (function () {
   'use strict';
   var A = window.APP;
   var U = {
     headers: [], rows: [], map: null, parsed: null, mode: 'update',
-    fileName: '', teamMode: '', teamName: ''
+    fileName: '', teamMode: '', teamName: '', shape: '', defSrc: 'visit'
   };
 
   var FIELDS = [
-    ['date', 'date'], ['area', 'areaName'], ['tl', 'tlName'], ['emp', 'empName'],
-    ['hrid', 'hrid'], ['n', 'count'], ['src', 'source'],
-    ['rev', 'revenue'], ['pos', 'pos'], ['leads', 'leads'], ['note', 'note']
+    ['date', 'date'], ['area', 'areaName'], ['gov', 'gov'], ['tl', 'tlName'], ['emp', 'empName'],
+    ['hrid', 'hrid'], ['n', 'count'], ['src', 'source'], ['cStore', 'colStore'], ['cVisit', 'colVisit'], ['note', 'note']
   ];
-  var CORE = ['date', 'area', 'tl', 'emp', 'hrid', 'n', 'src', 'note'];
+  var CORE = ['date', 'area', 'gov', 'tl', 'emp', 'hrid', 'n', 'src', 'note'];
   var ALIAS = {
     date: ['التاريخ', 'تاريخ', 'اليوم', 'date', 'day'],
     area: ['Area', 'الأريا', 'الارياء', 'ارياء', 'الأرياء', 'المنطقة', 'المنطقه', 'region'],
+    gov: ['Governorate', 'المحافظة', 'محافظة', 'gov', 'governorate name', 'city'],
     tl: ['Team Leader', 'تيم ليدر', 'التيم ليدر', 'القائد', 'قائد الفريق', 'teamleader', 'tl', 'leader'],
     emp: ['Employee Name', 'اسم الموظف', 'الموظف', 'اسم المندوب', 'المندوب', 'الاسم', 'employee', 'name', 'staff', 'rep'],
     hrid: ['HRID', 'الرقم الوظيفي', 'كود الموظف', 'id', 'employee id'],
-    n: ['Requests Count', 'عدد الطلبات', 'الطلبات', 'عدد', 'العدد', 'requests', 'request', 'count', 'qty', 'orders',
-      'new submission', 'newsubmission', 'submission'],
+    n: ['Requests Count', 'عدد الطلبات', 'الطلبات', 'عدد', 'العدد', 'requests', 'request', 'count', 'qty',
+      'new submission', 'newsubmission', 'submission', 'orders'],
     src: ['Source', 'المصدر', 'مصدر', 'type', 'نوع'],
-    rev: ['Revenue', 'الإيراد', 'الايراد', 'الإيرادات', 'الايرادات', 'sales', 'المبيعات', 'بيع'],
-    pos: ['POS', 'POS Acceptance', 'acceptance', 'acceptance rate', 'نسب القبول', 'القبول', 'نسبة القبول'],
-    leads: ['Leads', 'Lead', 'ليدز', 'العملاء المحتملين', 'عميل محتمل'],
     note: ['Notes', 'ملاحظات', 'ملاحظة', 'note', 'comment', 'comments']
   };
-  var REQUIRED = ['date', 'emp', 'n'];
+  var STRICT_STORE = ['storecount', 'countstore', 'store', 'stores', 'noofstore', 'noofstores',
+    'عددالستور', 'عددالفروع', 'عددالفرع', 'ستور', 'فرع', 'الفروع'];
+  var STRICT_VISIT = ['visitcount', 'countvisit', 'visit', 'visits', 'noofvisit', 'noofvisits',
+    'عددالفيزيت', 'عددالزيارات', 'عددالزيارة', 'فيزيت', 'زيارات', 'زياره'];
+  var REQUIRED = ['date', 'emp'];
 
   function t(ar, en) { return A.S.lang === 'ar' ? ar : en; }
   function normH(s) { return A.normKey(s).replace(/\s+/g, ''); }
 
   function autoMap(headers) {
     var map = {}, used = {};
+    FIELDS.forEach(function (f) { map[f[0]] = -1; });
+    // 1) strict count columns first (Store / Visit counts) so they never steal the Source column
+    [['cStore', STRICT_STORE], ['cVisit', STRICT_VISIT]].forEach(function (pair) {
+      for (var i = 0; i < headers.length; i++) {
+        if (used[i]) continue;
+        var h = normH(headers[i]);
+        if (h && pair[1].indexOf(h) >= 0) { map[pair[0]] = i; used[i] = 1; break; }
+      }
+    });
+    // 2) the rest by exact then partial alias match
     FIELDS.forEach(function (f) {
-      var key = f[0], aliases = ALIAS[key].map(normH), found = -1;
+      var key = f[0];
+      if (key === 'cStore' || key === 'cVisit') return;
+      var aliases = ALIAS[key].map(normH), found = -1;
       for (var i = 0; i < headers.length; i++) {
         if (used[i]) continue;
         var h = normH(headers[i]);
@@ -48,12 +61,11 @@
           var hj = normH(headers[j]);
           if (!hj) continue;
           for (var k = 0; k < aliases.length; k++) {
-            if (aliases[k].length > 2 && (hj.indexOf(aliases[k]) >= 0 || aliases[k].indexOf(hj) >= 0)) { found = j; break; }
+            if (aliases[k].length > 3 && (hj.indexOf(aliases[k]) >= 0 || aliases[k].indexOf(hj) >= 0)) { found = j; break; }
           }
         }
       }
       if (found >= 0) { map[key] = found; used[found] = 1; }
-      else map[key] = -1;
     });
     return map;
   }
@@ -98,26 +110,48 @@
   }
 
   function cell(row, idx) { return idx >= 0 && row[idx] !== undefined && row[idx] !== null ? String(row[idx]).trim() : ''; }
+  function numCell(row, idx) { return idx >= 0 ? A.num(cell(row, idx)) : 0; }
+
+  function detectShape() {
+    if (!U.map) return 'rows';
+    if (U.map.cStore >= 0 || U.map.cVisit >= 0) return 'split';
+    return 'rows';
+  }
 
   function normalize() {
-    var map = U.map, out = [], bad = 0;
+    var map = U.map, out = [], bad = 0, shape = U.shape || 'rows';
+    var errors = [], flagged = [];
     U.rows.forEach(function (raw, i) {
       if (!raw || !raw.length) return;
       var d = parseDate(cell(raw, map.date));
       var emp = cell(raw, map.emp);
       if (!d || !emp) { bad++; return; }
-      var srcRaw = cell(raw, map.src);
-      var srcKey = A.srcOf({ src: srcRaw });
-      out.push({
+      var base = {
         id: 'u' + Date.now().toString(36) + i, d: d,
-        area: cell(raw, map.area) || '—', tl: cell(raw, map.tl) || '—', team: '',
-        emp: emp, hrid: cell(raw, map.hrid), n: A.num(cell(raw, map.n)),
-        rev: A.dec(cell(raw, map.rev)), pos: A.dec(cell(raw, map.pos)), leads: A.dec(cell(raw, map.leads)),
-        src: srcKey === 'visit' ? 'Visit' : srcKey === 'branch' ? 'Branch' : '',
+        area: cell(raw, map.area) || '—', gov: cell(raw, map.gov) || '—',
+        tl: cell(raw, map.tl) || '—', team: '',
+        emp: emp, hrid: cell(raw, map.hrid),
         note: cell(raw, map.note), up: '', demo: false
-      });
+      };
+      if (shape === 'split') {
+        var tot = numCell(raw, map.n), st = numCell(raw, map.cStore), vi = numCell(raw, map.cVisit);
+        var missS = map.cStore < 0, missV = map.cVisit < 0;
+        if (missS || missV) {
+          flagged.push({ emp: emp, d: d, n: tot, st: st, vi: vi, miss: (missS ? 'Store ' : '') + (missV ? 'visit' : '') });
+        } else if (st + vi !== tot) {
+          errors.push({ emp: emp, d: d, n: tot, st: st, vi: vi, diff: tot - (st + vi) });
+          return;
+        }
+        if (st) out.push(Object.assign({}, base, { id: base.id + 's', n: st, src: 'Store' }));
+        if (vi) out.push(Object.assign({}, base, { id: base.id + 'v', n: vi, src: 'Visit' }));
+        if (!st && !vi) bad++;
+      } else {
+        var srcRaw = cell(raw, map.src);
+        var k = map.src >= 0 ? A.srcOf({ src: srcRaw }) : U.defSrc;
+        out.push(Object.assign({}, base, { n: numCell(raw, map.n), src: k === 'store' ? 'Store' : k === 'visit' ? 'Visit' : '' }));
+      }
     });
-    U.parsed = { rows: out, bad: bad };
+    U.parsed = { rows: out, bad: bad, shape: shape, errors: errors, flagged: flagged };
     if (!U.teamMode) U.teamMode = defaultTeamMode();
     stamp();
     return U.parsed;
@@ -180,6 +214,28 @@
     }).join('') + '</div>';
   }
 
+  function shapeUI() {
+    var shape = U.shape || 'rows';
+    var auto = detectShape();
+    var seg = '<div class="seg">' +
+      '<button data-shape="split" class="' + (shape === 'split' ? 'on' : '') + '">' + t('إجمالي + ستور + فيزيت', 'Total + Store + Visit') + '</button>' +
+      '<button data-shape="rows" class="' + (shape === 'rows' ? 'on' : '') + '">' + t('سطر لكل طلب بعمود مصدر', 'One row per request') + '</button>' +
+      '</div>';
+    var note = auto === 'split'
+      ? t('الشيت فيه عمود ستور/فيزيت — كل سطر إجمالي متقسم على الاتنين.', 'The sheet has Store/Visit columns — each row is a total split in two.')
+      : t('الشيت فيه عمود مصدر لكل سطر.', 'The sheet has a source column.');
+    var extra = '';
+    if (shape === 'rows' && U.map && U.map.src < 0) {
+      extra = '<div class="field" style="margin-top:10px"><label>' + t('مفيش عمود مصدر — كل الصفوف مصدرها', 'No source column — every row counts as') + '</label>' +
+        '<select id="selDefSrc">' +
+        '<option value="visit"' + (U.defSrc === 'visit' ? ' selected' : '') + '>' + A.T('visit') + '</option>' +
+        '<option value="store"' + (U.defSrc === 'store' ? ' selected' : '') + '>' + A.T('store') + '</option>' +
+        '</select></div>';
+    }
+    return '<div class="field"><label>' + t('شكل الشيت', 'Sheet shape') + '</label>' + seg +
+      '<div class="note" style="margin-top:8px">' + note + '</div>' + extra + '</div>';
+  }
+
   function teamUI() {
     var k = knownTeams();
     var hasTl = sheetHasTl();
@@ -204,29 +260,39 @@
   function previewTable() {
     var p = U.parsed, rows = p.rows.slice(0, 12);
     var head = '<tr><th>' + A.T('date') + '</th><th>' + A.T('team') + '</th><th>' + A.T('areaName') + '</th>' +
-      '<th>' + A.T('empName') + '</th><th>' + A.T('count') + '</th><th>' + A.T('source') + '</th></tr>';
+      '<th>' + A.T('gov') + '</th><th>' + A.T('empName') + '</th><th>' + A.T('count') + '</th><th>' + A.T('source') + '</th></tr>';
     var body = rows.map(function (r) {
-      var cls = A.srcOf(r) === 'visit' ? 'v' : A.srcOf(r) === 'branch' ? 'b' : 'o';
+      var cls = A.srcOf(r) === 'visit' ? 'v' : A.srcOf(r) === 'store' ? 'b' : 'o';
       return '<tr><td class="num">' + r.d + '</td><td>' + A.esc(r.team) + '</td><td>' + A.esc(r.area) + '</td>' +
-        '<td>' + A.esc(r.emp) + '</td><td class="num">' + A.fmt(r.n) + '</td>' +
+        '<td>' + A.esc(r.gov) + '</td><td>' + A.esc(r.emp) + '</td><td class="num">' + A.fmt(r.n) + '</td>' +
         '<td><span class="pill ' + cls + '">' + A.T(A.srcOf(r)) + '</span></td></tr>';
     }).join('');
-    var more = p.rows.length > 12 ? '<tr><td colspan="6" style="color:var(--muted)">+ ' + (p.rows.length - 12) + ' ' + A.T('rowsWord') + '</td></tr>' : '';
+    var more = p.rows.length > 12 ? '<tr><td colspan="7" style="color:var(--muted)">+ ' + (p.rows.length - 12) + ' ' + A.T('rowsWord') + '</td></tr>' : '';
     return '<div class="tablewrap"><table class="pv"><thead>' + head + '</thead><tbody>' + body + more + '</tbody></table></div>';
   }
 
   function summary() {
     var p = U.parsed;
     var tot = p.rows.reduce(function (a, r) { return a + r.n; }, 0);
-    var dates = {}, teams = {};
-    p.rows.forEach(function (r) { dates[r.d] = 1; teams[r.team] = 1; });
+    var st = p.rows.filter(function (r) { return A.srcOf(r) === 'store'; }).reduce(function (a, r) { return a + r.n; }, 0);
+    var vi = p.rows.filter(function (r) { return A.srcOf(r) === 'visit'; }).reduce(function (a, r) { return a + r.n; }, 0);
+    var dates = {};
+    p.rows.forEach(function (r) { dates[r.d] = 1; });
     return '<div class="kpis" style="margin-top:10px">' +
-      '<div class="card kpi"><i class="accent a-teal"></i><div class="lbl">' + A.T('rowsWord') + '</div>' +
-      '<div class="val num">' + A.fmt(p.rows.length) + '</div><div class="sub">' + A.T('toSave') + '</div></div>' +
-      '<div class="card kpi"><i class="accent a-orange"></i><div class="lbl">' + A.T('totalWord') + '</div>' +
+      '<div class="card kpi"><i class="accent a-teal"></i><div class="lbl">' + A.T('totalWord') + '</div>' +
       '<div class="val num">' + A.fmt(tot) + '</div><div class="sub">' + Object.keys(dates).length + ' ' + A.T('day') + '</div></div>' +
-      '</div>' + (p.bad ? '<div class="note" style="margin-top:8px">' + p.bad +
-        t(' صف مش مقروء (تاريخ أو موظف ناقص) — هيتجاهل.', ' unreadable rows (missing date or employee) will be skipped.') + '</div>' : '');
+      '<div class="card kpi"><i class="accent a-orange"></i><div class="lbl">' + A.T('colStore') + '</div>' +
+      '<div class="val num">' + A.fmt(st) + '</div></div>' +
+      '<div class="card kpi"><i class="accent a-sky"></i><div class="lbl">' + A.T('colVisit') + '</div>' +
+      '<div class="val num">' + A.fmt(vi) + '</div></div>' +
+      '</div>' +
+      ((p.errors && p.errors.length) ? '<div class="errbox" style="margin-top:8px">' +
+        t('مش هينفع تحفظ: ', 'Cannot save: ') + p.errors.length +
+        t(' سطر فيهم ستور + فيزيت مش مساوي للإجمالي.', ' rows where Store + Visit does not equal the total.') + '</div>' : '') +
+      ((p.flagged && p.flagged.length) ? '<div class="note" style="margin-top:8px">' + p.flagged.length +
+        t(' سطر ناقص فيه عمود (اتحسب 0) — راجعه.', ' rows missing a column (counted as 0).') + '</div>' : '') +
+      (p.bad ? '<div class="note" style="margin-top:8px">' + p.bad +
+        t(' صف مش مقروء — هيتجاهل.', ' unreadable rows will be skipped.') + '</div>' : '');
   }
 
   window.renderUpload = function () {
@@ -246,6 +312,8 @@
     if (U.parsed) {
       body += '<div class="sec"><h2>' + A.T('team') + '</h2><span class="hint">' + A.esc(U.fileName) + '</span></div>' +
         '<div class="card" style="padding:10px">' + teamUI() + '</div>' +
+        '<div class="sec"><h2>' + t('شكل الشيت', 'Sheet shape') + '</h2></div>' +
+        '<div class="card" style="padding:10px">' + shapeUI() + '</div>' +
         '<div class="sec"><h2>' + A.T('mapTitle') + '</h2></div>' +
         '<p style="margin:0 0 8px;color:var(--muted);font-size:12px">' + A.T('mapSub') + '</p>' +
         '<div class="card" style="padding:10px">' + mapUI() + '</div>' +
@@ -278,6 +346,7 @@
           var saved = fromSaved(U.headers);
           if (saved) U.map = saved;
         }
+        U.shape = detectShape();
         U.teamMode = ''; U.teamName = '';
         normalize(); A.render();
       }).catch(function (err) {
@@ -286,8 +355,8 @@
     };
     var tpl = document.getElementById('btnTpl');
     if (tpl) tpl.onclick = function () {
-      var head = ['Date', 'Area', 'Team Leader', 'Employee Name', 'HRID', 'Requests Count', 'Source', 'Notes'];
-      var ex = [A.todayISO(), 'Upper Egypt', 'Ahmed Saber', 'Mohamed Sayed', 'HR1001', 7, 'Visit', ''];
+      var head = ['Date', 'Area', 'Team Leader', 'Employee Name', 'HRID', 'Requests Count', 'Store', 'visit', 'Notes'];
+      var ex = [A.todayISO(), 'Canal', 'Ahmed Saber', 'Mohamed Sayed', 'HR1001', 3, 1, 2, ''];
       var blob = window.XL.buildXlsx([{ name: 'Requests', rows: [head, ex] }]);
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -301,10 +370,16 @@
         normalize(); A.render();
       };
     }
+    var segs = document.querySelectorAll('[data-shape]');
+    for (var q = 0; q < segs.length; q++) {
+      segs[q].onclick = function () { U.shape = this.getAttribute('data-shape'); normalize(); A.render(); };
+    }
     var st = document.getElementById('selTeam');
     if (st) st.onchange = function () { U.teamMode = this.value; if (this.value !== '__new__') U.teamName = ''; stamp(); A.render(); };
     var it = document.getElementById('inpTeam');
     if (it) it.oninput = function () { U.teamName = this.value; stamp(); };
+    var ds = document.getElementById('selDefSrc');
+    if (ds) ds.onchange = function () { U.defSrc = this.value; normalize(); A.render(); };
     var sm = document.getElementById('selMode');
     if (sm) sm.onchange = function () { U.mode = this.value; };
     var bs = document.getElementById('btnSaveFile');
@@ -320,7 +395,7 @@
       var k = A.rowKey(r);
       var hit = map[k];
       if (hit) {
-        hit.n += r.n; hit.rev += r.rev; hit.pos += r.pos; hit.leads += r.leads;
+        hit.n += r.n;
         if (r.note && String(hit.note).indexOf(r.note) < 0) hit.note = (hit.note ? hit.note + ' · ' : '') + r.note;
         dup++;
       } else {
@@ -373,12 +448,10 @@
     inc.rows.forEach(function (r, i) {
       var hit = idx[A.rowKey(r)];
       if (hit) {
-        if (mode === 'merge') {
-          hit.n = A.num(hit.n) + r.n;
-          hit.rev = A.dec(hit.rev) + r.rev; hit.pos = A.dec(hit.pos) + r.pos; hit.leads = A.dec(hit.leads) + r.leads;
-        } else {
-          hit.n = r.n; hit.rev = r.rev; hit.pos = r.pos; hit.leads = r.leads;
-          hit.area = r.area || hit.area; hit.tl = r.tl || hit.tl;
+        if (mode === 'merge') hit.n = A.num(hit.n) + r.n;
+        else {
+          hit.n = r.n;
+          hit.area = r.area || hit.area; hit.gov = r.gov || hit.gov; hit.tl = r.tl || hit.tl;
           hit.hrid = r.hrid || hit.hrid; hit.team = r.team || hit.team;
           if (r.note) hit.note = r.note;
         }
@@ -405,9 +478,27 @@
     };
   }
 
+  function showErrors(list) {
+    var sheet = document.getElementById('sheet');
+    sheet.innerHTML = '<div class="panel"><h3>' + t('السطور فيها فرق', 'Rows do not add up') + '</h3>' +
+      '<p>' + t('ستور + فيزيت لازم يساوي الإجمالي. صحّح الشيت وارفعه تاني — مفيش حاجة اتحفظت.',
+        'Store + Visit must equal the total. Fix the sheet and upload again — nothing was saved.') + '</p>' +
+      '<div class="list">' + list.slice(0, 40).map(function (x) {
+        return '<div class="rowline"><span>' + A.esc(x.emp) + ' <small style="color:var(--muted)">' + A.esc(x.d) + '</small></span>' +
+          '<b class="num" dir="ltr">' + A.fmt(x.n) + ' ≠ ' + A.fmt(x.st) + ' + ' + A.fmt(x.vi) +
+          ' <span style="color:var(--red)">(' + (x.diff > 0 ? '+' : '') + A.fmt(x.diff) + ')</span></b></div>';
+      }).join('') + '</div>' +
+      '<div class="btnrow"><button class="btn wide" id="eClose">' + A.T('close') + '</button></div></div>';
+    sheet.hidden = false;
+    function close() { sheet.hidden = true; sheet.innerHTML = ''; }
+    sheet.onclick = function (e) { if (e.target === sheet) close(); };
+    document.getElementById('eClose').onclick = close;
+  }
+
   function saveFile() {
     var p = U.parsed;
     if (!p || !p.rows.length) { A.toast(A.T('badFile'), true); return; }
+    if (p.errors && p.errors.length) { showErrors(p.errors); return; }
     if (REQUIRED.some(function (k) { return !U.map || U.map[k] < 0; })) { A.toast(A.T('noCols'), true); return; }
     if (U.teamMode === '__new__' && !String(U.teamName || '').trim()) { A.toast(A.T('noTeam'), true); return; }
     showConfirm(buildPlan());
@@ -441,7 +532,7 @@
         var diff = x.after - x.before;
         return '<div class="cmp"><div class="k">' + A.esc(x.d) + '</div>' +
           '<div class="a num">' + A.fmt(x.before) + '</div>' +
-          '<div class="dd ' + (diff > 0 ? 'up' : diff < 0 ? 'dn' : 'fl') + '">' +
+          '<div class="dd ' + (diff > 0 ? 'up' : diff < 0 ? 'dn' : 'fl') + '" dir="ltr">' +
           (diff > 0 ? '+' : diff < 0 ? '−' : '') + A.fmt(Math.abs(diff)) + '</div>' +
           '<div class="b num">' + A.fmt(x.after) + '</div></div>';
       }).join('') + '</div>' +
