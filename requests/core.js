@@ -1,0 +1,342 @@
+/* core.js — state, storage, i18n, helpers, aggregation, navigation */
+(function () {
+  'use strict';
+  var KEY = 'ueo_requests_v1';
+
+  var AR = {
+    appTitle: 'عدد الطلبات', appSub: 'Upper Egypt Outdoor · Area Manager',
+    navHome: 'الرئيسية', navUpload: 'رفع ملف', navAdd: 'إضافة', navHistory: 'السجل', back: 'رجوع',
+    kpiToday: 'إجمالي طلبات اليوم', kpiVisit: 'من زيارات', kpiBranch: 'من فروع', kpiMonth: 'تراكمي الشهر',
+    kpiEmps: 'موظفين جابوا طلبات', kpiTop: 'أعلى أريا', kpiLow: 'أقل أريا',
+    hierarchy: 'التقسيم: أريا ← تيم ليدر ← موظف', tapHint: 'اضغط على أي أريا أو تيم ليدر لعرض التفاصيل',
+    all: 'الكل', visit: 'زيارة', branch: 'فرع', other: 'غير محدد', source: 'المصدر',
+    filterSrc: 'المصدر', filterArea: 'الأريا', filterTl: 'التيم ليدر',
+    colToday: 'اليوم', colMonth: 'الشهر', colShare: 'من الإجمالي', colDelta: 'الفرق',
+    empty: 'مفيش بيانات للتاريخ ده. ارفع ملف أو ضيف سطر.',
+    emptyAreas: 'مفيش بيانات مطابقة للفلاتر.',
+    uploadTitle: 'رفع ملف الطلبات', uploadSub: 'Excel (xlsx) أو CSV — الأعمدة الثابتة: التاريخ · الأريا · التيم ليدر · اسم الموظف · HRID · عدد الطلبات · المصدر · اسم الفرع · ملاحظات',
+    pickFile: 'اختر ملف', orDemo: 'بيانات تجريبية', fileHint: 'الملف بيتقري على الموبايل بس — مش بيتبعت لأي سيرفر.',
+    mapTitle: 'مطابقة الأعمدة', mapSub: 'الأعمدة اتعرّفت تلقائيًا. راجعها وعدّل لو محتاج.', autoOk: 'تم التعرف تلقائيًا',
+    previewTitle: 'مراجعة قبل الحفظ', confirmSave: 'حفظ البيانات', cancel: 'إلغاء',
+    rowsWord: 'صف', toSave: 'هيتحفظ', totalWord: 'إجمالي الطلبات',
+    savedOk: 'تم حفظ البيانات', dupMerged: 'تم دمج صفوف مكررة',
+    addTitle: 'إضافة سطر', save: 'حفظ', date: 'التاريخ', count: 'عدد الطلبات', branchName: 'اسم الفرع (اختياري)',
+    note: 'ملاحظات', hrid: 'HRID', empName: 'اسم الموظف', areaName: 'الأريا', tlName: 'التيم ليدر',
+    added: 'تمت الإضافة', needFields: 'اكمل: التاريخ والأريا والتيم ليدر والموظف والعدد',
+    settings: 'الإعدادات', demoData: 'بيانات تجريبية', clearDemo: 'مسح البيانات التجريبية',
+    clearAll: 'مسح كل البيانات', backup: 'نسخة احتياطية (ملف)', restore: 'استرجاع نسخة', close: 'إغلاق',
+    demoOn: 'اتضافت بيانات تجريبية', cleared: 'اتمسحت البيانات',
+    history: 'سجل الأيام', compare: 'مقارنة يومين', comparePick: 'اختار يومين للمقارنة',
+    today: 'اليوم', month: 'الشهر', share: 'من الإجمالي', diff: 'الفرق عن اليوم السابق',
+    day: 'يوم', requests: 'طلب', noData: 'لا يوجد',
+    image: 'صورة الداشبورد', excel: 'تصدير Excel', sharing: 'جاري تجهيز الصورة…',
+    imgNote: 'الصورة بتتجهز من الداش بورد والجداول الظاهرة، وتتبعت على واتساب من زرار المشاركة.',
+    confirmClear: 'متأكد؟ ده هيمسح كل البيانات المسجلة.',
+    area: 'أريا', tl: 'تيم ليدر', employee: 'موظف', areas: 'أريا', tls: 'تيم ليدر', emps: 'موظفين',
+    needFile: 'اختار ملف أول', badFile: 'مش عارف أقرا الملف ده', noCols: 'لازم تحدد عمود التاريخ والموظف وعدد الطلبات',
+    srcUnknown: 'غير محدد', pageTitle: 'عدد الطلبات'
+  };
+  var EN = {
+    appTitle: 'Daily Requests', appSub: 'Upper Egypt Outdoor · Area Manager',
+    navHome: 'Home', navUpload: 'Upload', navAdd: 'Add', navHistory: 'History', back: 'Back',
+    kpiToday: "Today's total", kpiVisit: 'From visits', kpiBranch: 'From branches', kpiMonth: 'Month to date',
+    kpiEmps: 'Employees with requests', kpiTop: 'Top area', kpiLow: 'Lowest area',
+    hierarchy: 'Area → Team leader → Employee', tapHint: 'Tap an area or team leader to drill down',
+    all: 'All', visit: 'Visit', branch: 'Branch', other: 'Unspecified', source: 'Source',
+    filterSrc: 'Source', filterArea: 'Area', filterTl: 'Team leader',
+    colToday: 'Today', colMonth: 'Month', colShare: 'Share', colDelta: 'Δ',
+    empty: 'No data for this date. Upload a file or add a row.',
+    emptyAreas: 'No rows match the filters.',
+    uploadTitle: 'Upload requests file', uploadSub: 'Excel (xlsx) or CSV — fixed columns: Date · Area · Team leader · Employee · HRID · Requests · Source · Branch · Notes',
+    pickFile: 'Choose file', orDemo: 'Demo data', fileHint: 'The file is read on your phone only — never uploaded to a server.',
+    mapTitle: 'Column mapping', mapSub: 'Columns detected automatically. Review and adjust if needed.', autoOk: 'Auto-detected',
+    previewTitle: 'Review before saving', confirmSave: 'Save data', cancel: 'Cancel',
+    rowsWord: 'rows', toSave: 'will be saved', totalWord: 'Total requests',
+    savedOk: 'Data saved', dupMerged: 'duplicate rows merged',
+    addTitle: 'Add a row', save: 'Save', date: 'Date', count: 'Requests', branchName: 'Branch name (optional)',
+    note: 'Notes', hrid: 'HRID', empName: 'Employee', areaName: 'Area', tlName: 'Team leader',
+    added: 'Row added', needFields: 'Fill date, area, team leader, employee and count',
+    settings: 'Settings', demoData: 'Demo data', clearDemo: 'Clear demo data',
+    clearAll: 'Clear all data', backup: 'Backup file', restore: 'Restore backup', close: 'Close',
+    demoOn: 'Demo data added', cleared: 'Data cleared',
+    history: 'Daily history', compare: 'Compare two days', comparePick: 'Pick two days to compare',
+    today: 'Today', month: 'Month', share: 'Share', diff: 'Change vs previous day',
+    day: 'day', requests: 'requests', noData: 'none',
+    image: 'Dashboard image', excel: 'Export Excel', sharing: 'Preparing image…',
+    imgNote: 'The image is built from the dashboard and visible tables, then shared to WhatsApp.',
+    confirmClear: 'Sure? This deletes all saved data.',
+    area: 'Area', tl: 'Team leader', employee: 'Employee', areas: 'Areas', tls: 'Team leaders', emps: 'Employees',
+    needFile: 'Pick a file first', badFile: 'Could not read this file', noCols: 'Map date, employee and requests',
+    srcUnknown: 'Unspecified', pageTitle: 'Daily Requests'
+  };
+
+  var T = function (k) {
+    var d = S.lang === 'ar' ? AR : EN;
+    return d[k] || (AR[k] || k);
+  };
+
+  /* ---------- dates ---------- */
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function todayISO() { return iso(new Date()); }
+  function addDays(s, n) {
+    var p = String(s).split('-');
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    d.setDate(d.getDate() + n);
+    return iso(d);
+  }
+  function monthStart(s) { return s.slice(0, 7) + '-01'; }
+  function fmtDay(s) {
+    var p = String(s).split('-');
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    var wd = S.lang === 'ar' ? ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][d.getDay()] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()];
+    return wd + ' ' + (+p[2]) + '/' + (+p[1]) + '/' + p[0];
+  }
+  function shortDay(s) {
+    var p = String(s).split('-');
+    return (+p[2]) + '/' + (+p[1]);
+  }
+
+  /* ---------- numbers ---------- */
+  function num(v) {
+    var n = typeof v === 'number' ? v : parseInt(String(v).replace(/[^\d-]/g, ''), 10);
+    return isFinite(n) ? n : 0;
+  }
+  function fmt(n) { return num(n).toLocaleString('en-US'); }
+  function pct(a, b) { return b ? Math.round((a / b) * 100) : 0; }
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function norm(s) {
+    return String(s || '').replace(/[\u064B-\u0652\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا')
+      .replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
+  }
+  function normKey(s) { return norm(s).toLowerCase(); }
+
+  /* ---------- source ---------- */
+  function srcOf(r) {
+    var v = normKey(r.src);
+    if (/زيار|visit|field/.test(v)) return 'visit';
+    if (/فرع|branch|store|outlet/.test(v)) return 'branch';
+    return 'other';
+  }
+
+  /* ---------- state ---------- */
+  var S = {
+    rows: [], mapping: null, lang: 'ar', theme: 'dark', demo: false,
+    view: 'home', date: todayISO(), f: { src: '', area: '', tl: '' },
+    nav: { area: '', tl: '' }, stack: [], restored: false
+  };
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        v: 1, rows: S.rows, mapping: S.mapping, lang: S.lang, theme: S.theme,
+        demo: S.demo, date: S.date
+      }));
+    } catch (e) { toast('Storage full?', true); }
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (o && Array.isArray(o.rows)) {
+        S.rows = o.rows.map(function (r, i) {
+          return {
+            id: r.id || ('r' + i), d: r.d || '', area: r.area || '', tl: r.tl || '',
+            emp: r.emp || '', hrid: r.hrid || '', n: num(r.n), src: r.src || '', branch: r.branch || '', note: r.note || '', demo: !!r.demo
+          };
+        });
+        S.mapping = o.mapping || null; S.lang = o.lang || 'ar'; S.theme = o.theme || 'dark';
+        S.demo = !!o.demo; S.date = o.date || todayISO(); S.restored = true;
+      }
+    } catch (e) { }
+  }
+
+  /* ---------- aggregation ---------- */
+  function pass(r, f) {
+    if (f.src && srcOf(r) !== f.src) return false;
+    if (f.area && r.area !== f.area) return false;
+    if (f.tl && r.tl !== f.tl) return false;
+    return true;
+  }
+  function dayRows(date, f) {
+    f = f || S.f;
+    return S.rows.filter(function (r) { return r.d === date && pass(r, f); });
+  }
+  function monthRows(date, f) {
+    f = f || S.f;
+    var m = date.slice(0, 7);
+    return S.rows.filter(function (r) { return r.d.slice(0, 7) === m && r.d <= date && pass(r, f); });
+  }
+  function total(rows) { return rows.reduce(function (a, r) { return a + num(r.n); }, 0); }
+  function bySrc(rows, s) { return total(rows.filter(function (r) { return srcOf(r) === s; })); }
+
+  function groupBy(rows, keyFn) {
+    var map = {}, order = [];
+    rows.forEach(function (r) {
+      var k = keyFn(r);
+      if (!map[k]) { map[k] = { key: k, n: 0, v: 0, b: 0, rows: [] }; order.push(k); }
+      map[k].n += num(r.n);
+      var s = srcOf(r);
+      if (s === 'visit') map[k].v += num(r.n); else if (s === 'branch') map[k].b += num(r.n);
+      map[k].rows.push(r);
+    });
+    return order.map(function (k) { return map[k]; });
+  }
+
+  function empKey(r) { return r.hrid ? ('h:' + r.hrid) : ('n:' + normKey(r.emp)); }
+
+  function build(date, f) {
+    f = f || S.f;
+    var prevDate = addDays(date, -1);
+    var dRows = dayRows(date, f), pRows = dayRows(prevDate, f), mRows = monthRows(date, f);
+    var dTot = total(dRows), mTot = total(mRows);
+    var prevTot = total(pRows);
+    var areas = groupBy(dRows, function (r) { return r.area || '—'; }).map(function (g) {
+      var p = total(dayRows(prevDate, { src: f.src, area: g.key, tl: f.tl }));
+      var m = total(monthRows(date, { src: f.src, area: g.key, tl: f.tl }));
+      return { name: g.key, n: g.n, v: g.v, b: g.b, prev: p, delta: g.n - p, month: m, share: pct(g.n, dTot) };
+    }).sort(function (a, b) { return b.n - a.n; });
+
+    var emps = {};
+    dRows.forEach(function (r) { if (num(r.n) > 0) emps[empKey(r)] = 1; });
+
+    var tls = groupBy(dRows, function (r) { return (r.area || '—') + '\u0001' + (r.tl || '—'); });
+
+    return {
+      date: date, prevDate: prevDate, dTot: dTot, prevTot: prevTot, delta: dTot - prevTot,
+      visit: bySrc(dRows, 'visit'), branch: bySrc(dRows, 'branch'), other: bySrc(dRows, 'other'),
+      month: mTot, empCount: Object.keys(emps).length, areas: areas, tlsRaw: tls,
+      dRows: dRows, mRows: mRows, pTot: prevTot,
+      top: areas[0] || null, low: areas.length ? areas[areas.length - 1] : null
+    };
+  }
+
+  /* ---------- ui helpers ---------- */
+  var toastTimer;
+  function toast(msg, isErr) {
+    var el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'toast' + (isErr ? ' err' : '');
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.hidden = true; }, 2600);
+  }
+
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', S.theme);
+    var b = document.getElementById('btnTheme');
+    if (b) b.classList.toggle('on', S.theme === 'light');
+  }
+  function applyLang() {
+    document.documentElement.lang = S.lang;
+    document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+    var b = document.getElementById('btnLang');
+    if (b) b.textContent = S.lang === 'ar' ? 'EN' : 'ع';
+    document.title = T('appTitle') + ' · Upper Egypt Outdoor';
+    var nodes = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < nodes.length; i++) {
+      var k = nodes[i].getAttribute('data-i18n');
+      nodes[i].textContent = T(k);
+    }
+  }
+
+  /* ---------- navigation ---------- */
+  function go(view, opts) {
+    opts = opts || {};
+    if (S.view !== view || opts.push !== false) {
+      S.stack.push({ view: S.view, nav: JSON.parse(JSON.stringify(S.nav)), date: S.date });
+      try { history.pushState({ v: view }, '', '#' + view); } catch (e) { }
+    }
+    S.view = view;
+    if (opts.nav) S.nav = opts.nav;
+    render();
+  }
+  function back() {
+    var prev = S.stack.pop();
+    if (!prev) { if (S.view !== 'home') { S.view = 'home'; S.nav = { area: '', tl: '' }; render(); } return; }
+    S.view = prev.view; S.nav = prev.nav || { area: '', tl: '' }; S.date = prev.date || S.date;
+    render();
+  }
+  window.addEventListener('popstate', function () {
+    var prev = S.stack.pop();
+    if (prev) { S.view = prev.view; S.nav = prev.nav || { area: '', tl: '' }; render(); }
+    else if (S.view !== 'home') { S.view = 'home'; S.nav = { area: '', tl: '' }; render(); }
+  });
+
+  function setBack(label) {
+    var bar = document.getElementById('backbar');
+    if (S.view === 'home') { bar.hidden = true; return; }
+    bar.hidden = false;
+    document.getElementById('backLabel').textContent = T('back');
+    document.getElementById('crumb').textContent = label || '';
+  }
+  function setTabs(view) {
+    var tabs = document.querySelectorAll('.tab');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].classList.toggle('active', tabs[i].getAttribute('data-nav') === view);
+    }
+  }
+
+  function render() {
+    var host = document.getElementById('screen');
+    if (!host) return;
+    applyLang();
+    var html = '';
+    if (S.view === 'home') html = window.renderHome ? window.renderHome() : '';
+    else if (S.view === 'upload') html = window.renderUpload ? window.renderUpload() : '';
+    else if (S.view === 'add') html = window.renderAdd ? window.renderAdd() : '';
+    else if (S.view === 'history') html = window.renderHistory ? window.renderHistory() : '';
+    else if (S.view === 'compare') html = window.renderCompare ? window.renderCompare() : '';
+    host.innerHTML = html;
+    setTabs(S.view);
+    setBack(S.crumb || '');
+    if (window.afterRender) window.afterRender();
+    window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+  }
+
+  /* ---------- boot ---------- */
+  function boot() {
+    load();
+    applyTheme(); applyLang();
+    var bl = document.getElementById('btnLang');
+    if (bl) bl.addEventListener('click', function () {
+      S.lang = S.lang === 'ar' ? 'en' : 'ar'; save(); render();
+    });
+    var bt = document.getElementById('btnTheme');
+    if (bt) bt.addEventListener('click', function () {
+      S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); save();
+    });
+    var bs = document.getElementById('btnSettings');
+    if (bs) bs.addEventListener('click', function () { if (window.openSettings) window.openSettings(); });
+    var bb = document.getElementById('btnBack');
+    if (bb) bb.addEventListener('click', function () { back(); });
+    var tabs = document.querySelectorAll('.tab');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].addEventListener('click', function () {
+        var v = this.getAttribute('data-nav');
+        S.nav = { area: '', tl: '' };
+        if (S.view === v) { render(); return; }
+        S.stack = []; S.view = v; render();
+      });
+    }
+    render();
+  }
+
+  window.APP = {
+    S: S, T: T, save: save, load: load, render: render, go: go, back: back, toast: toast,
+    build: build, dayRows: dayRows, monthRows: monthRows, total: total, bySrc: bySrc,
+    groupBy: groupBy, empKey: empKey, srcOf: srcOf,
+    fmt: fmt, num: num, pct: pct, esc: esc, norm: norm, normKey: normKey,
+    todayISO: todayISO, addDays: addDays, monthStart: monthStart, iso: iso,
+    fmtDay: fmtDay, shortDay: shortDay, applyLang: applyLang, applyTheme: applyTheme,
+    pass: pass
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
