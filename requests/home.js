@@ -1,68 +1,63 @@
-/* home.js — dashboard, hierarchy, filters, settings sheet, demo data */
+/* home.js — dashboard in his reference-sheet style + hierarchy drill-down */
 (function () {
   'use strict';
   var A = window.APP;
 
+  var ICONS = {
+    req: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/></svg>',
+    vis: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 4-5 5 4"/><path d="M3 21h18"/></svg>',
+    brn: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16l-1 11H5z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg>',
+    pct: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 5 5 19"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>',
+    emp: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg>',
+    day: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+    area: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>',
+    tl: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5"/><path d="M16 7.5a2.6 2.6 0 0 1 0 5M18 19c0-2-.8-3.4-2-4.4"/></svg>',
+    person: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.2"/><path d="M5.5 20c0-3.4 2.9-5.5 6.5-5.5s6.5 2.1 6.5 5.5"/></svg>'
+  };
+
+  function donut(pct, color) {
+    var r = 8, c = 2 * Math.PI * r;
+    var p = Math.max(0, Math.min(100, pct || 0));
+    var off = c * (1 - p / 100);
+    return '<svg class="donut" viewBox="0 0 22 22" aria-hidden="true">' +
+      '<circle cx="11" cy="11" r="' + r + '" fill="none" stroke="var(--surface3)" stroke-width="3.4"/>' +
+      '<circle cx="11" cy="11" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="3.4" ' +
+      'stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" ' +
+      'stroke-linecap="round" transform="rotate(-90 11 11)"/></svg>';
+  }
   function chev() {
-    return '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+    return '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
   }
-  function deltaHTML(d) {
-    if (!d) return '<span class="delta fl">0</span>';
-    return '<span class="delta ' + (d > 0 ? 'up' : 'dn') + '">' + (d > 0 ? '+' : '−') + A.fmt(Math.abs(d)) + '</span>';
-  }
-  function srcBadges(v, b, o) {
-    var out = '';
-    if (v) out += '<span class="badge visit">' + A.T('visit') + ' ' + A.fmt(v) + '</span>';
-    if (b) out += '<span class="badge branch">' + A.T('branch') + ' ' + A.fmt(b) + '</span>';
-    if (o) out += '<span class="badge other">' + A.T('other') + ' ' + A.fmt(o) + '</span>';
-    return out;
-  }
-  function shareHTML(p) {
-    return '<div class="share"><div class="bar"><i style="width:' + Math.min(100, p) + '%"></i></div><b>' + p + '%</b></div>';
+  function daysInMonth(date) {
+    var m = date.slice(0, 7), seen = {};
+    A.S.rows.forEach(function (r) { if (r.d.slice(0, 7) === m && r.d <= date) seen[r.d] = 1; });
+    return Object.keys(seen).length;
   }
 
-  function extremes(d) {
-    if (d.areas.length > 1) return { single: false, top: d.areas[0], low: d.areas[d.areas.length - 1] };
-    var g = A.groupBy(d.dRows, function (r) { return r.tl || '—'; }).sort(function (a, b) { return b.n - a.n; });
-    if (g.length > 1) return { single: true, top: { name: g[0].key, n: g[0].n }, low: { name: g[g.length - 1].key, n: g[g.length - 1].n } };
-    return { single: false, top: d.top, low: d.low };
+  function titleBar() {
+    var lvl = !A.S.f.area ? A.T('areas') : (!A.S.f.tl ? A.T('tls') : A.T('emps'));
+    var t = A.S.lang === 'ar' ? ('تحليل عدد الطلبات — ' + lvl) : ('Requests Analysis — ' + lvl);
+    return '<div class="rtitle"><i class="ln l"></i><h1>' + A.esc(t) + '</h1><i class="ln r"></i></div>';
   }
 
-  function kpis(d) {
-    var tot = d.dTot, prev = d.prevTot;
-    var ex = extremes(d);
-    var lTop = ex.single ? (A.S.lang === 'ar' ? 'أعلى تيم ليدر' : 'Top team leader') : A.T('kpiTop');
-    var lLow = ex.single ? (A.S.lang === 'ar' ? 'أقل تيم ليدر' : 'Lowest team leader') : A.T('kpiLow');
-    var topLow = '';
-    if (ex.top && ex.low && ex.top.name !== ex.low.name) {
-      topLow = '<div class="pair">' +
-        '<div><span>' + lTop + '</span><b>' + A.esc(ex.top.name) + ' · ' + A.fmt(ex.top.n) + '</b></div>' +
-        '<div><span>' + lLow + '</span><b>' + A.esc(ex.low.name) + ' · ' + A.fmt(ex.low.n) + '</b></div></div>';
-    } else if (ex.top) {
-      topLow = '<div class="pair"><div><span>' + lTop + '</span><b>' + A.esc(ex.top.name) + ' · ' + A.fmt(ex.top.n) + '</b></div></div>';
-    }
-    return '<div class="kpis">' +
-      '<div class="card kpi tot wide"><i class="accent a-teal"></i>' +
-      '<div class="lbl">' + A.T('kpiToday') + '</div>' +
-      '<div class="val num">' + A.fmt(tot) + '</div>' +
-      '<div class="sub">' + A.T('diff') + ' ' + deltaHTML(d.delta) + '</div></div>' +
-      '<div class="card kpi"><i class="accent a-sky"></i><div class="lbl">' + A.T('kpiVisit') + '</div>' +
-      '<div class="val num">' + A.fmt(d.visit) + '</div><div class="sub">' + A.pct(d.visit, tot) + '% ' + A.T('share') + '</div></div>' +
-      '<div class="card kpi"><i class="accent a-orange"></i><div class="lbl">' + A.T('kpiBranch') + '</div>' +
-      '<div class="val num">' + A.fmt(d.branch) + '</div><div class="sub">' + A.pct(d.branch, tot) + '% ' + A.T('share') + '</div></div>' +
-      '<div class="card kpi"><i class="accent a-navy"></i><div class="lbl">' + A.T('kpiMonth') + '</div>' +
-      '<div class="val num">' + A.fmt(d.month) + '</div><div class="sub">' + A.T('month') + ' ' + A.esc(S_monthLabel()) + '</div></div>' +
-      '<div class="card kpi"><i class="accent a-green"></i><div class="lbl">' + A.T('kpiEmps') + '</div>' +
-      '<div class="val num">' + A.fmt(d.empCount) + '</div><div class="sub">' + A.T('employee') + '</div></div>' +
-      '<div class="card kpi wide"><i class="accent a-burg"></i><div class="lbl">' + A.T('kpiTop') + ' / ' + A.T('kpiLow') + '</div>' +
-      (topLow || '<div class="sub">' + A.T('noData') + '</div>') + '</div>' +
-      '</div>';
+  function cards(d) {
+    var overall = d.prevTot ? Math.round((d.dTot / d.prevTot) * 100) : (d.dTot ? 100 : 0);
+    var items = [
+      ['c-req', ICONS.req, 'Total Requests', A.fmt(d.dTot)],
+      ['c-vis', ICONS.vis, 'Total Visits', A.fmt(d.visit)],
+      ['c-brn', ICONS.brn, 'Total Branches', A.fmt(d.branch)],
+      ['c-pct', ICONS.pct, 'Overall %', overall + '%'],
+      ['c-emp', ICONS.emp, 'Employees', A.fmt(d.empCount)],
+      ['c-day', ICONS.day, 'Days', A.fmt(daysInMonth(d.date))]
+    ];
+    return '<div class="cards6">' + items.map(function (it) {
+      return '<div class="card6 ' + it[0] + '"><span class="ic">' + it[1] + '</span>' +
+        '<span class="tx"><span class="lbl">' + it[2] + '</span><span class="val num">' + it[3] + '</span></span></div>';
+    }).join('') + '</div>';
   }
-  function S_monthLabel() { return A.shortDay(A.monthStart(A.S.date)) + ' → ' + A.shortDay(A.S.date); }
 
   function filterBar() {
-    var S = A.S;
-    var areas = {}, tls = {};
+    var S = A.S, areas = {}, tls = {};
     S.rows.forEach(function (r) {
       if (r.area) areas[r.area] = 1;
       if (r.tl && (!S.f.area || r.area === S.f.area)) tls[r.tl] = 1;
@@ -88,91 +83,78 @@
       '</div>';
   }
 
-  function hierarchy(d) {
-    var S = A.S, out = '';
-    if (!d.dRows.length) return '<div class="empty">' + A.T(S.f.area ? 'emptyAreas' : 'empty') + '</div>';
-
+  function levelRows(d) {
+    var S = A.S;
     if (!S.f.area) {
-      out += d.areas.map(function (a) {
-        return '<button class="row area" data-area="' + A.esc(a.name) + '">' +
-          '<div><div class="nm"><span class="t">' + A.esc(a.name) + '</span><span class="badge tlbadge">' + A.T('area') + '</span></div>' +
-          '<div class="meta">' + deltaHTML(a.delta) + srcBadges(a.v, a.b, 0) + '</div>' + shareHTML(a.share) + '</div>' +
-          '<div class="side"><div class="big num">' + A.fmt(a.n) + '</div><div class="lbl">' + A.T('colMonth') + ' ' + A.fmt(a.month) + '</div>' + chev() + '</div>' +
-          '</button>';
-      }).join('');
-    } else if (!S.f.tl) {
-      var tls = A.groupBy(d.dRows, function (r) { return r.tl || '—'; }).sort(function (x, y) { return y.n - x.n; });
-      out += tls.map(function (t) {
+      return { icon: ICONS.area, key: 'area', rows: d.areas.map(function (a) {
+        return { name: a.name, n: a.n, month: a.month, share: a.share, delta: a.delta };
+      }) };
+    }
+    if (!S.f.tl) {
+      var g = A.groupBy(d.dRows, function (r) { return r.tl || '—'; }).sort(function (x, y) { return y.n - x.n; });
+      return { icon: ICONS.tl, key: 'tl', rows: g.map(function (t) {
         var prev = A.total(A.dayRows(d.prevDate, { src: S.f.src, area: S.f.area, tl: t.key }));
         var m = A.total(A.monthRows(d.date, { src: S.f.src, area: S.f.area, tl: t.key }));
-        return '<button class="row tl" data-tl="' + A.esc(t.key) + '">' +
-          '<div><div class="nm"><span class="t">' + A.esc(t.key) + '</span><span class="badge tlbadge">' + A.T('tl') + '</span></div>' +
-          '<div class="meta">' + deltaHTML(t.n - prev) + srcBadges(t.v, t.b, 0) +
-          '<span class="badge">' + A.fmt(A.groupBy(t.rows, A.empKey).length) + ' ' + A.T('emps') + '</span></div>' +
-          shareHTML(A.pct(t.n, d.dTot)) + '</div>' +
-          '<div class="side"><div class="big num">' + A.fmt(t.n) + '</div><div class="lbl">' + A.T('colMonth') + ' ' + A.fmt(m) + '</div>' + chev() + '</div>' +
-          '</button>';
-      }).join('');
-    } else {
-      var emps = A.groupBy(d.dRows, A.empKey).sort(function (x, y) { return y.n - x.n; });
-      out += emps.map(function (e) {
-        var r0 = e.rows[0];
-        var prev = 0;
-        A.dayRows(d.prevDate, { src: S.f.src, area: S.f.area, tl: S.f.tl }).forEach(function (r) {
-          if (A.empKey(r) === e.key) prev += A.num(r.n);
-        });
-        var m = 0;
-        A.monthRows(d.date, { src: S.f.src, area: S.f.area, tl: S.f.tl }).forEach(function (r) {
-          if (A.empKey(r) === e.key) m += A.num(r.n);
-        });
-        return '<div class="row">' +
-          '<div><div class="nm"><span class="t">' + A.esc(r0.emp || '—') + '</span>' +
-          (r0.hrid ? '<span class="badge">' + A.esc(r0.hrid) + '</span>' : '') + '</div>' +
-          '<div class="meta">' + deltaHTML(e.n - prev) + srcBadges(e.v, e.b, 0) + '</div>' +
-          shareHTML(A.pct(e.n, d.dTot)) + '</div>' +
-          '<div class="side"><div class="big num">' + A.fmt(e.n) + '</div><div class="lbl">' + A.T('colMonth') + ' ' + A.fmt(m) + '</div></div>' +
-          '</div>';
-      }).join('');
+        return { name: t.key, n: t.n, month: m, share: A.pct(t.n, d.dTot), delta: t.n - prev };
+      }) };
     }
-    return out;
+    var emps = A.groupBy(d.dRows, A.empKey).sort(function (x, y) { return y.n - x.n; });
+    return { icon: ICONS.person, key: 'emp', rows: emps.map(function (e) {
+      var prev = 0, m = 0;
+      A.dayRows(d.prevDate, { src: S.f.src, area: S.f.area, tl: S.f.tl }).forEach(function (r) { if (A.empKey(r) === e.key) prev += A.num(r.n); });
+      A.monthRows(d.date, { src: S.f.src, area: S.f.area, tl: S.f.tl }).forEach(function (r) { if (A.empKey(r) === e.key) m += A.num(r.n); });
+      return { name: e.rows[0].emp, sub: e.rows[0].hrid || '', n: e.n, month: m, share: A.pct(e.n, d.dTot), delta: e.n - prev };
+    }) };
+  }
+
+  function table(d) {
+    var S = A.S, lv = levelRows(d);
+    if (!lv.rows.length) return '<div class="empty">' + A.T(S.f.area ? 'emptyAreas' : 'empty') + '</div>';
+    var max = Math.max.apply(null, lv.rows.map(function (r) { return r.n; })) || 1;
+    var even = 100 / lv.rows.length;
+    var head = '<div class="rhead"><span>' + A.esc(A.T(lv.key === 'area' ? 'area' : lv.key === 'tl' ? 'tl' : 'employee')) + '</span>' +
+      '<span>' + A.T('colToday') + '</span><span>%</span><span>' + A.T('colMonth') + '</span><span>%</span><span></span></div>';
+    var body = lv.rows.map(function (r) {
+      var attr = lv.key === 'area' ? ' data-area="' + A.esc(r.name) + '"'
+        : lv.key === 'tl' ? ' data-tl="' + A.esc(r.name) + '"' : '';
+      var tag = lv.key === 'emp' ? 'div' : 'button';
+      var col = r.share >= even ? 'var(--ok)' : 'var(--warn)';
+      var mcol = r.share >= even ? 'var(--ok)' : 'var(--warn)';
+      var mshare = A.pct(r.month, Math.max(1, d.month));
+      return '<' + tag + ' class="rrow"' + attr + '>' +
+        '<span class="nmc"><span class="av">' + lv.icon + '</span>' +
+        '<span class="nm">' + A.esc(r.name) + (r.sub ? ' <span class="badge">' + A.esc(r.sub) + '</span>' : '') + '</span></span>' +
+        '<span><span class="numb ok num">' + A.fmt(r.n) + '</span>' +
+        '<span class="barline"><i style="width:' + Math.round((r.n / max) * 100) + '%"></i></span></span>' +
+        '<span class="pcell">' + donut(r.share, col) + '<b>' + r.share + '%</b></span>' +
+        '<span class="numb num">' + A.fmt(r.month) + '</span>' +
+        '<span class="pcell">' + donut(mshare, mcol) + '<b>' + mshare + '%</b></span>' +
+        '<span>' + (lv.key === 'emp' ? '' : chev()) + '</span>' +
+        '</' + tag + '>';
+    }).join('');
+    var totN = lv.rows.reduce(function (a, r) { return a + r.n; }, 0);
+    var totM = lv.rows.reduce(function (a, r) { return a + r.month; }, 0);
+    var total = '<div class="rtotal"><span class="lbl">Total</span>' +
+      '<span class="num">' + A.fmt(totN) + '</span><span>100%</span>' +
+      '<span class="num">' + A.fmt(totM) + '</span><span>100%</span><span></span></div>';
+    return '<div class="rtable"><div class="tblscroll">' + head + body + total + '</div></div>';
   }
 
   window.renderHome = function () {
     var S = A.S;
     var d = A.build(S.date, S.f);
-    var crumb = S.f.area ? (S.f.area + (S.f.tl ? ' › ' + S.f.tl : '')) : '';
-    S.crumb = crumb;
-    var hasData = S.rows.length > 0;
-    return '<div class="col">' +
-      filterBar() + kpis(d) +
-      '<div class="sec"><h2>' + A.T('hierarchy') + '</h2>' +
-      '<span class="hint">' + (S.f.tl ? A.T('emps') : S.f.area ? A.T('tls') : A.T('areas')) + '</span></div>' +
-      '<div class="list">' + hierarchy(d) + '</div>' +
-      (hasData ? '' : '<div class="btnrow"><button class="btn primary wide" id="goUpload">' + A.T('navUpload') + '</button>' +
-        '<button class="btn wide" id="goDemo">' + A.T('demoData') + '</button></div>') +
-      '</div>' +
-      '<div class="side">' + sidePanel(d) + '</div>';
-  };
-
-  function sidePanel(d) {
-    return '<div class="card" style="padding:12px">' +
-      '<div class="sec" style="margin-top:0"><h2>' + A.T('day') + ': ' + A.esc(A.fmtDay(A.S.date)) + '</h2></div>' +
-      '<div class="sheetrow rowline"><span>' + A.T('totalWord') + '</span><b class="num">' + A.fmt(d.dTot) + '</b></div>' +
-      '<div class="rowline"><span>' + A.T('kpiVisit') + '</span><b class="num">' + A.fmt(d.visit) + '</b></div>' +
-      '<div class="rowline"><span>' + A.T('kpiBranch') + '</span><b class="num">' + A.fmt(d.branch) + '</b></div>' +
-      '<div class="rowline"><span>' + A.T('kpiMonth') + '</span><b class="num">' + A.fmt(d.month) + '</b></div>' +
-      '<div class="btnrow">' +
+    S.crumb = S.f.area ? (S.f.area + (S.f.tl ? ' › ' + S.f.tl : '')) : '';
+    return '<div class="col">' + titleBar() + filterBar() + cards(d) +
+      '<div class="btnrow" style="margin:0 0 8px">' +
       '<button class="btn sm primary" id="btnImage">' + A.T('image') + '</button>' +
       '<button class="btn sm" id="btnExcel">' + A.T('excel') + '</button>' +
-      '</div>' +
-      '<div class="note" style="margin-top:10px">' + A.T('imgNote') + '</div>' +
-      '</div>';
-  }
+      '<button class="btn sm ghost" id="btnAddRow">' + A.T('navAdd') + '</button>' +
+      '</div>' + table(d) + '</div>';
+  };
 
   /* ---------- settings sheet ---------- */
   window.openSettings = function () {
-    var S = A.S;
-    var days = {};
+    var S = A.S, days = {};
     S.rows.forEach(function (r) { days[r.d] = 1; });
     var html = '<div class="panel"><h3>' + A.T('settings') + '</h3>' +
       '<p>' + A.fmt(S.rows.length) + ' ' + A.T('rowsWord') + ' · ' + Object.keys(days).length + ' ' + A.T('day') + '</p>' +
@@ -186,8 +168,8 @@
       '</div>';
     var sheet = document.getElementById('sheet');
     sheet.innerHTML = html; sheet.hidden = false;
-    function close() { sheet.hidden = true; sheet.innerHTML = ''; }
-    sheet.addEventListener('click', function (e) { if (e.target === sheet) close(); });
+    function close() { sheet.hidden = true; sheet.innerHTML = ''; sheet.onclick = null; }
+    sheet.onclick = function (e) { if (e.target === sheet) close(); };
     document.getElementById('sClose').onclick = close;
     document.getElementById('sClear').onclick = function () {
       if (!confirm(A.T('confirmClear'))) return;
@@ -225,11 +207,9 @@
     'Walid Samir', 'Amir Gamal', 'Tamer Rashad', 'Sameh Fawzy', 'Ziad Mounir'];
 
   window.makeDemo = function () {
-    var S = A.S;
-    var seed = 7;
+    var S = A.S, seed = 7;
     function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
-    var rows = [];
-    var today = A.todayISO();
+    var rows = [], today = A.todayISO();
     for (var dd = 13; dd >= 0; dd--) {
       var date = A.addDays(today, -dd);
       AREAS.forEach(function (area, ai) {
@@ -254,11 +234,10 @@
     A.toast(A.T('demoOn'));
   };
 
-  /* ---------- after render bindings ---------- */
+  /* ---------- bindings ---------- */
   window.afterRender = function () {
     var S = A.S;
     if (S.view !== 'home') return;
-    var d = A.build(S.date, S.f);
     var fd = document.getElementById('fDate');
     if (fd) fd.onchange = function () { S.date = this.value || A.todayISO(); A.save(); A.render(); };
     var ds = document.querySelectorAll('[data-day]');
@@ -274,40 +253,25 @@
 
     var ars = document.querySelectorAll('[data-area]');
     for (var a = 0; a < ars.length; a++) {
-      ars[a].onclick = function () {
-        S.stack.push({ view: 'home', nav: JSON.parse(JSON.stringify(S.nav)), date: S.date, f: JSON.parse(JSON.stringify(S.f)) });
-        S.f.area = this.getAttribute('data-area'); S.f.tl = ''; A.render();
-      };
+      ars[a].onclick = function () { S.f.area = this.getAttribute('data-area'); S.f.tl = ''; A.render(); };
     }
     var tls = document.querySelectorAll('[data-tl]');
     for (var t = 0; t < tls.length; t++) {
-      tls[t].onclick = function () {
-        S.stack.push({ view: 'home', nav: JSON.parse(JSON.stringify(S.nav)), date: S.date, f: JSON.parse(JSON.stringify(S.f)) });
-        S.f.tl = this.getAttribute('data-tl'); A.render();
-      };
+      tls[t].onclick = function () { S.f.tl = this.getAttribute('data-tl'); A.render(); };
     }
-    var gu = document.getElementById('goUpload');
-    if (gu) gu.onclick = function () { A.go('upload'); };
-    var gd = document.getElementById('goDemo');
-    if (gd) gd.onclick = function () { window.makeDemo(); A.render(); };
-
     var bi = document.getElementById('btnImage');
-    if (bi) bi.onclick = function () {
-      if (window.makeImage) window.makeImage(); else A.toast(A.T('sharing'));
-    };
+    if (bi) bi.onclick = function () { if (window.makeImage) window.makeImage(); else A.toast(A.T('sharing')); };
     var bx = document.getElementById('btnExcel');
-    if (bx) bx.onclick = function () {
-      if (window.exportExcel) window.exportExcel(); else A.toast(A.T('excel'));
-    };
+    if (bx) bx.onclick = function () { if (window.exportExcel) window.exportExcel(); else A.toast(A.T('excel')); };
+    var ba = document.getElementById('btnAddRow');
+    if (ba) ba.onclick = function () { A.go('add'); };
 
-    // drill-down back bar
     var bar = document.getElementById('backbar');
     if (S.f.area || S.f.tl) {
       bar.hidden = false;
       document.getElementById('crumb').textContent = S.f.area + (S.f.tl ? ' › ' + S.f.tl : '');
       document.getElementById('btnBack').onclick = function () {
-        if (S.f.tl) S.f.tl = '';
-        else S.f.area = '';
+        if (S.f.tl) S.f.tl = ''; else S.f.area = '';
         A.render();
       };
     }

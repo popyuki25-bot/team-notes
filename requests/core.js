@@ -124,7 +124,7 @@
 
   /* ---------- state ---------- */
   var S = {
-    rows: [], mapping: null, lang: 'ar', theme: 'dark', demo: false,
+    rows: [], mapping: null, lang: 'ar', theme: 'light', demo: false,
     view: 'home', date: todayISO(), f: { src: '', area: '', tl: '' },
     nav: { area: '', tl: '' }, stack: [], restored: false
   };
@@ -149,7 +149,7 @@
             emp: r.emp || '', hrid: r.hrid || '', n: num(r.n), src: r.src || '', branch: r.branch || '', note: r.note || '', demo: !!r.demo
           };
         });
-        S.mapping = o.mapping || null; S.lang = o.lang || 'ar'; S.theme = o.theme || 'dark';
+        S.mapping = o.mapping || null; S.lang = o.lang || 'ar'; S.theme = o.theme || 'light';
         S.demo = !!o.demo; S.date = o.date || todayISO(); S.restored = true;
       }
     } catch (e) { }

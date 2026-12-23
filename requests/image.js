@@ -1,13 +1,12 @@
-/* image.js — build a formatted PNG of the dashboard + current table, share to WhatsApp */
+/* image.js — dashboard image in his reference-sheet style */
 (function () {
   'use strict';
   var A = window.APP;
   var W = 1080;
 
   var C = {
-    bg1: '#08222A', bg2: '#061A20', card: 'rgba(255,255,255,.045)', line: 'rgba(255,255,255,.10)',
-    text: '#EAF6F6', muted: '#8FB0B6', teal: '#22C1C3', orange: '#F5A03C', sky: '#45B8E0',
-    green: '#35C48B', red: '#EF5D5D', navy: '#0E2233', burg: '#7A1F35'
+    bg: '#FFFFFF', ink: '#16255A', line: '#E3E8EF', soft: '#F2F5F9', muted: '#7A8699',
+    green: '#1E9E5A', orange: '#F0932B', navy: '#16255A', blue: '#2F6FED', teal: '#12A5A8', purple: '#7B3FA0'
   };
 
   function rr(ctx, x, y, w, h, r) {
@@ -19,161 +18,217 @@
     ctx.arcTo(x, y, x + w, y, r);
     ctx.closePath();
   }
-  function card(ctx, x, y, w, h, r) {
-    rr(ctx, x, y, w, h, r || 22);
-    ctx.fillStyle = C.card; ctx.fill();
-    ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; ctx.stroke();
-  }
-  function txt(ctx, s, x, y, size, weight, color, align) {
+  function txt(ctx, s, x, y, size, weight, color, align, latin) {
     ctx.font = (weight || 700) + ' ' + size + 'px Cairo, system-ui, sans-serif';
-    ctx.fillStyle = color || C.text;
+    ctx.fillStyle = color || C.ink;
     ctx.textAlign = align || 'right';
     ctx.textBaseline = 'middle';
-    ctx.direction = 'rtl';
+    ctx.direction = latin ? 'ltr' : 'rtl';
     ctx.fillText(s, x, y);
   }
-  function logo(ctx, x, y, s) {
-    var g = ctx.createLinearGradient(x, y, x + s, y + s);
-    g.addColorStop(0, '#22C1C3'); g.addColorStop(1, '#0E7C86');
+  function donut(ctx, cx, cy, r, pct, color) {
+    var p = Math.max(0, Math.min(100, pct || 0));
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = C.soft; ctx.lineWidth = 4.4; ctx.stroke();
+    if (p > 0) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * p) / 100);
+      ctx.strokeStyle = color; ctx.lineWidth = 4.4; ctx.lineCap = 'round'; ctx.stroke();
+    }
+  }
+  function iconBox(ctx, x, y, s, color, glyph) {
+    rr(ctx, x, y, s, s, s * 0.28);
+    ctx.fillStyle = color; ctx.fill();
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.9; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    var cx = x + s / 2, cy = y + s / 2, k = s * 0.22;
     ctx.beginPath();
-    ctx.moveTo(x + s / 2, y); ctx.lineTo(x + s, y + s / 2);
-    ctx.lineTo(x + s / 2, y + s); ctx.lineTo(x, y + s / 2); ctx.closePath();
-    ctx.fillStyle = g; ctx.fill();
-    ctx.strokeStyle = '#06252B'; ctx.lineWidth = s * 0.075; ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x + s * 0.33, y + s * 0.68); ctx.lineTo(x + s * 0.33, y + s * 0.36);
-    ctx.lineTo(x + s * 0.5, y + s * 0.53); ctx.lineTo(x + s * 0.67, y + s * 0.36);
-    ctx.lineTo(x + s * 0.67, y + s * 0.68);
+    if (glyph === 'req') {
+      ctx.moveTo(cx - k * 0.7, cy - k); ctx.lineTo(cx + k * 0.4, cy - k);
+      ctx.lineTo(cx + k * 0.8, cy - k * 0.6); ctx.lineTo(cx + k * 0.8, cy + k);
+      ctx.lineTo(cx - k * 0.7, cy + k); ctx.closePath();
+      ctx.moveTo(cx - k * 0.3, cy); ctx.lineTo(cx + k * 0.4, cy);
+      ctx.moveTo(cx - k * 0.3, cy + k * 0.5); ctx.lineTo(cx + k * 0.4, cy + k * 0.5);
+    } else if (glyph === 'vis') {
+      ctx.moveTo(cx - k, cy + k * 0.2); ctx.lineTo(cx - k * 0.3, cy - k * 0.7);
+      ctx.lineTo(cx + k * 0.3, cy + k * 0.1); ctx.lineTo(cx + k * 0.9, cy - k * 0.6);
+      ctx.moveTo(cx - k, cy + k); ctx.lineTo(cx + k, cy + k);
+    } else if (glyph === 'brn') {
+      ctx.moveTo(cx - k, cy - k * 0.3); ctx.lineTo(cx + k, cy - k * 0.3);
+      ctx.lineTo(cx + k * 0.75, cy + k); ctx.lineTo(cx - k * 0.75, cy + k); ctx.closePath();
+      ctx.moveTo(cx - k * 0.35, cy - k * 0.3); ctx.lineTo(cx - k * 0.35, cy - k * 0.75);
+      ctx.lineTo(cx + k * 0.35, cy - k * 0.75); ctx.lineTo(cx + k * 0.35, cy - k * 0.3);
+    } else if (glyph === 'pct') {
+      ctx.moveTo(cx + k * 0.7, cy - k * 0.8); ctx.lineTo(cx - k * 0.7, cy + k * 0.8);
+      ctx.moveTo(cx + k * 0.7, cy - k * 0.8); ctx.arc(cx + k * 0.35, cy - k * 0.45, k * 0.34, 0, Math.PI * 2);
+      ctx.moveTo(cx - k * 0.7, cy + k * 0.8); ctx.arc(cx - k * 0.35, cy + k * 0.45, k * 0.34, 0, Math.PI * 2);
+    } else if (glyph === 'emp') {
+      ctx.arc(cx, cy - k * 0.35, k * 0.45, 0, Math.PI * 2);
+      ctx.moveTo(cx - k * 0.85, cy + k); ctx.quadraticCurveTo(cx, cy - k * 0.2, cx + k * 0.85, cy + k);
+    } else {
+      rr(ctx, cx - k * 0.9, cy - k * 0.7, k * 1.8, k * 1.6, k * 0.3);
+      ctx.moveTo(cx - k * 0.9, cy - k * 0.2); ctx.lineTo(cx + k * 0.9, cy - k * 0.2);
+      ctx.moveTo(cx - k * 0.4, cy - k * 0.7); ctx.lineTo(cx - k * 0.4, cy - k * 1.05);
+      ctx.moveTo(cx + k * 0.4, cy - k * 0.7); ctx.lineTo(cx + k * 0.4, cy - k * 1.05);
+    }
     ctx.stroke();
   }
 
-  function rowsForImage(d) {
-    var S = A.S, out = [];
-    if (!S.f.area) {
-      out = d.areas.map(function (a) { return { name: a.name, n: a.n, delta: a.delta, month: a.month, share: a.share }; });
-    } else if (!S.f.tl) {
-      out = A.groupBy(d.dRows, function (r) { return r.tl || '—'; }).sort(function (x, y) { return y.n - x.n; }).map(function (t) {
+  function levelData(d) {
+    var S = A.S;
+    if (!S.f.area) return { tag: 'Area', rows: d.areas.map(function (a) { return { name: a.name, n: a.n, month: a.month, share: a.share, delta: a.delta }; }) };
+    if (!S.f.tl) {
+      var g = A.groupBy(d.dRows, function (r) { return r.tl || '—'; }).sort(function (x, y) { return y.n - x.n; });
+      return { tag: 'Team Leader', rows: g.map(function (t) {
         var prev = A.total(A.dayRows(d.prevDate, { src: S.f.src, area: S.f.area, tl: t.key }));
         var m = A.total(A.monthRows(d.date, { src: S.f.src, area: S.f.area, tl: t.key }));
-        return { name: t.key, n: t.n, delta: t.n - prev, month: m, share: A.pct(t.n, d.dTot) };
-      });
-    } else {
-      out = A.groupBy(d.dRows, A.empKey).sort(function (x, y) { return y.n - x.n; }).map(function (e) {
-        var prev = 0, m = 0;
-        A.dayRows(d.prevDate, { src: S.f.src, area: S.f.area, tl: S.f.tl }).forEach(function (r) { if (A.empKey(r) === e.key) prev += A.num(r.n); });
-        A.monthRows(d.date, { src: S.f.src, area: S.f.area, tl: S.f.tl }).forEach(function (r) { if (A.empKey(r) === e.key) m += A.num(r.n); });
-        return { name: e.rows[0].emp, n: e.n, delta: e.n - prev, month: m, share: A.pct(e.n, d.dTot), sub: e.rows[0].hrid || '' };
-      });
+        return { name: t.key, n: t.n, month: m, share: A.pct(t.n, d.dTot), delta: t.n - prev };
+      }) };
     }
-    return out;
+    var emps = A.groupBy(d.dRows, A.empKey).sort(function (x, y) { return y.n - x.n; });
+    return { tag: 'Employee', rows: emps.map(function (e) {
+      var prev = 0, m = 0;
+      A.dayRows(d.prevDate, { src: S.f.src, area: S.f.area, tl: S.f.tl }).forEach(function (r) { if (A.empKey(r) === e.key) prev += A.num(r.n); });
+      A.monthRows(d.date, { src: S.f.src, area: S.f.area, tl: S.f.tl }).forEach(function (r) { if (A.empKey(r) === e.key) m += A.num(r.n); });
+      return { name: e.rows[0].emp, sub: e.rows[0].hrid || '', n: e.n, month: m, share: A.pct(e.n, d.dTot), delta: e.n - prev };
+    }) };
   }
 
   function build() {
     var d = A.build(A.S.date, A.S.f);
-    var rows = rowsForImage(d);
-    var maxRows = 14;
-    var shown = rows.slice(0, maxRows);
-    var rowH = 66;
-    var headH = 176, kpiH = 132, secH = 62, footH = 96;
-    var H = headH + kpiH + secH + 46 + shown.length * rowH + footH + 40;
+    var lv = levelData(d);
+    var rows = lv.rows.slice(0, 12);
+    var rowH = 58, headH = 132, cardH = 104, gap = 12;
+    var H = headH + cardH + 46 + 44 + rows.length * rowH + 56 + 70;
 
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     var ctx = cv.getContext('2d');
+    ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
 
-    var bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, C.bg1); bg.addColorStop(1, C.bg2);
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    // glow
-    var gl = ctx.createRadialGradient(W * 0.85, -60, 40, W * 0.85, -60, 620);
-    gl.addColorStop(0, 'rgba(34,193,195,.22)'); gl.addColorStop(1, 'rgba(34,193,195,0)');
-    ctx.fillStyle = gl; ctx.fillRect(0, 0, W, 620);
+    /* title */
+    var lvl = !A.S.f.area ? 'AREAS' : (!A.S.f.tl ? 'TEAM LEADERS' : 'EMPLOYEES');
+    var title = 'REQUESTS ANALYSIS — ' + lvl;
+    ctx.font = '900 30px Cairo, sans-serif';
+    var tw = ctx.measureText(title).width;
+    txt(ctx, title, W / 2, 56, 30, '900', C.ink, 'center', true);
+    // decorative lines
+    [[W / 2 - tw / 2 - 30, -1], [W / 2 + tw / 2 + 30, 1]].forEach(function (p) {
+      var x0 = p[0];
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x0, 56); ctx.lineTo(x0 + p[1] * 70, 56); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x0 + p[1] * 74, 56, 4.5, 0, Math.PI * 2); ctx.fillStyle = C.ink; ctx.fill();
+    });
+    txt(ctx, A.fmtDay(A.S.date), W / 2, 92, 16, '700', C.muted, 'center');
 
-    // header
-    logo(ctx, W - 96, 44, 52);
-    txt(ctx, 'عدد الطلبات', W - 112, 60, 40, '900', C.text, 'right');
-    txt(ctx, 'Upper Egypt Outdoor · Area Manager', W - 112, 100, 19, '600', C.muted, 'right');
-    var lvl = !A.S.f.area ? 'كل الأريا' : (!A.S.f.tl ? A.S.f.area : A.S.f.area + ' › ' + A.S.f.tl);
-    txt(ctx, lvl, W - 112, 134, 20, '700', C.teal, 'right');
-    // date pill
-    var dp = A.fmtDay(A.S.date);
-    ctx.font = '700 20px Cairo, sans-serif';
-    var dw = ctx.measureText(dp).width + 44;
-    card(ctx, 44, 44, dw, 46, 23);
-    txt(ctx, dp, 44 + dw - 22, 68, 20, '700', C.text, 'right');
-
-    // KPI cards
-    var y = headH, gap = 18, cw = (W - 88 - gap * 3) / 4;
-    var kpis = [
-      { l: 'إجمالي اليوم', v: A.fmt(d.dTot), c: C.teal },
-      { l: 'من زيارات', v: A.fmt(d.visit), c: C.sky },
-      { l: 'من فروع', v: A.fmt(d.branch), c: C.orange },
-      { l: 'تراكمي الشهر', v: A.fmt(d.month), c: C.green }
+    /* cards */
+    var overall = d.prevTot ? Math.round((d.dTot / d.prevTot) * 100) : (d.dTot ? 100 : 0);
+    var days = (function () {
+      var m = A.S.date.slice(0, 7), seen = {};
+      A.S.rows.forEach(function (r) { if (r.d.slice(0, 7) === m && r.d <= A.S.date) seen[r.d] = 1; });
+      return Object.keys(seen).length;
+    })();
+    var cards = [
+      ['TOTAL REQUESTS', A.fmt(d.dTot), C.navy, 'req'],
+      ['TOTAL VISITS', A.fmt(d.visit), C.green, 'vis'],
+      ['TOTAL BRANCHES', A.fmt(d.branch), C.orange, 'brn'],
+      ['OVERALL %', overall + '%', C.blue, 'pct'],
+      ['EMPLOYEES', A.fmt(d.empCount), C.teal, 'emp'],
+      ['DAYS', A.fmt(days), C.purple, 'day']
     ];
-    kpis.forEach(function (k, i) {
-      var x = W - 44 - cw - i * (cw + gap);
-      card(ctx, x, y, cw, 104, 20);
-      ctx.fillStyle = k.c;
-      rr(ctx, x + cw - 8, y + 18, 4, 68, 2); ctx.fill();
-      txt(ctx, k.l, x + cw - 24, y + 30, 17, '700', C.muted, 'right');
-      txt(ctx, k.v, x + cw - 24, y + 68, 34, '900', C.text, 'right');
+    var pad = 24, cw = (W - pad * 2 - gap * 5) / 6;
+    cards.forEach(function (c, i) {
+      var x = W - pad - cw - i * (cw + gap), y = 112;
+      rr(ctx, x, y, cw, cardH - 16, 12);
+      ctx.fillStyle = '#FFFFFF'; ctx.fill();
+      ctx.strokeStyle = C.line; ctx.lineWidth = 1.4; ctx.stroke();
+      iconBox(ctx, x + cw - 44, y + 12, 32, c[2], c[3]);
+      txt(ctx, c[0], x + cw - 14, y + 56, 10.5, '800', c[2], 'right', true);
+      txt(ctx, c[1], x + cw - 14, y + 80, 26, '900', C.ink, 'right', true);
     });
 
-    // table
-    y = headH + kpiH + secH - 20;
-    var titleMap = { areas: 'الأريا', tls: 'التيم ليدرز', emps: 'الموظفين' };
-    var tkey = !A.S.f.area ? 'areas' : (!A.S.f.tl ? 'tls' : 'emps');
-    txt(ctx, titleMap[tkey], W - 44, y, 24, '900', C.head || C.text, 'right');
-    txt(ctx, A.fmt(d.dTot) + ' طلب · ' + d.empCount + ' موظف', 44, y, 18, '600', C.muted, 'left');
-    y += 34;
+    /* table head */
+    var y = headH + cardH - 4;
+    var colW = [330, 170, 120, 150, 120, 100];
+    var xs = [];
+    var cx = W - pad;
+    colW.forEach(function (w, i) { xs.push(cx - w); cx -= w; });
+    rr(ctx, pad, y, W - pad * 2, 38, 9);
+    ctx.fillStyle = C.navy; ctx.fill();
+    var heads = [lv.tag.toUpperCase(), 'TODAY', '%', 'MONTH', '%', 'Δ'];
+    heads.forEach(function (h, i) {
+      txt(ctx, h, xs[i] + (i === 0 ? colW[0] - 12 : colW[i] / 2 + 18), y + 19, 11.5, '800', '#FFFFFF', i === 0 ? 'right' : 'center', true);
+    });
+    y += 46;
 
-    // header row
-    card(ctx, 44, y, W - 88, 42, 12);
-    var colN = W - 64, colD = W - 250, colM = W - 410, colS = W - 570, colP = 250;
-    txt(ctx, 'الاسم', colN, y + 21, 16, '700', C.muted, 'right');
-    txt(ctx, 'اليوم', colD, y + 21, 16, '700', C.muted, 'right');
-    txt(ctx, 'الفرق', colM, y + 21, 16, '700', C.muted, 'right');
-    txt(ctx, 'الشهر', colS, y + 21, 16, '700', C.muted, 'right');
-    txt(ctx, 'من الإجمالي', colP, y + 21, 16, '700', C.muted, 'right');
-    y += 50;
-
-    shown.forEach(function (r, i) {
-      if (i % 2 === 0) { rr(ctx, 44, y, W - 88, rowH - 8, 12); ctx.fillStyle = 'rgba(255,255,255,.028)'; ctx.fill(); }
-      var cy = y + (rowH - 8) / 2;
-      txt(ctx, String(r.name || '—'), colN, cy, 22, '800', C.text, 'right');
-      if (r.sub) {
-        ctx.font = '800 22px Cairo, sans-serif';
-        var nw = ctx.measureText(String(r.name || '')).width;
-        txt(ctx, r.sub, colN - nw - 14, cy, 14, '600', C.muted, 'right');
+    var max = Math.max.apply(null, rows.map(function (r) { return r.n; })) || 1;
+    var even = 100 / (rows.length || 1);
+    rows.forEach(function (r, i) {
+      var cy = y + i * rowH;
+      // row separators
+      ctx.strokeStyle = C.line; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pad, cy + rowH - 1); ctx.lineTo(W - pad, cy + rowH - 1); ctx.stroke();
+      // icon circle
+      ctx.beginPath(); ctx.arc(xs[0] + colW[0] - 20, cy + rowH / 2, 15, 0, Math.PI * 2);
+      ctx.fillStyle = C.soft; ctx.fill();
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+      var ix = xs[0] + colW[0] - 20, iy = cy + rowH / 2;
+      ctx.beginPath();
+      if (lv.tag === 'Area') {
+        ctx.moveTo(ix - 7, iy + 7); ctx.lineTo(ix - 7, iy - 2); ctx.lineTo(ix, iy - 7);
+        ctx.lineTo(ix + 7, iy - 2); ctx.lineTo(ix + 7, iy + 7);
+      } else if (lv.tag === 'Team Leader') {
+        ctx.arc(ix - 2, iy - 3, 4, 0, Math.PI * 2);
+        ctx.moveTo(ix - 8, iy + 7); ctx.quadraticCurveTo(ix - 2, iy - 2, ix + 4, iy + 7);
+      } else {
+        ctx.arc(ix, iy - 2, 4.4, 0, Math.PI * 2);
+        ctx.moveTo(ix - 7, iy + 7); ctx.quadraticCurveTo(ix, iy - 1, ix + 7, iy + 7);
       }
-      txt(ctx, A.fmt(r.n), colD, cy, 26, '900', C.text, 'right');
-      var dtxt = r.delta === 0 ? '0' : (r.delta > 0 ? '+' : '−') + A.fmt(Math.abs(r.delta));
-      txt(ctx, dtxt, colM, cy, 19, '800', r.delta > 0 ? C.green : (r.delta < 0 ? C.red : C.muted), 'right');
-      txt(ctx, A.fmt(r.month), colS, cy, 20, '700', C.muted, 'right');
-      // share bar
-      var bw = 140, bx = 44, by = cy - 5;
-      rr(ctx, bx, by, bw, 10, 5); ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fill();
-      rr(ctx, bx, by, Math.max(6, bw * Math.min(1, r.share / 100)), 10, 5);
-      var g2 = ctx.createLinearGradient(bx, 0, bx + bw, 0);
-      g2.addColorStop(0, '#0E7C86'); g2.addColorStop(1, '#22C1C3');
-      ctx.fillStyle = g2; ctx.fill();
-      txt(ctx, r.share + '%', colP, cy, 16, '700', C.muted, 'right');
-      y += rowH;
+      ctx.stroke();
+      // name
+      txt(ctx, r.name, xs[0] + colW[0] - 44, cy + rowH / 2, 18, '800', C.ink, 'right');
+      // today + bar
+      txt(ctx, A.fmt(r.n), xs[1] + colW[1] - 16, cy + rowH / 2 - 8, 19, '900', C.green, 'right', true);
+      var bw = colW[1] - 34, bx = xs[1] + 16;
+      rr(ctx, bx, cy + rowH / 2 + 8, bw, 6, 3); ctx.fillStyle = C.soft; ctx.fill();
+      rr(ctx, bx, cy + rowH / 2 + 8, Math.max(5, bw * (r.n / max)), 6, 3); ctx.fillStyle = C.green; ctx.fill();
+      // share donut
+      var sc = r.share >= even ? C.green : C.orange;
+      donut(ctx, xs[2] + colW[2] / 2 - 12, cy + rowH / 2, 11, r.share, sc);
+      txt(ctx, r.share + '%', xs[2] + colW[2] - 14, cy + rowH / 2, 14, '800', sc, 'right', true);
+      // month + donut
+      txt(ctx, A.fmt(r.month), xs[3] + colW[3] - 16, cy + rowH / 2, 17, '700', C.ink, 'right', true);
+      var mshare = A.pct(r.month, Math.max(1, d.month));
+      var mc = mshare >= even ? C.green : C.orange;
+      donut(ctx, xs[4] + colW[4] / 2 - 10, cy + rowH / 2, 11, mshare, mc);
+      txt(ctx, mshare + '%', xs[4] + colW[4] - 12, cy + rowH / 2, 14, '800', mc, 'right', true);
+      // delta
+      var dt = r.delta === 0 ? '0' : (r.delta > 0 ? '+' : '−') + A.fmt(Math.abs(r.delta));
+      txt(ctx, dt, xs[5] + colW[5] - 10, cy + rowH / 2, 15, '800', r.delta > 0 ? C.green : r.delta < 0 ? '#D64545' : C.muted, 'right', true);
     });
 
-    if (rows.length > maxRows) {
-      txt(ctx, '+ ' + (rows.length - maxRows) + ' صف كمان في الأبليكيشن', W - 44, y + 8, 16, '600', C.muted, 'right');
-    }
+    /* total row */
+    var ty = y + rows.length * rowH + 8;
+    rr(ctx, pad, ty, W - pad * 2, 44, 9);
+    ctx.fillStyle = C.soft; ctx.fill();
+    ctx.strokeStyle = C.line; ctx.stroke();
+    var totN = lv.rows.reduce(function (a, r) { return a + r.n; }, 0);
+    var totM = lv.rows.reduce(function (a, r) { return a + r.month; }, 0);
+    txt(ctx, 'Total', xs[0] + colW[0] - 16, ty + 22, 19, '900', C.ink, 'right', true);
+    txt(ctx, A.fmt(totN), xs[1] + colW[1] - 16, ty + 22, 19, '900', C.ink, 'right', true);
+    txt(ctx, '100%', xs[2] + colW[2] - 14, ty + 22, 14, '800', C.ink, 'right', true);
+    txt(ctx, A.fmt(totM), xs[3] + colW[3] - 16, ty + 22, 19, '900', C.ink, 'right', true);
+    txt(ctx, '100%', xs[4] + colW[4] - 12, ty + 22, 14, '800', C.ink, 'right', true);
 
-    // footer
-    var fy = H - footH + 22;
-    ctx.strokeStyle = C.line; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(44, fy); ctx.lineTo(W - 44, fy); ctx.stroke();
-    txt(ctx, 'by Mohamed Abouelyosir · Area Manager', W - 44, fy + 34, 17, '700', C.muted, 'right');
-    txt(ctx, new Date().toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }), 44, fy + 34, 15, '600', C.muted, 'left');
+    /* footer */
+    txt(ctx, 'Upper Egypt Outdoor · Area Manager', W - pad, H - 34, 13, '700', C.muted, 'right');
+    txt(ctx, new Date().toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }), pad, H - 34, 13, '600', C.muted, 'left', true);
     return cv;
   }
 
+  function download(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  }
   function deliver(cv) {
     var name = 'requests-' + A.S.date + '.png';
     cv.toBlob(function (blob) {
@@ -186,10 +241,6 @@
         A.toast('تم تنزيل الصورة — ابعتها على واتساب من المعرض');
       }
     }, 'image/png');
-  }
-  function download(blob, name) {
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = name; a.click();
   }
 
   window.__imgCanvas = build;

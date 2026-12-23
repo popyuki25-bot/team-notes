@@ -1,35 +1,97 @@
-/* export.js — Excel export of the current view + all data */
+/* export.js — Excel export in his reference-sheet style */
 (function () {
   'use strict';
   var A = window.APP;
 
-  function summaryRows(d) {
-    var rows = [['عدد الطلبات — ' + A.fmtDay(A.S.date)], []];
-    rows.push(['إجمالي اليوم', d.dTot]);
-    rows.push(['من زيارات', d.visit]);
-    rows.push(['من فروع', d.branch]);
-    rows.push(['غير محدد', d.other]);
-    rows.push(['تراكمي الشهر', d.month]);
-    rows.push(['موظفين جابوا طلبات', d.empCount]);
-    rows.push(['اليوم السابق', d.prevTot]);
-    rows.push(['الفرق', d.delta]);
+  function levelRows(d) {
+    var S = A.S;
+    if (!S.f.area) return { tag: 'AREA', rows: d.areas.map(function (a) { return { name: a.name, n: a.n, month: a.month, share: a.share, delta: a.delta }; }) };
+    if (!S.f.tl) {
+      var g = A.groupBy(d.dRows, function (r) { return r.tl || '—'; }).sort(function (x, y) { return y.n - x.n; });
+      return { tag: 'TEAM LEADER', rows: g.map(function (t) {
+        var prev = A.total(A.dayRows(d.prevDate, { src: S.f.src, area: S.f.area, tl: t.key }));
+        var m = A.total(A.monthRows(d.date, { src: S.f.src, area: S.f.area, tl: t.key }));
+        return { name: t.key, n: t.n, month: m, share: A.pct(t.n, d.dTot), delta: t.n - prev };
+      }) };
+    }
+    var emps = A.groupBy(d.dRows, A.empKey).sort(function (x, y) { return y.n - x.n; });
+    return { tag: 'EMPLOYEE', rows: emps.map(function (e) {
+      var prev = 0, m = 0;
+      A.dayRows(d.prevDate, { src: S.f.src, area: S.f.area, tl: S.f.tl }).forEach(function (r) { if (A.empKey(r) === e.key) prev += A.num(r.n); });
+      A.monthRows(d.date, { src: S.f.src, area: S.f.area, tl: S.f.tl }).forEach(function (r) { if (A.empKey(r) === e.key) m += A.num(r.n); });
+      return { name: e.rows[0].emp, n: e.n, month: m, share: A.pct(e.n, d.dTot), delta: e.n - prev };
+    }) };
+  }
+
+  function summarySheet(d) {
+    var lv = levelRows(d);
+    var overall = d.prevTot ? Math.round((d.dTot / d.prevTot) * 100) : (d.dTot ? 100 : 0);
+    var days = (function () {
+      var m = A.S.date.slice(0, 7), seen = {};
+      A.S.rows.forEach(function (r) { if (r.d.slice(0, 7) === m && r.d <= A.S.date) seen[r.d] = 1; });
+      return Object.keys(seen).length;
+    })();
+    var rows = [];
+    rows.push([{ v: 'REQUESTS ANALYSIS — ' + (lv.tag === 'AREA' ? 'AREAS' : lv.tag + 'S'), s: 'title' }]);
+    rows.push([{ v: A.fmtDay(A.S.date) + (A.S.f.area ? '  ·  ' + A.S.f.area + (A.S.f.tl ? ' › ' + A.S.f.tl : '') : ''), s: 'sub' }]);
     rows.push([]);
-    rows.push(['الأريا', 'طلبات اليوم', 'الفرق', 'تراكمي الشهر', 'النسبة %', 'من زيارات', 'من فروع']);
-    d.areas.forEach(function (a) {
-      rows.push([a.name, a.n, a.delta, a.month, a.share, a.v, a.b]);
+    rows.push([
+      { v: 'TOTAL REQUESTS', s: 'label' }, { v: 'TOTAL VISITS', s: 'label' }, { v: 'TOTAL BRANCHES', s: 'label' },
+      { v: 'OVERALL %', s: 'label' }, { v: 'EMPLOYEES', s: 'label' }, { v: 'DAYS', s: 'label' }
+    ]);
+    rows.push([
+      { v: d.dTot, s: 'cardv' }, { v: d.visit, s: 'cardv' }, { v: d.branch, s: 'cardv' },
+      { v: overall + '%', s: 'cardv' }, { v: d.empCount, s: 'cardv' }, { v: days, s: 'cardv' }
+    ]);
+    rows.push([]);
+    rows.push([
+      { v: lv.tag, s: 'head' }, { v: 'TODAY', s: 'head' }, { v: '%', s: 'head' },
+      { v: 'MONTH', s: 'head' }, { v: '%', s: 'head' }, { v: 'Δ', s: 'head' }
+    ]);
+    var even = 100 / (lv.rows.length || 1);
+    lv.rows.forEach(function (r) {
+      var mshare = A.pct(r.month, Math.max(1, d.month));
+      rows.push([
+        { v: r.name, s: 'cell' },
+        { v: r.n, s: r.share >= even ? 'ok' : 'warn' },
+        { v: r.share + '%', s: r.share >= even ? 'ok' : 'warn' },
+        { v: r.month, s: 'num' },
+        { v: mshare + '%', s: mshare >= even ? 'ok' : 'warn' },
+        { v: (r.delta > 0 ? '+' : r.delta < 0 ? '-' : '') + Math.abs(r.delta), s: r.delta > 0 ? 'ok' : r.delta < 0 ? 'warn' : 'cellc' }
+      ]);
     });
-    return rows;
+    var totN = lv.rows.reduce(function (a, r) { return a + r.n; }, 0);
+    var totM = lv.rows.reduce(function (a, r) { return a + r.month; }, 0);
+    var totD = lv.rows.reduce(function (a, r) { return a + r.delta; }, 0);
+    rows.push([
+      { v: 'Total', s: 'total' }, { v: totN, s: 'totalc' }, { v: '100%', s: 'totalc' },
+      { v: totM, s: 'totalc' }, { v: '100%', s: 'totalc' },
+      { v: (totD > 0 ? '+' : totD < 0 ? '-' : '') + Math.abs(totD), s: 'totalc' }
+    ]);
+    return {
+      name: 'Summary', rows: rows, cols: [30, 13, 9, 13, 9, 9],
+      merges: ['A1:F1', 'A2:F2']
+    };
   }
 
-  function dataRows() {
-    var rows = [['Date', 'Area', 'Team Leader', 'Employee Name', 'HRID', 'Requests Count', 'Source', 'Notes']];
+  function dataSheet() {
+    var rows = [[
+      { v: 'Date', s: 'head' }, { v: 'Area', s: 'head' }, { v: 'Team Leader', s: 'head' },
+      { v: 'Employee Name', s: 'head' }, { v: 'HRID', s: 'head' }, { v: 'Requests Count', s: 'head' },
+      { v: 'Source', s: 'head' }, { v: 'Notes', s: 'head' }
+    ]];
     A.S.rows.slice().sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; }).forEach(function (r) {
-      rows.push([r.d, r.area, r.tl, r.emp, r.hrid, A.num(r.n), A.srcOf(r) === 'visit' ? 'Visit' : A.srcOf(r) === 'branch' ? 'Branch' : '', r.note]);
+      rows.push([
+        { v: r.d, s: 'cellc' }, { v: r.area, s: 'cell' }, { v: r.tl, s: 'cell' },
+        { v: r.emp, s: 'cell' }, { v: r.hrid, s: 'cellc' }, { v: A.num(r.n), s: 'num' },
+        { v: A.srcOf(r) === 'visit' ? 'Visit' : A.srcOf(r) === 'branch' ? 'Branch' : '', s: 'cellc' },
+        { v: r.note, s: 'cell' }
+      ]);
     });
-    return rows;
+    return { name: 'Data', rows: rows, cols: [12, 16, 20, 22, 12, 15, 10, 24] };
   }
 
-  function dayRows() {
+  function daysSheet() {
     var byDay = {};
     A.S.rows.forEach(function (r) {
       var g = byDay[r.d] || (byDay[r.d] = { n: 0, v: 0, b: 0, e: {} });
@@ -38,25 +100,21 @@
       if (s === 'visit') g.v += n; else if (s === 'branch') g.b += n;
       if (n > 0) g.e[A.empKey(r)] = 1;
     });
-    var out = [['التاريخ', 'إجمالي', 'من زيارات', 'من فروع', 'موظفين']];
+    var rows = [[{ v: 'Date', s: 'head' }, { v: 'Total', s: 'head' }, { v: 'Visits', s: 'head' }, { v: 'Branches', s: 'head' }, { v: 'Employees', s: 'head' }]];
     Object.keys(byDay).sort().reverse().forEach(function (k) {
       var g = byDay[k];
-      out.push([k, g.n, g.v, g.b, Object.keys(g.e).length]);
+      rows.push([{ v: k, s: 'cellc' }, { v: g.n, s: 'num' }, { v: g.v, s: 'num' }, { v: g.b, s: 'num' }, { v: Object.keys(g.e).length, s: 'num' }]);
     });
-    return out;
+    return { name: 'Days', rows: rows, cols: [13, 11, 11, 12, 12] };
   }
 
   window.exportExcel = function () {
     if (!A.S.rows.length) { A.toast(A.T('empty'), true); return; }
     var d = A.build(A.S.date, A.S.f);
-    var blob = window.XL.buildXlsx([
-      { name: 'ملخص اليوم', rows: summaryRows(d) },
-      { name: 'البيانات', rows: dataRows() },
-      { name: 'سجل الأيام', rows: dayRows() }
-    ]);
+    var blob = window.XL.buildXlsx([summarySheet(d), dataSheet(), daysSheet()]);
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'عدد-الطلبات-' + A.S.date + '.xlsx';
+    a.download = 'requests-' + A.S.date + '.xlsx';
     a.click();
     A.toast(A.T('excel'));
   };

@@ -246,33 +246,127 @@
     return s;
   }
 
-  function sheetXml(rows) {
+  var STYLES = {
+    'title':  { f: { sz: 15, b: 1, color: '16255A' }, a: { h: 'center' } },
+    'sub':    { f: { sz: 10, b: 0, color: '7A8699' }, a: { h: 'center' } },
+    'label':  { f: { sz: 9, b: 1, color: '16255A' }, fill: 'F2F5F9', bd: 1, a: { h: 'center', wrap: 1 } },
+    'cardv':  { f: { sz: 14, b: 1, color: '16255A' }, bd: 1, a: { h: 'center' } },
+    'head':   { f: { sz: 10, b: 1, color: 'FFFFFF' }, fill: '16255A', bd: 1, a: { h: 'center' } },
+    'cell':   { f: { sz: 11, b: 0, color: '16255A' }, bd: 1, a: { h: 'right' } },
+    'cellc':  { f: { sz: 11, b: 0, color: '16255A' }, bd: 1, a: { h: 'center' } },
+    'num':    { f: { sz: 11, b: 1, color: '16255A' }, bd: 1, a: { h: 'center' } },
+    'ok':     { f: { sz: 11, b: 1, color: '1E9E5A' }, bd: 1, a: { h: 'center' } },
+    'warn':   { f: { sz: 11, b: 1, color: 'F0932B' }, bd: 1, a: { h: 'center' } },
+    'total':  { f: { sz: 11, b: 1, color: '16255A' }, fill: 'EFF3F8', bd: 1, a: { h: 'right' } },
+    'totalc': { f: { sz: 11, b: 1, color: '16255A' }, fill: 'EFF3F8', bd: 1, a: { h: 'center' } }
+  };
+
+  function buildStyleTable(used) {
+    var fonts = [{ sz: 11, b: 0, color: '000000' }], fills = [null, null], borders = [null];
+    var xfs = [{ f: 0, fill: 0, bd: 0, a: null }];
+    var index = { '': 0 };
+    Object.keys(used).forEach(function (name) {
+      var st = STYLES[name];
+      if (!st) return;
+      var fi = 0;
+      for (var i = 0; i < fonts.length; i++) {
+        if (fonts[i].sz === (st.f.sz || 11) && fonts[i].b === (st.f.b || 0) && fonts[i].color === (st.f.color || '000000')) { fi = i; break; }
+        if (i === fonts.length - 1) { fonts.push(st.f); fi = fonts.length - 1; }
+      }
+      var fli = 0;
+      if (st.fill) { fills.push(st.fill); fli = fills.length - 1; }
+      var bdi = 0;
+      if (st.bd) { if (borders.length === 1) borders.push('D9DEE7'); bdi = 1; }
+      xfs.push({ f: fi, fill: fli, bd: bdi, a: st.a || null });
+      index[name] = xfs.length - 1;
+    });
+    return { fonts: fonts, fills: fills, borders: borders, xfs: xfs, index: index };
+  }
+
+  function stylesXml(t) {
     var out = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+    out += '<fonts count="' + t.fonts.length + '">';
+    t.fonts.forEach(function (f) {
+      out += '<font><sz val="' + (f.sz || 11) + '"/>' + (f.b ? '<b/>' : '') +
+        '<color rgb="FF' + (f.color || '000000') + '"/><name val="Calibri"/></font>';
+    });
+    out += '</fonts><fills count="' + t.fills.length + '">';
+    out += '<fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>';
+    for (var i = 2; i < t.fills.length; i++) {
+      out += '<fill><patternFill patternType="solid"><fgColor rgb="FF' + t.fills[i] + '"/><bgColor indexed="64"/></patternFill></fill>';
+    }
+    out += '</fills><borders count="' + t.borders.length + '">';
+    out += '<border><left/><right/><top/><bottom/><diagonal/></border>';
+    for (var b = 1; b < t.borders.length; b++) {
+      var c = t.borders[b];
+      out += '<border><left style="thin"><color rgb="FF' + c + '"/></left><right style="thin"><color rgb="FF' + c + '"/></right>' +
+        '<top style="thin"><color rgb="FF' + c + '"/></top><bottom style="thin"><color rgb="FF' + c + '"/></bottom><diagonal/></border>';
+    }
+    out += '</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>';
+    out += '<cellXfs count="' + t.xfs.length + '">';
+    t.xfs.forEach(function (x) {
+      var al = x.a ? '<alignment horizontal="' + (x.a.h || 'general') + '" vertical="center"' + (x.a.wrap ? ' wrapText="1"' : '') + '/>' : '';
+      out += '<xf numFmtId="0" fontId="' + x.f + '" fillId="' + x.fill + '" borderId="' + x.bd + '" xfId="0"' +
+        (x.a ? ' applyAlignment="1"' : '') + '>' + al + '</xf>';
+    });
+    out += '</cellXfs></styleSheet>';
+    return out;
+  }
+
+  function cellXml(v, ref, sIdx) {
+    var sa = sIdx ? ' s="' + sIdx + '"' : '';
+    if (v === null || v === undefined || v === '') return sIdx ? '<c r="' + ref + '"' + sa + '/>' : '';
+    if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + sa + '><v>' + v + '</v></c>';
+    return '<c r="' + ref + '"' + sa + ' t="inlineStr"><is><t xml:space="preserve">' + esc(v) + '</t></is></c>';
+  }
+
+  function sheetXml(rows, st, sheet) {
+    var out = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+    if (sheet && sheet.rtl) out += '<sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews>';
+    if (sheet && sheet.cols && sheet.cols.length) {
+      out += '<cols>';
+      sheet.cols.forEach(function (w, i) { out += '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; });
+      out += '</cols>';
+    }
+    out += '<sheetData>';
     rows.forEach(function (row, r) {
       out += '<row r="' + (r + 1) + '">';
-      (row || []).forEach(function (v, c) {
+      (row || []).forEach(function (cell, c) {
         var ref = colName(c) + (r + 1);
-        if (v === null || v === undefined || v === '') return;
-        if (typeof v === 'number' && isFinite(v)) {
-          out += '<c r="' + ref + '"><v>' + v + '</v></c>';
-        } else {
-          out += '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + esc(v) + '</t></is></c>';
-        }
+        if (cell && typeof cell === 'object') out += cellXml(cell.v, ref, st.index[cell.s] || 0);
+        else out += cellXml(cell, ref, 0);
       });
       out += '</row>';
     });
-    return out + '</sheetData></worksheet>';
+    out += '</sheetData>';
+    if (sheet && sheet.merges && sheet.merges.length) {
+      out += '<mergeCells count="' + sheet.merges.length + '">';
+      sheet.merges.forEach(function (m) { out += '<mergeCell ref="' + m + '"/>'; });
+      out += '</mergeCells>';
+    }
+    return out + '</worksheet>';
   }
 
   function buildXlsx(sheets) {
-    var enc = new TextEncoder();
-    var files = [];
+    var enc = new TextEncoder(), files = [];
+    var used = {};
+    sheets.forEach(function (sh) {
+      (sh.rows || []).forEach(function (row) {
+        (row || []).forEach(function (cell) {
+          if (cell && typeof cell === 'object' && cell.s) used[cell.s] = 1;
+        });
+      });
+    });
+    var st = buildStyleTable(used);
+
     var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
       '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
       '<Default Extension="xml" ContentType="application/xml"/>' +
-      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>';
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>';
     sheets.forEach(function (s, i) {
       ct += '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
     });
@@ -291,12 +385,14 @@
     sheets.forEach(function (s, i) {
       wb += '<sheet name="' + esc(s.name || ('Sheet' + (i + 1))) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>';
       rels += '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>';
-      files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: enc.encode(sheetXml(s.rows || [])) });
+      files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: enc.encode(sheetXml(s.rows || [], st, s)) });
     });
+    rels += '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>';
     wb += '</sheets></workbook>';
     rels += '</Relationships>';
     files.push({ name: 'xl/workbook.xml', data: enc.encode(wb) });
     files.push({ name: 'xl/_rels/workbook.xml.rels', data: enc.encode(rels) });
+    files.push({ name: 'xl/styles.xml', data: enc.encode(stylesXml(st)) });
     return zipStore(files);
   }
 
