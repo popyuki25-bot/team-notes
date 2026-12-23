@@ -172,6 +172,7 @@ body{
   box-shadow:var(--shadow);
   display:flex;align-items:center;
   padding:0 calc(22*var(--u));
+  position:relative;
 }
 .field input{
   width:100%;border:0;outline:0;background:transparent;
@@ -179,19 +180,29 @@ body{
   color:var(--navy);
 }
 .field input::placeholder{color:var(--grey-soft);opacity:1}
-.chips{display:flex;gap:calc(12*var(--u));flex:0 0 auto}
-.chip{
-  height:calc(78*var(--u));
-  padding:0 calc(20*var(--u));
-  border:0;border-radius:calc(16*var(--u));
-  background:#EFF1F6;color:#6B6C70;
-  font-family:inherit;font-size:calc(26*var(--u));font-weight:600;
+.field select{
+  -webkit-appearance:none;appearance:none;
+  width:100%;border:0;outline:0;background:transparent;
+  font-family:inherit;font-size:calc(28*var(--u));font-weight:500;
+  color:var(--grey-soft);cursor:pointer;
+  padding-left:calc(30*var(--u));
+}
+.field select.chosen{color:var(--navy)}
+.field .chev{
+  position:absolute;left:calc(20*var(--u));top:50%;transform:translateY(-50%);
+  color:#9EA0A8;display:flex;align-items:center;pointer-events:none;
+}
+.i-chev{width:calc(22*var(--u));height:calc(22*var(--u))}
+.order-stack{width:100%;display:flex;flex-direction:column}
+.add-btn{
+  width:100%;margin-top:calc(14*var(--u));
+  height:calc(78*var(--u));border:0;border-radius:calc(16*var(--u));
+  background:var(--orange);color:#fff;
+  font-family:inherit;font-size:calc(30*var(--u));font-weight:700;
   display:flex;align-items:center;justify-content:center;
   cursor:pointer;-webkit-tap-highlight-color:transparent;
-  transition:background .15s ease,color .15s ease;
 }
-.chip.on{background:var(--teal);color:#fff}
-.chip:active{filter:brightness(.97)}
+.add-btn:active{filter:brightness(.96)}
 
 /* ---------- bottom nav ---------- */
 .nav{
@@ -289,14 +300,12 @@ body{
   </div>
 
   <!-- orange button -->
-  <button class="primary" id="submitBtn" type="button">
+  <button class="primary" type="button">
     <svg class="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
       <path d="M12 4v16M4 12h16"/>
     </svg>
     <span>تسجيل عميل جديد</span>
   </button>
-
-  <div class="msg" id="msg" role="status" aria-live="polite"></div>
 
   <!-- count card -->
   <div class="count">
@@ -319,17 +328,31 @@ body{
     </div>
   </div>
 
-  <!-- the two order fields, in the empty area above the tab bar -->
+  <!-- the two order fields + add button, in the empty area above the tab bar -->
   <div class="gap-area">
-    <div class="order-row">
-      <div class="field">
-        <input id="orderNo" type="text" inputmode="numeric" autocomplete="off" placeholder="رقم الطلب" aria-label="رقم الطلب">
+    <div class="order-stack">
+      <div class="order-row">
+        <div class="field">
+          <input id="orderNo" type="text" inputmode="numeric" autocomplete="off" placeholder="رقم الطلب" aria-label="رقم الطلب">
+        </div>
+        <div class="field">
+          <select id="orderType" aria-label="نوع الطلب">
+            <option value="">Sis / Store / Outdoor</option>
+            <option value="Sis">Sis</option>
+            <option value="Store">Store</option>
+            <option value="Outdoor">Outdoor</option>
+          </select>
+          <span class="chev">
+            <svg class="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9l6 6 6-6"/>
+            </svg>
+          </span>
+        </div>
       </div>
-      <div class="chips" id="chips" role="group" aria-label="نوع الطلب">
-        <button class="chip" type="button" data-value="Sis" aria-pressed="false">Sis</button>
-        <button class="chip" type="button" data-value="Outdoor" aria-pressed="false">Outdoor</button>
-        <button class="chip" type="button" data-value="Store" aria-pressed="false">Store</button>
-      </div>
+
+      <button class="add-btn" id="addBtn" type="button">إضافة طلب</button>
+
+      <div class="msg" id="msg" role="status" aria-live="polite"></div>
     </div>
   </div>
 
@@ -363,26 +386,18 @@ body{
 <script>
 (function(){
   var num = document.getElementById('orderNo');
-  var chips = document.getElementById('chips');
-  var btn = document.getElementById('submitBtn');
+  var sel = document.getElementById('orderType');
+  var addBtn = document.getElementById('addBtn');
   var msg = document.getElementById('msg');
-  var picked = '';
 
-  chips.addEventListener('click', function(e){
-    var c = e.target.closest('.chip');
-    if (!c) return;
-    picked = c.getAttribute('data-value');
-    Array.prototype.forEach.call(chips.querySelectorAll('.chip'), function(x){
-      var on = x === c;
-      x.classList.toggle('on', on);
-      x.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
+  sel.addEventListener('change', function(){
+    sel.classList.toggle('chosen', !!sel.value);
     if (msg.classList.contains('warn')) { msg.textContent=''; msg.className='msg'; }
   });
 
-  btn.addEventListener('click', function(){
+  addBtn.addEventListener('click', function(){
     var n = num.value.trim();
-    var t = picked;
+    var t = sel.value;
     if (!n) {
       msg.textContent = 'اكتب رقم الطلب الأول';
       msg.className = 'msg warn';
@@ -390,8 +405,9 @@ body{
       return;
     }
     if (!t) {
-      msg.textContent = 'اختر النوع: Sis أو Outdoor أو Store';
+      msg.textContent = 'اختر النوع: Sis أو Store أو Outdoor';
       msg.className = 'msg warn';
+      sel.focus();
       return;
     }
     msg.textContent = 'تم تسجيل الطلب رقم ' + n + ' — ' + t;
