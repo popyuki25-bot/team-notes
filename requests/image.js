@@ -118,28 +118,28 @@
   }
 
   function hero(ctx, y, d) {
-    var h = 158;
+    var h = 176;
     var g = ctx.createLinearGradient(pad, y, W - pad, y + h);
     g.addColorStop(0, '#16255A'); g.addColorStop(1, '#2A4A8F');
     rr(ctx, pad, y, INNER, h, 18); ctx.fillStyle = g; ctx.fill();
-    txt(ctx, 'TOTAL REQUESTS', W - pad - 26, y + 36, 14, '800', '#C3D2EC', 'right', true);
-    txt(ctx, A.fmt(d.dTot), W - pad - 26, y + 94, 68, '900', C.white, 'right', true);
+    txt(ctx, 'TOTAL REQUESTS', W - pad - 26, y + 40, 20, '900', '#DCE6F7', 'right', true);
+    txt(ctx, A.fmt(d.dTot), W - pad - 26, y + 102, 70, '900', C.white, 'right', true);
     var overall = d.prevTot ? Math.round((d.dTot / d.prevTot) * 100) : (d.dTot ? 100 : 0);
-    txt(ctx, 'vs yesterday ' + overall + '%', W - pad - 26, y + 134, 17, '800', overall >= 100 ? '#7FE0A8' : '#FFC98A', 'right', true);
-    ctx.font = font(17, '800');
+    txt(ctx, 'vs yesterday ' + overall + '%', W - pad - 26, y + 150, 19, '800', overall >= 100 ? '#7FE0A8' : '#FFC98A', 'right', true);
+    ctx.font = font(19, '800');
     var vw = ctx.measureText('vs yesterday ' + overall + '%').width;
-    var ax = W - pad - 26 - vw - 16, ay = y + 134;
+    var ax = W - pad - 26 - vw - 18, ay = y + 150;
     ctx.beginPath();
     if (overall >= 100) { ctx.moveTo(ax - 4, ay + 4); ctx.lineTo(ax + 5, ay + 4); ctx.lineTo(ax + 0.5, ay - 5); }
     else { ctx.moveTo(ax - 4, ay - 4); ctx.lineTo(ax + 5, ay - 4); ctx.lineTo(ax + 0.5, ay + 5); }
     ctx.closePath(); ctx.fillStyle = overall >= 100 ? '#7FE0A8' : '#FFC98A'; ctx.fill();
 
-    var bx = pad + 26, step = 168;
+    var bx = pad + 26, step = 178;
     [['STORE', A.fmt(d.store)], ['VISIT', A.fmt(d.visit)], ['AREAS', A.fmt((d.areas || []).length)],
       [d.govLabel === 'tl' ? 'TEAMS' : 'GOVERNORATES', A.fmt((d.govs || []).length)]].forEach(function (it, i) {
       var x = bx + i * step;
-      txt(ctx, it[0], x, y + 52, 12, '800', '#C3D2EC', 'left', true);
-      txt(ctx, it[1], x, y + 92, 40, '900', C.white, 'left', true);
+      txt(ctx, it[0], x, y + 46, 20, '900', '#DCE6F7', 'left', true);
+      txt(ctx, it[1], x, y + 100, 44, '900', C.white, 'left', true);
     });
     return y + h;
   }
@@ -315,7 +315,7 @@
     var d = A.build(A.S.date, A.S.f);
     var overall = d.prevTot ? Math.round((d.dTot / d.prevTot) * 100) : (d.dTot ? 100 : 0);
     var govCount = d.govs.length;
-    var H = 96 + 16 + 158 + 20 + 84 + 22 + 112 + 26 + (36 + 34 + govCount * govRowH(govCount) + 48) + 78;
+    var H = 96 + 16 + 176 + 20 + 84 + 22 + 112 + 26 + (36 + 34 + govCount * govRowH(govCount) + 48) + 78;
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     var ctx = cv.getContext('2d');
@@ -339,7 +339,7 @@
     var overall = d.prevTot ? Math.round((d.dTot / d.prevTot) * 100) : (d.dTot ? 100 : 0);
     var g = A.groupBy(d.dRows, A.empKey);
     var shown = g.length;
-    var H = 96 + 16 + 158 + 20 + 84 + 26 + (36 + 34 + shown * empRowH(shown)) + 78;
+    var H = 96 + 16 + 176 + 20 + 84 + 26 + (36 + 34 + shown * empRowH(shown)) + 78;
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     var ctx = cv.getContext('2d');
