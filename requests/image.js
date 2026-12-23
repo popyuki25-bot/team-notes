@@ -138,12 +138,12 @@
     var pad = 24, cw = (W - pad * 2 - gap * 5) / 6;
     cards.forEach(function (c, i) {
       var x = W - pad - cw - i * (cw + gap), y = 112;
-      rr(ctx, x, y, cw, cardH - 16, 12);
+      rr(ctx, x, y, cw, cardH - 2, 12);
       ctx.fillStyle = '#FFFFFF'; ctx.fill();
       ctx.strokeStyle = C.line; ctx.lineWidth = 1.4; ctx.stroke();
-      iconBox(ctx, x + cw - 44, y + 12, 32, c[2], c[3]);
-      txt(ctx, c[0], x + cw - 14, y + 44, 10, '800', c[2], 'right', true);
-      txt(ctx, c[1], x + cw - 14, y + 71, 25, '900', C.ink, 'right', true);
+      iconBox(ctx, x + cw - 46, y + 11, 32, c[2], c[3]);
+      txt(ctx, c[0], x + cw - 14, y + 56, 9.5, '800', c[2], 'right', true);
+      txt(ctx, c[1], x + cw - 14, y + 78, 25, '900', C.ink, 'right', true);
     });
 
     /* table head */
