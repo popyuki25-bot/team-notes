@@ -152,9 +152,9 @@
         '<span class="barline"><i style="width:' + Math.round((r.n / max) * 100) + '%"></i></span></span>' +
         '<span class="pcell">' + donut(r.share, col) + '<b>' + r.share + '%</b></span>' +
         '<span class="numb num">' + A.fmt(r.month) +
-        (proj && r.month ? '<span class="proj">→ ' + A.fmt(Math.round((r.month / dWith) * dTotal)) + '</span>' : '') + '</span>' +
+        (proj && r.month ? '<span class="proj" dir="ltr">→ ' + A.fmt(Math.round((r.month / dWith) * dTotal)) + '</span>' : '') + '</span>' +
         '<span class="pcell">' + donut(mshare, mcol) + '<b>' + mshare + '%</b></span>' +
-        '<span class="numb num" style="font-size:12.5px;color:' + (r.delta > 0 ? 'var(--ok)' : r.delta < 0 ? 'var(--red)' : 'var(--muted)') + '">' +
+        '<span class="numb num" dir="ltr" style="font-size:12.5px;color:' + (r.delta > 0 ? 'var(--ok)' : r.delta < 0 ? 'var(--red)' : 'var(--muted)') + '">' +
         (r.delta === 0 ? '0' : (r.delta > 0 ? '+' : '−') + A.fmt(Math.abs(r.delta))) + '</span>' +
         (kpi ? '<span class="knum num">' + fnum(r.rev) + '</span><span class="knum num">' + fnum(r.pos) + '</span><span class="knum num">' + fnum(r.leads) + '</span>' : '') +
         '<span>' + (lv.key === 'emp' ? '' : chev()) + '</span>' +
@@ -188,9 +188,9 @@
         return '<button class="tcard' + (on ? ' on' : '') + (x.key ? '' : ' all') + '" data-team="' + A.esc(x.key) + '">' +
           '<span class="tn">' + A.esc(x.name) + '</span>' +
           '<span class="tv num">' + A.fmt(x.n) + '</span>' +
-          '<span class="td ' + dcls + '">' + dtxt + '</span>' +
+          '<span class="td ' + dcls + '" dir="ltr">' + dtxt + '</span>' +
           '<span class="tbar"><i style="width:' + Math.max(2, Math.min(100, x.share)) + '%"></i></span>' +
-          '<span class="tm"><b class="num">' + A.fmt(x.month) + '</b> ' + A.T('month') + ' · ' + x.share + '%</span>' +
+          '<span class="tm"><b class="num">' + A.fmt(x.month) + '</b> ' + A.T('month') + ' · <span dir="ltr">' + x.share + '%</span></span>' +
           '</button>';
       }).join('') + '</div>';
   }
