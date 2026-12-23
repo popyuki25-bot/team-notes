@@ -87,6 +87,19 @@
     A.S.rows.forEach(function (r) { if (r.d.slice(0, 7) === m && r.d <= date) seen[r.d] = 1; });
     return Object.keys(seen).length;
   }
+  function storeShare(r) { return r.n ? Math.round((r.store / r.n) * 100) : 0; }
+  function shareColor(p) { return p < 33 ? C.green : p <= 66 ? C.orange : C.red; }
+  function legend(ctx, y, right) {
+    if (right) txt(ctx, right, W - pad, y, 11, '700', C.muted, 'left', true);
+    var items = [['STORE < 33%', C.green], ['33-66%', C.orange], ['STORE > 66%', C.red]];
+    var x = pad;
+    items.forEach(function (it) {
+      ctx.beginPath(); ctx.arc(x + 5, y, 4.5, 0, Math.PI * 2); ctx.fillStyle = it[1]; ctx.fill();
+      txt(ctx, it[0], x + 14, y, 10, '800', C.muted, 'left', true);
+      ctx.font = font(10, '800');
+      x += ctx.measureText(it[0]).width + 34;
+    });
+  }
   function govRowH(n) { return n > 24 ? 34 : n > 16 ? 38 : 44; }
   function empRowH(n) { return n > 40 ? 32 : n > 24 ? 36 : 42; }
   function signed(v) { return v === 0 ? '0' : (v > 0 ? '+' : '−') + A.fmt(Math.abs(v)); }
@@ -125,8 +138,8 @@
     [['STORE', A.fmt(d.store)], ['VISIT', A.fmt(d.visit)], ['AREAS', A.fmt((d.areas || []).length)],
       [d.govLabel === 'tl' ? 'TEAMS' : 'GOVERNORATES', A.fmt((d.govs || []).length)]].forEach(function (it, i) {
       var x = bx + i * step;
-      txt(ctx, it[1], x, y + 62, 24, '900', C.white, 'left', true);
-      txt(ctx, it[0], x, y + 88, 9, '800', '#8FA6CC', 'left', true);
+      txt(ctx, it[0], x, y + 52, 9.5, '800', '#8FA6CC', 'left', true);
+      txt(ctx, it[1], x, y + 80, 26, '900', C.white, 'left', true);
     });
     return y + h;
   }
@@ -186,10 +199,11 @@
   function govTable(ctx, y, d) {
     var cols = [
       { w: 280, label: (d.govLabel === 'tl' ? 'TEAM LEADER' : 'GOVERNORATE') }, { w: 200, label: 'AREA' }, { w: 130, label: 'STORE' },
-      { w: 130, label: 'VISIT' }, { w: 120, label: 'TOTAL' }, { w: 90, label: 'SHARE' }, { w: 74, label: 'DELTA' }
+      { w: 130, label: 'VISIT' }, { w: 120, label: 'TOTAL' }, { w: 90, label: 'STORE %' }, { w: 74, label: 'DELTA' }
     ];
     var rows = d.govs;
     y = sectionTitle(ctx, y, d.govLabel === 'tl' ? 'TEAM LEADERS' : 'GOVERNORATES', rows.length + (d.govLabel === 'tl' ? ' TEAMS' : ' GOVERNORATES'));
+    legend(ctx, y - 4, null);
     var xs = headRow(ctx, y, cols);
     y += 40;
     var rowH = govRowH(rows.length), max = Math.max.apply(null, rows.map(function (r) { return r.n; })) || 1;
@@ -207,9 +221,9 @@
       var bw = cols[4].w - 30, bx = xs[4] + 18;
       rr(ctx, bx, mid + 7, bw, 5, 3); ctx.fillStyle = C.soft; ctx.fill();
       rr(ctx, bx, mid + 7, Math.max(4, bw * (r.n / max)), 5, 3); ctx.fillStyle = C.green; ctx.fill();
-      var sc = r.share >= even ? C.green : C.orange;
-      donut(ctx, xs[5] + 20, mid, 10, r.share, sc);
-      txt(ctx, r.share + '%', xs[5] + cols[5].w - 10, mid, 12, '800', sc, 'right', true);
+      var sp = storeShare(r), sc = shareColor(sp);
+      donut(ctx, xs[5] + 20, mid, 10, sp, sc);
+      txt(ctx, sp + '%', xs[5] + cols[5].w - 10, mid, 12, '800', sc, 'right', true);
       txt(ctx, signed(r.delta), xs[6] + cols[6].w - 10, mid, 13, '800',
         r.delta > 0 ? C.green : r.delta < 0 ? C.red : C.muted, 'right', true);
       T.s += r.store; T.v += r.visit; T.n += r.n; T.dl += r.delta;
@@ -221,7 +235,7 @@
     txt(ctx, A.fmt(T.s), xs[2] + cols[2].w - 12, ty + 21, 15, '900', C.ink, 'right', true);
     txt(ctx, A.fmt(T.v), xs[3] + cols[3].w - 12, ty + 21, 15, '900', C.ink, 'right', true);
     txt(ctx, A.fmt(T.n), xs[4] + cols[4].w - 12, ty + 21, 17, '900', C.ink, 'right', true);
-    txt(ctx, '100%', xs[5] + cols[5].w - 10, ty + 21, 12, '800', C.ink, 'right', true);
+    txt(ctx, storeShare(T) + '%', xs[5] + cols[5].w - 10, ty + 21, 12, '800', shareColor(storeShare(T)), 'right', true);
     txt(ctx, signed(T.dl), xs[6] + cols[6].w - 10, ty + 21, 13, '900',
       T.dl > 0 ? C.green : T.dl < 0 ? C.red : C.muted, 'right', true);
     return ty + 42;
@@ -231,10 +245,10 @@
     var cols = (d.govLabel === 'tl')
       ? [{ w: 350, label: 'EMPLOYEE' }, { w: 220, label: 'TEAM LEADER' },
          { w: 100, label: 'STORE' }, { w: 100, label: 'VISIT' }, { w: 110, label: 'TOTAL' },
-         { w: 80, label: '%' }, { w: 64, label: 'Δ' }]
+         { w: 80, label: 'STORE %' }, { w: 64, label: 'Δ' }]
       : [{ w: 250, label: 'EMPLOYEE' }, { w: 180, label: 'TEAM LEADER' }, { w: 150, label: 'GOVERNORATE' },
          { w: 100, label: 'STORE' }, { w: 100, label: 'VISIT' }, { w: 110, label: 'TOTAL' },
-         { w: 70, label: '%' }, { w: 64, label: 'Δ' }];
+         { w: 70, label: 'STORE %' }, { w: 64, label: 'Δ' }];
     var g = A.groupBy(d.dRows, A.empKey).sort(function (x, y2) { return y2.n - x.n; });
     var prevMap = {};
     A.dayRows(d.prevDate, A.S.f).forEach(function (r) {
@@ -248,6 +262,7 @@
     });
     var shown = rows;
     y = sectionTitle(ctx, y, 'EMPLOYEES & TEAM LEADERS', shown.length + ' EMPLOYEES');
+    legend(ctx, y - 4, null);
     var xs = headRow(ctx, y, cols);
     y += 40;
     var rowH = empRowH(shown.length), max = Math.max.apply(null, shown.map(function (r) { return r.n; })) || 1;
@@ -272,9 +287,9 @@
       var bw = cols[iT].w - 26, bx = xs[iT] + 14;
       rr(ctx, bx, mid + 6, bw, 5, 3); ctx.fillStyle = C.soft; ctx.fill();
       rr(ctx, bx, mid + 6, Math.max(3, bw * (r.n / max)), 5, 3); ctx.fillStyle = C.green; ctx.fill();
-      var sc = r.share >= even ? C.green : C.orange;
-      donut(ctx, xs[iP] + 16, mid, 9, r.share, sc);
-      txt(ctx, r.share + '%', xs[iP] + cols[iP].w - 8, mid, 11, '800', sc, 'right', true);
+      var sp = storeShare(r), sc = shareColor(sp);
+      donut(ctx, xs[iP] + 16, mid, 9, sp, sc);
+      txt(ctx, sp + '%', xs[iP] + cols[iP].w - 8, mid, 11, '800', sc, 'right', true);
       txt(ctx, signed(r.delta), xs[iD] + cols[iD].w - 8, mid, 12, '800',
         r.delta > 0 ? C.green : r.delta < 0 ? C.red : C.muted, 'right', true);
     });
@@ -299,19 +314,13 @@
     var d = A.build(A.S.date, A.S.f);
     var overall = d.prevTot ? Math.round((d.dTot / d.prevTot) * 100) : (d.dTot ? 100 : 0);
     var govCount = d.govs.length;
-    var H = 96 + 16 + 140 + 18 + 84 + 22 + 112 + 26 + (36 + 34 + govCount * govRowH(govCount) + 48) + 78;
+    var H = 96 + 16 + 140 + 22 + 112 + 26 + (36 + 34 + govCount * govRowH(govCount) + 48) + 78;
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     var ctx = cv.getContext('2d');
     ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
     header(ctx, d, 'REQUESTS BY AREA', subLine(d));
     var y = hero(ctx, 112, d);
-    y = cardRow(ctx, y + 18, [
-      ['STORE', A.fmt(d.store), C.green, 'store'],
-      ['VISIT', A.fmt(d.visit), C.blue, 'visit'],
-      ['VS YESTERDAY', overall + '%', C.orange, 'pct'],
-      ['DAYS', A.fmt(daysWithData(A.S.date)), C.purple, 'day']
-    ]);
     y = areaCards(ctx, y + 22, d);
     y = govTable(ctx, y + 26, d);
     footer(ctx, H);
@@ -323,20 +332,14 @@
     var overall = d.prevTot ? Math.round((d.dTot / d.prevTot) * 100) : (d.dTot ? 100 : 0);
     var g = A.groupBy(d.dRows, A.empKey);
     var shown = g.length;
-    var H = 96 + 16 + 140 + 18 + 84 + 26 + (36 + 34 + shown * empRowH(shown)) + 78;
+    var H = 96 + 16 + 140 + 22 + (36 + 34 + shown * empRowH(shown)) + 78;
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     var ctx = cv.getContext('2d');
     ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
     header(ctx, d, 'REQUESTS BY EMPLOYEE', subLine(d));
     var y = hero(ctx, 112, d);
-    y = cardRow(ctx, y + 18, [
-      ['STORE', A.fmt(d.store), C.green, 'store'],
-      ['VISIT', A.fmt(d.visit), C.blue, 'visit'],
-      ['EMPLOYEES', A.fmt(d.empCount), C.teal, 'emp'],
-      ['VS YESTERDAY', overall + '%', C.orange, 'pct']
-    ]);
-    y = empTable(ctx, y + 26, d);
+    y = empTable(ctx, y + 22, d);
     footer(ctx, H);
     return cv;
   }
