@@ -243,10 +243,10 @@ html[data-theme="light"] .tab.active{color:#fff}
 .card6{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:9px 10px;
   display:flex;align-items:center;gap:9px;box-shadow:var(--shadow);min-width:0}
 .card6 .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;flex:0 0 auto}
-.card6 .tx{min-width:0}
-.card6 .lbl{font-size:9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);
+.card6 .tx{min-width:0;display:flex;flex-direction:column;gap:1px}
+.card6 .lbl{display:block;font-size:9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card6 .val{font-size:20px;font-weight:900;color:var(--head);line-height:1.15}
+.card6 .val{display:block;font-size:20px;font-weight:900;color:var(--head);line-height:1.15}
 .card6.c-req .ic{background:var(--navybar)} .card6.c-vis .ic{background:var(--green)}
 .card6.c-brn .ic{background:var(--warn)} .card6.c-pct .ic{background:#2F6FED}
 .card6.c-emp .ic{background:#12A5A8} .card6.c-day .ic{background:#7B3FA0}
