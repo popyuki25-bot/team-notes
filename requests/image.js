@@ -142,8 +142,8 @@
       ctx.fillStyle = '#FFFFFF'; ctx.fill();
       ctx.strokeStyle = C.line; ctx.lineWidth = 1.4; ctx.stroke();
       iconBox(ctx, x + cw - 44, y + 12, 32, c[2], c[3]);
-      txt(ctx, c[0], x + cw - 14, y + 56, 10.5, '800', c[2], 'right', true);
-      txt(ctx, c[1], x + cw - 14, y + 80, 26, '900', C.ink, 'right', true);
+      txt(ctx, c[0], x + cw - 14, y + 44, 10, '800', c[2], 'right', true);
+      txt(ctx, c[1], x + cw - 14, y + 71, 25, '900', C.ink, 'right', true);
     });
 
     /* table head */

@@ -36,7 +36,7 @@
     rows.push([{ v: A.fmtDay(A.S.date) + (A.S.f.area ? '  ·  ' + A.S.f.area + (A.S.f.tl ? ' › ' + A.S.f.tl : '') : ''), s: 'sub' }]);
     rows.push([]);
     rows.push([
-      { v: 'TOTAL REQUESTS', s: 'label' }, { v: 'TOTAL VISITS', s: 'label' }, { v: 'TOTAL BRANCHES', s: 'label' },
+      { v: 'REQUESTS', s: 'label' }, { v: 'VISITS', s: 'label' }, { v: 'BRANCHES', s: 'label' },
       { v: 'OVERALL %', s: 'label' }, { v: 'EMPLOYEES', s: 'label' }, { v: 'DAYS', s: 'label' }
     ]);
     rows.push([
@@ -69,7 +69,7 @@
       { v: (totD > 0 ? '+' : totD < 0 ? '-' : '') + Math.abs(totD), s: 'totalc' }
     ]);
     return {
-      name: 'Summary', rows: rows, cols: [30, 13, 9, 13, 9, 9],
+      name: 'Summary', rows: rows, cols: [30, 12, 12, 13, 10, 10],
       merges: ['A1:F1', 'A2:F2']
     };
   }
