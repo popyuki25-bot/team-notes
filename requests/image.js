@@ -154,7 +154,7 @@
       ctx.fillStyle = C.white; ctx.fill();
       ctx.strokeStyle = C.line; ctx.lineWidth = 1.4; ctx.stroke();
       rr(ctx, x, y, cw, 5, 3); ctx.fillStyle = C.navy; ctx.fill();
-      txt(ctx, fit(ctx, a.name, cw - 16, 10.5, '800'), x + cw - 10, y + 26, 10.5, '800', C.muted, 'right', true);
+      txt(ctx, fit(ctx, a.name, cw - 12, 9.5, '800'), x + cw - 10, y + 26, 9.5, '800', C.muted, 'right', true);
       txt(ctx, A.fmt(a.n), x + cw - 12, y + 54, 28, '900', C.ink, 'right', true);
       txt(ctx, 'STORE ' + A.fmt(a.store), x + cw - 12, y + 78, 10.5, '800', C.green, 'right', true);
       txt(ctx, 'VISIT ' + A.fmt(a.visit), x + cw - 12, y + 95, 10.5, '800', C.blue, 'right', true);
@@ -226,11 +226,13 @@
   }
 
   function empTable(ctx, y, d) {
-    var cols = [
-      { w: 250, label: 'EMPLOYEE' }, { w: 180, label: 'TEAM LEADER' }, { w: 150, label: 'GOVERNORATE' },
-      { w: 100, label: 'STORE' }, { w: 100, label: 'VISIT' }, { w: 110, label: 'TOTAL' },
-      { w: 70, label: '%' }, { w: 64, label: 'Δ' }
-    ];
+    var cols = (d.govLabel === 'tl')
+      ? [{ w: 350, label: 'EMPLOYEE' }, { w: 220, label: 'TEAM LEADER' },
+         { w: 100, label: 'STORE' }, { w: 100, label: 'VISIT' }, { w: 110, label: 'TOTAL' },
+         { w: 80, label: '%' }, { w: 64, label: 'Δ' }]
+      : [{ w: 250, label: 'EMPLOYEE' }, { w: 180, label: 'TEAM LEADER' }, { w: 150, label: 'GOVERNORATE' },
+         { w: 100, label: 'STORE' }, { w: 100, label: 'VISIT' }, { w: 110, label: 'TOTAL' },
+         { w: 70, label: '%' }, { w: 64, label: 'Δ' }];
     var g = A.groupBy(d.dRows, A.empKey).sort(function (x, y2) { return y2.n - x.n; });
     var prevMap = {};
     A.dayRows(d.prevDate, A.S.f).forEach(function (r) {
@@ -259,17 +261,19 @@
       ctx.beginPath(); ctx.arc(xs[0] + cols[0].w - 15, mid + 8, 6, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
       txt(ctx, fit(ctx, r.name, cols[0].w - 52, 14, '800'), xs[0] + cols[0].w - 33, mid, 14, '800', C.ink, 'right');
       txt(ctx, fit(ctx, r.tl, cols[1].w - 22, 12, '700'), xs[1] + cols[1].w - 12, mid, 12, '700', C.muted, 'right');
-      txt(ctx, fit(ctx, r.gov, cols[2].w - 22, 12, '700'), xs[2] + cols[2].w - 12, mid, 12, '700', C.muted, 'right');
-      txt(ctx, A.fmt(r.store), xs[3] + cols[3].w - 12, mid, 14, '800', C.ink, 'right', true);
-      txt(ctx, A.fmt(r.visit), xs[4] + cols[4].w - 12, mid, 14, '800', C.ink, 'right', true);
-      txt(ctx, A.fmt(r.n), xs[5] + cols[5].w - 12, mid - 6, 15, '900', C.green, 'right', true);
-      var bw = cols[5].w - 26, bx = xs[5] + 14;
+      var o = (d.govLabel === 'tl') ? -1 : 0;
+      if (o === 0) txt(ctx, fit(ctx, r.gov, cols[2].w - 22, 12, '700'), xs[2] + cols[2].w - 12, mid, 12, '700', C.muted, 'right');
+      var iS = 3 + o, iV = 4 + o, iT = 5 + o, iP = 6 + o, iD = 7 + o;
+      txt(ctx, A.fmt(r.store), xs[iS] + cols[iS].w - 12, mid, 14, '800', C.ink, 'right', true);
+      txt(ctx, A.fmt(r.visit), xs[iV] + cols[iV].w - 12, mid, 14, '800', C.ink, 'right', true);
+      txt(ctx, A.fmt(r.n), xs[iT] + cols[iT].w - 12, mid - 6, 15, '900', C.green, 'right', true);
+      var bw = cols[iT].w - 26, bx = xs[iT] + 14;
       rr(ctx, bx, mid + 6, bw, 5, 3); ctx.fillStyle = C.soft; ctx.fill();
       rr(ctx, bx, mid + 6, Math.max(3, bw * (r.n / max)), 5, 3); ctx.fillStyle = C.green; ctx.fill();
       var sc = r.share >= even ? C.green : C.orange;
-      donut(ctx, xs[6] + 16, mid, 9, r.share, sc);
-      txt(ctx, r.share + '%', xs[6] + cols[6].w - 8, mid, 11, '800', sc, 'right', true);
-      txt(ctx, signed(r.delta), xs[7] + cols[7].w - 8, mid, 12, '800',
+      donut(ctx, xs[iP] + 16, mid, 9, r.share, sc);
+      txt(ctx, r.share + '%', xs[iP] + cols[iP].w - 8, mid, 11, '800', sc, 'right', true);
+      txt(ctx, signed(r.delta), xs[iD] + cols[iD].w - 8, mid, 12, '800',
         r.delta > 0 ? C.green : r.delta < 0 ? C.red : C.muted, 'right', true);
     });
     return y + shown.length * rowH;
