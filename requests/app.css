@@ -197,8 +197,9 @@ html[data-theme="light"] .tab.active{color:#fff}
 @keyframes up{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}
 .sheet h3{margin:0 0 4px;font-size:15px;font-weight:900}
 .sheet p{margin:0 0 12px;font-size:12px;color:var(--muted)}
-.sheet .rowline{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
-.sheet .rowline:last-of-type{border-bottom:0}
+.rowline{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.rowline:last-of-type{border-bottom:0}
+.rowline b{font-size:14px}
 
 /* ---------- history / compare ---------- */
 .dayrow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:11px 12px;
@@ -221,8 +222,9 @@ html[data-theme="light"] .tab.active{color:#fff}
   .tabbar{position:sticky;bottom:0;max-width:1180px;margin:0 auto;grid-template-columns:repeat(4,minmax(0,150px));
     justify-content:center;border-radius:16px 16px 0 0}
   .kpis{grid-template-columns:repeat(3,1fr)}
-  .kpi.wide{grid-column:span 3}
-  .kpi.tot{grid-column:span 1}
+  .kpi.wide,.kpi.tot{grid-column:span 1}
+  .kpi.tot .val{font-size:30px}
+  .pair{grid-template-columns:1fr}
   .titles i{max-width:none}
 }
 @media (max-width:380px){ .kpi .val{font-size:23px} .kpi.tot .val{font-size:29px} }
