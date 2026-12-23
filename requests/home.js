@@ -42,11 +42,14 @@
 
   function cards(d) {
     var overall = d.prevTot ? Math.round((d.dTot / d.prevTot) * 100) : (d.dTot ? 100 : 0);
+    var arrow = overall >= 100
+      ? '<i style="font-style:normal;font-size:12px;color:var(--ok)">▲</i>'
+      : '<i style="font-style:normal;font-size:12px;color:var(--warn)">▼</i>';
     var items = [
       ['c-req', ICONS.req, 'Total Requests', A.fmt(d.dTot)],
       ['c-vis', ICONS.vis, 'Total Visits', A.fmt(d.visit)],
       ['c-brn', ICONS.brn, 'Total Branches', A.fmt(d.branch)],
-      ['c-pct', ICONS.pct, 'Overall %', overall + '%'],
+      ['c-pct', ICONS.pct, 'vs Yesterday', overall + '% ' + arrow],
       ['c-emp', ICONS.emp, 'Employees', A.fmt(d.empCount)],
       ['c-day', ICONS.day, 'Days', A.fmt(daysInMonth(d.date))]
     ];

@@ -131,7 +131,7 @@
       ['TOTAL REQUESTS', A.fmt(d.dTot), C.navy, 'req'],
       ['TOTAL VISITS', A.fmt(d.visit), C.green, 'vis'],
       ['TOTAL BRANCHES', A.fmt(d.branch), C.orange, 'brn'],
-      ['OVERALL %', overall + '%', C.blue, 'pct'],
+      ['VS YESTERDAY', overall + '%', C.blue, 'pct'],
       ['EMPLOYEES', A.fmt(d.empCount), C.teal, 'emp'],
       ['DAYS', A.fmt(days), C.purple, 'day']
     ];
@@ -144,6 +144,15 @@
       iconBox(ctx, x + cw - 46, y + 11, 32, c[2], c[3]);
       txt(ctx, c[0], x + cw - 14, y + 56, 9.5, '800', c[2], 'right', true);
       txt(ctx, c[1], x + cw - 14, y + 78, 25, '900', C.ink, 'right', true);
+      if (c[3] === 'pct') {
+        ctx.font = '900 25px Cairo, sans-serif';
+        var vw = ctx.measureText(c[1]).width;
+        var ax0 = x + cw - 22 - vw, ay0 = y + 78;
+        ctx.beginPath();
+        if (overall >= 100) { ctx.moveTo(ax0, ay0 + 4); ctx.lineTo(ax0 + 9, ay0 + 4); ctx.lineTo(ax0 + 4.5, ay0 - 5); }
+        else { ctx.moveTo(ax0, ay0 - 4); ctx.lineTo(ax0 + 9, ay0 - 4); ctx.lineTo(ax0 + 4.5, ay0 + 5); }
+        ctx.closePath(); ctx.fillStyle = overall >= 100 ? C.green : C.orange; ctx.fill();
+      }
     });
 
     /* table head */

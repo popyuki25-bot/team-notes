@@ -37,11 +37,11 @@
     rows.push([]);
     rows.push([
       { v: 'REQUESTS', s: 'label' }, { v: 'VISITS', s: 'label' }, { v: 'BRANCHES', s: 'label' },
-      { v: 'OVERALL %', s: 'label' }, { v: 'EMPLOYEES', s: 'label' }, { v: 'DAYS', s: 'label' }
+      { v: 'VS YESTERDAY', s: 'label' }, { v: 'EMPLOYEES', s: 'label' }, { v: 'DAYS', s: 'label' }
     ]);
     rows.push([
       { v: d.dTot, s: 'cardv' }, { v: d.visit, s: 'cardv' }, { v: d.branch, s: 'cardv' },
-      { v: overall + '%', s: 'cardv' }, { v: d.empCount, s: 'cardv' }, { v: days, s: 'cardv' }
+      { v: overall + '% ' + (overall >= 100 ? '▲' : '▼'), s: 'cardv' }, { v: d.empCount, s: 'cardv' }, { v: days, s: 'cardv' }
     ]);
     rows.push([]);
     rows.push([
