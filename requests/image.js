@@ -129,30 +129,35 @@
 
     // header row
     card(ctx, 44, y, W - 88, 42, 12);
-    var colN = W - 44 - 20, colD = W - 44 - 190, colM = W - 44 - 380, colS = 210;
+    var colN = W - 64, colD = W - 250, colM = W - 410, colS = W - 570, colP = 250;
     txt(ctx, 'الاسم', colN, y + 21, 16, '700', C.muted, 'right');
     txt(ctx, 'اليوم', colD, y + 21, 16, '700', C.muted, 'right');
     txt(ctx, 'الفرق', colM, y + 21, 16, '700', C.muted, 'right');
-    txt(ctx, 'الشهر', colS + 90, y + 21, 16, '700', C.muted, 'right');
-    txt(ctx, 'من الإجمالي', 70, y + 21, 16, '700', C.muted, 'left');
+    txt(ctx, 'الشهر', colS, y + 21, 16, '700', C.muted, 'right');
+    txt(ctx, 'من الإجمالي', colP, y + 21, 16, '700', C.muted, 'right');
     y += 50;
 
     shown.forEach(function (r, i) {
       if (i % 2 === 0) { rr(ctx, 44, y, W - 88, rowH - 8, 12); ctx.fillStyle = 'rgba(255,255,255,.028)'; ctx.fill(); }
-      txt(ctx, String(r.name || '—'), colN, y + (rowH - 8) / 2, 22, '800', C.text, 'right');
-      if (r.sub) txt(ctx, r.sub, colN - ctx.measureText(String(r.name)).width - 300, y + (rowH - 8) / 2, 15, '600', C.muted, 'right');
-      txt(ctx, A.fmt(r.n), colD, y + (rowH - 8) / 2, 26, '900', C.text, 'right');
+      var cy = y + (rowH - 8) / 2;
+      txt(ctx, String(r.name || '—'), colN, cy, 22, '800', C.text, 'right');
+      if (r.sub) {
+        ctx.font = '800 22px Cairo, sans-serif';
+        var nw = ctx.measureText(String(r.name || '')).width;
+        txt(ctx, r.sub, colN - nw - 14, cy, 14, '600', C.muted, 'right');
+      }
+      txt(ctx, A.fmt(r.n), colD, cy, 26, '900', C.text, 'right');
       var dtxt = r.delta === 0 ? '0' : (r.delta > 0 ? '+' : '−') + A.fmt(Math.abs(r.delta));
-      txt(ctx, dtxt, colM, y + (rowH - 8) / 2, 19, '800', r.delta > 0 ? C.green : (r.delta < 0 ? C.red : C.muted), 'right');
-      txt(ctx, A.fmt(r.month), colS + 90, y + (rowH - 8) / 2, 20, '700', C.muted, 'right');
+      txt(ctx, dtxt, colM, cy, 19, '800', r.delta > 0 ? C.green : (r.delta < 0 ? C.red : C.muted), 'right');
+      txt(ctx, A.fmt(r.month), colS, cy, 20, '700', C.muted, 'right');
       // share bar
-      var bw = 150, bx = 70, by = y + (rowH - 8) / 2 - 4;
-      rr(ctx, bx, by, bw, 9, 5); ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fill();
-      rr(ctx, bx, by, Math.max(4, bw * Math.min(1, r.share / 100)), 9, 5);
+      var bw = 140, bx = 44, by = cy - 5;
+      rr(ctx, bx, by, bw, 10, 5); ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fill();
+      rr(ctx, bx, by, Math.max(6, bw * Math.min(1, r.share / 100)), 10, 5);
       var g2 = ctx.createLinearGradient(bx, 0, bx + bw, 0);
       g2.addColorStop(0, '#0E7C86'); g2.addColorStop(1, '#22C1C3');
       ctx.fillStyle = g2; ctx.fill();
-      txt(ctx, r.share + '%', bx + bw + 44, y + (rowH - 8) / 2, 15, '700', C.muted, 'left');
+      txt(ctx, r.share + '%', colP, cy, 16, '700', C.muted, 'right');
       y += rowH;
     });
 
