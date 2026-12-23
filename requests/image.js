@@ -187,6 +187,7 @@
     a.href = URL.createObjectURL(blob); a.download = name; a.click();
   }
 
+  window.__imgCanvas = build;
   window.makeImage = function () {
     A.toast(A.T('sharing'));
     var go = function () { deliver(build()); };
