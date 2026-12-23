@@ -218,10 +218,10 @@
       txt(ctx, A.fmt(r.store), xs[2] + cols[2].w - 12, mid, 15, '800', C.ink, 'right', true);
       txt(ctx, A.fmt(r.visit), xs[3] + cols[3].w - 12, mid, 15, '800', C.ink, 'right', true);
       txt(ctx, A.fmt(r.n), xs[4] + cols[4].w - 12, mid - 7, 16, '900', C.green, 'right', true);
+      var sp = storeShare(r), sc = shareColor(sp);
       var bw = cols[4].w - 30, bx = xs[4] + 18;
       rr(ctx, bx, mid + 7, bw, 5, 3); ctx.fillStyle = C.soft; ctx.fill();
-      rr(ctx, bx, mid + 7, Math.max(4, bw * (r.n / max)), 5, 3); ctx.fillStyle = C.green; ctx.fill();
-      var sp = storeShare(r), sc = shareColor(sp);
+      rr(ctx, bx, mid + 7, Math.max(4, bw * (sp / 100)), 5, 3); ctx.fillStyle = sc; ctx.fill();
       donut(ctx, xs[5] + 20, mid, 10, sp, sc);
       txt(ctx, sp + '%', xs[5] + cols[5].w - 10, mid, 12, '800', sc, 'right', true);
       txt(ctx, signed(r.delta), xs[6] + cols[6].w - 10, mid, 13, '800',
@@ -285,10 +285,10 @@
       txt(ctx, A.fmt(r.store), xs[iS] + cols[iS].w - 12, mid, 14, '800', C.ink, 'right', true);
       txt(ctx, A.fmt(r.visit), xs[iV] + cols[iV].w - 12, mid, 14, '800', C.ink, 'right', true);
       txt(ctx, A.fmt(r.n), xs[iT] + cols[iT].w - 12, mid - 6, 15, '900', C.green, 'right', true);
+      var sp = storeShare(r), sc = shareColor(sp);
       var bw = cols[iT].w - 26, bx = xs[iT] + 14;
       rr(ctx, bx, mid + 6, bw, 5, 3); ctx.fillStyle = C.soft; ctx.fill();
-      rr(ctx, bx, mid + 6, Math.max(3, bw * (r.n / max)), 5, 3); ctx.fillStyle = C.green; ctx.fill();
-      var sp = storeShare(r), sc = shareColor(sp);
+      rr(ctx, bx, mid + 6, Math.max(3, bw * (sp / 100)), 5, 3); ctx.fillStyle = sc; ctx.fill();
       donut(ctx, xs[iP] + 16, mid, 9, sp, sc);
       txt(ctx, sp + '%', xs[iP] + cols[iP].w - 8, mid, 11, '800', sc, 'right', true);
       txt(ctx, signed(r.delta), xs[iD] + cols[iD].w - 8, mid, 12, '800',

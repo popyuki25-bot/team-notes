@@ -34,6 +34,8 @@
     A.S.rows.forEach(function (r) { if (r.d.slice(0, 7) === m && r.d <= date) seen[r.d] = 1; });
     return Object.keys(seen).length;
   }
+  function spct(r) { return r.n ? Math.round((r.store / r.n) * 100) : 0; }
+  function spColor(p) { return p < 33 ? 'var(--ok)' : p <= 66 ? 'var(--warn)' : 'var(--red)'; }
   function signed(v) { return v === 0 ? '0' : (v > 0 ? '+' : '−') + A.fmt(Math.abs(v)); }
   function dcolor(v) { return v > 0 ? 'var(--ok)' : v < 0 ? 'var(--red)' : 'var(--muted)'; }
 
@@ -136,7 +138,7 @@
         '<span class="numb num">' + A.fmt(r.store) + '</span>' +
         '<span class="numb num">' + A.fmt(r.visit) + '</span>' +
         '<span><span class="numb ok num">' + A.fmt(r.n) + '</span>' +
-        '<span class="barline"><i style="width:' + Math.round((r.n / (rows[0].n || 1)) * 100) + '%"></i></span></span>' +
+        '<span class="barline"><i style="width:' + spct(r) + '%;background:' + spColor(spct(r)) + '"></i></span></span>' +
         '<span class="pcell">' + donut(r.share, col) + '<b>' + r.share + '%</b></span>' +
         '<span class="numb num" dir="ltr" style="font-size:12.5px;color:' + dcolor(r.delta) + '">' + signed(r.delta) + '</span>' +
         '</div>';
@@ -184,7 +186,7 @@
         '<span class="numb num">' + A.fmt(r.store) + '</span>' +
         '<span class="numb num">' + A.fmt(r.visit) + '</span>' +
         '<span><span class="numb ok num">' + A.fmt(r.n) + '</span>' +
-        '<span class="barline"><i style="width:' + Math.round((r.n / (rows[0].n || 1)) * 100) + '%"></i></span></span>' +
+        '<span class="barline"><i style="width:' + spct(r) + '%;background:' + spColor(spct(r)) + '"></i></span></span>' +
         '<span class="pcell">' + donut(r.share, col) + '<b>' + r.share + '%</b></span>' +
         '<span class="numb num" dir="ltr" style="font-size:12.5px;color:' + dcolor(r.delta) + '">' + signed(r.delta) + '</span>' +
         '</div>';
