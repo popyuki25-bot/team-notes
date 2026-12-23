@@ -87,6 +87,8 @@
     A.S.rows.forEach(function (r) { if (r.d.slice(0, 7) === m && r.d <= date) seen[r.d] = 1; });
     return Object.keys(seen).length;
   }
+  function govRowH(n) { return n > 24 ? 34 : n > 16 ? 38 : 44; }
+  function empRowH(n) { return n > 40 ? 32 : n > 24 ? 36 : 42; }
   function signed(v) { return v === 0 ? '0' : (v > 0 ? '+' : '−') + A.fmt(Math.abs(v)); }
 
   function header(ctx, d, title, sub) {
@@ -186,11 +188,11 @@
       { w: 280, label: (d.govLabel === 'tl' ? 'TEAM LEADER' : 'GOVERNORATE') }, { w: 200, label: 'AREA' }, { w: 130, label: 'STORE' },
       { w: 130, label: 'VISIT' }, { w: 120, label: 'TOTAL' }, { w: 90, label: 'SHARE' }, { w: 74, label: 'DELTA' }
     ];
-    var rows = d.govs.slice(0, 14);
+    var rows = d.govs;
     y = sectionTitle(ctx, y, d.govLabel === 'tl' ? 'TEAM LEADERS' : 'GOVERNORATES', rows.length + (d.govLabel === 'tl' ? ' TEAMS' : ' GOVERNORATES'));
     var xs = headRow(ctx, y, cols);
     y += 40;
-    var rowH = 44, max = Math.max.apply(null, rows.map(function (r) { return r.n; })) || 1;
+    var rowH = govRowH(rows.length), max = Math.max.apply(null, rows.map(function (r) { return r.n; })) || 1;
     var even = 100 / (rows.length || 1);
     var T = { s: 0, v: 0, n: 0, dl: 0 };
     rows.forEach(function (r, i) {
@@ -244,11 +246,11 @@
       return { name: f.emp, tl: A.teamOf(f), gov: f.gov || '—', store: st, visit: vi, n: e.n,
         share: A.pct(e.n, d.dTot), delta: e.n - (prevMap[e.key] || 0) };
     });
-    var shown = rows.slice(0, 12);
-    y = sectionTitle(ctx, y, 'EMPLOYEES & TEAM LEADERS', shown.length + ' OF ' + rows.length);
+    var shown = rows;
+    y = sectionTitle(ctx, y, 'EMPLOYEES & TEAM LEADERS', shown.length + ' EMPLOYEES');
     var xs = headRow(ctx, y, cols);
     y += 40;
-    var rowH = 42, max = Math.max.apply(null, shown.map(function (r) { return r.n; })) || 1;
+    var rowH = empRowH(shown.length), max = Math.max.apply(null, shown.map(function (r) { return r.n; })) || 1;
     var even = 100 / (shown.length || 1);
     shown.forEach(function (r, i) {
       var cy = y + i * rowH, mid = cy + rowH / 2;
@@ -296,8 +298,8 @@
   function buildArea() {
     var d = A.build(A.S.date, A.S.f);
     var overall = d.prevTot ? Math.round((d.dTot / d.prevTot) * 100) : (d.dTot ? 100 : 0);
-    var govCount = Math.min(d.govs.length, 14);
-    var H = 96 + 16 + 140 + 18 + 84 + 22 + 112 + 26 + (36 + 34 + govCount * 44 + 48) + 78;
+    var govCount = d.govs.length;
+    var H = 96 + 16 + 140 + 18 + 84 + 22 + 112 + 26 + (36 + 34 + govCount * govRowH(govCount) + 48) + 78;
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     var ctx = cv.getContext('2d');
@@ -320,8 +322,8 @@
     var d = A.build(A.S.date, A.S.f);
     var overall = d.prevTot ? Math.round((d.dTot / d.prevTot) * 100) : (d.dTot ? 100 : 0);
     var g = A.groupBy(d.dRows, A.empKey);
-    var shown = Math.min(g.length, 12);
-    var H = 96 + 16 + 140 + 18 + 84 + 26 + (36 + 34 + shown * 42) + 78;
+    var shown = g.length;
+    var H = 96 + 16 + 140 + 18 + 84 + 26 + (36 + 34 + shown * empRowH(shown)) + 78;
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     var ctx = cv.getContext('2d');
