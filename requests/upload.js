@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var A = window.APP;
-  var U = { file: null, headers: [], rows: [], map: null, parsed: null, replace: true, fileName: '' };
+  var U = { file: null, headers: [], rows: [], map: null, parsed: null, mode: 'scope', fileName: '' };
 
   var FIELDS = [
     ['date', 'date'], ['area', 'areaName'], ['tl', 'tlName'], ['emp', 'empName'],
@@ -177,11 +177,12 @@
         '<div class="card" style="padding:10px">' + mapUI() + '</div>' +
         '<div class="sec"><h2>' + A.T('previewTitle') + '</h2></div>' +
         previewTable() + summary() +
-        '<label class="row" style="grid-template-columns:auto 1fr;margin-top:10px;cursor:pointer">' +
-        '<input type="checkbox" id="chReplace"' + (U.replace ? ' checked' : '') + ' style="width:18px;height:18px">' +
-        '<span style="font-size:12px">' + (A.S.lang === 'ar'
-          ? 'استبدال بيانات الأيام الموجودة في الملف (يمنع التكرار لو رفعت نفس الملف مرتين)'
-          : 'Replace existing rows for these dates (prevents double counting)') + '</span></label>' +
+        '<div class="field" style="margin-top:10px"><label>' + t('طريقة الحفظ', 'Save mode') + '</label>' +
+        '<select id="selMode">' +
+        '<option value="scope"' + (U.mode === 'scope' ? ' selected' : '') + '>' + t('استبدال نطاق الملف فقط (موصى به)', 'Replace the file scope only (recommended)') + '</option>' +
+        '<option value="day"' + (U.mode === 'day' ? ' selected' : '') + '>' + t('استبدال اليوم بالكامل — للملف الكامل بس', 'Replace the whole day — complete file only') + '</option>' +
+        '<option value="merge"' + (U.mode === 'merge' ? ' selected' : '') + '>' + t('بدون استبدال — جمع الأعداد', 'No replace — add counts') + '</option>' +
+        '</select></div>' +
         '<div class="btnrow"><button class="btn primary wide" id="btnSaveFile">' + A.T('confirmSave') + '</button>' +
         '<button class="btn wide ghost" id="btnReset">' + A.T('cancel') + '</button></div>';
     }
@@ -224,22 +225,97 @@
         normalize(); A.render();
       };
     }
-    var ch = document.getElementById('chReplace');
-    if (ch) ch.onchange = function () { U.replace = this.checked; };
+    var sm = document.getElementById('selMode');
+    if (sm) sm.onchange = function () { U.mode = this.value; };
     var bs = document.getElementById('btnSaveFile');
     if (bs) bs.onclick = saveFile;
     var br = document.getElementById('btnReset');
     if (br) br.onclick = function () { U.parsed = null; U.rows = []; U.headers = []; A.render(); };
   }
 
+  function t(ar, en) { return A.S.lang === 'ar' ? ar : en; }
+
+  function planSave() {
+    var p = U.parsed, S = A.S, mode = U.mode || 'scope';
+    var dates = {}, areas = {}, srcs = {};
+    p.rows.forEach(function (r) {
+      dates[r.d] = 1;
+      areas[A.normKey(r.area)] = 1;
+      var sc = A.srcOf(r);
+      if (sc !== 'other') srcs[sc] = 1;
+    });
+    var srcList = Object.keys(srcs);
+    var singleSrc = srcList.length === 1 ? srcList[0] : null;
+    function inScope(r) {
+      if (mode === 'merge') return false;
+      if (!dates[r.d]) return false;
+      if (mode === 'day') return true;
+      if (!areas[A.normKey(r.area)]) return false;
+      if (singleSrc && A.srcOf(r) !== singleSrc) return false;
+      return true;
+    }
+    var removeRows = S.rows.filter(inScope);
+    var sum = function (arr) { return arr.reduce(function (a, r) { return a + A.num(r.n); }, 0); };
+    var perDate = Object.keys(dates).sort().map(function (d) {
+      var before = sum(S.rows.filter(function (r) { return r.d === d; }));
+      var rem = sum(removeRows.filter(function (r) { return r.d === d; }));
+      var add = sum(p.rows.filter(function (r) { return r.d === d; }));
+      return { d: d, before: before, after: before - rem + add };
+    });
+    return {
+      mode: mode, removeRows: removeRows, removeCount: removeRows.length, removeN: sum(removeRows),
+      addCount: p.rows.length, addN: sum(p.rows), keepCount: S.rows.length - removeRows.length,
+      perDate: perDate, singleSrc: singleSrc
+    };
+  }
+
   function saveFile() {
     var p = U.parsed;
     if (!p || !p.rows.length) { A.toast(A.T('badFile'), true); return; }
     if (REQUIRED.some(function (k) { return !U.map || U.map[k] < 0; })) { A.toast(A.T('noCols'), true); return; }
-    var S = A.S;
-    var dates = {}; p.rows.forEach(function (r) { dates[r.d] = 1; });
-    if (U.replace) S.rows = S.rows.filter(function (r) { return !dates[r.d]; });
+    showConfirm(planSave());
+  }
 
+  function showConfirm(plan) {
+    var sheet = document.getElementById('sheet');
+    var modeNote = plan.mode === 'day'
+      ? t('استبدال اليوم بالكامل: هيمسح كل صفوف التواريخ دي لكل الأريا. استخدمه بس لو الملف فيه كل الأريا.',
+          'Whole-day replace: clears every row on these dates for all areas. Complete files only.')
+      : plan.mode === 'merge'
+        ? t('بدون استبدال: الأعداد هتتجمع على الموجود (لو رفعت نفس الملف مرتين هتتحسب مرتين).',
+            'No replace: counts add to what is stored (uploading the same file twice doubles it).')
+        : t('الاستبدال محدود بنطاق الملف: التواريخ والأريا اللي جواه بس، والمصدر كمان لو الملف كله مصدر واحد. باقي الأريا مش هتتلمس.',
+            'Replace is limited to the file scope: its own dates and areas, plus source when the file has a single source. Other areas are untouched.');
+    sheet.innerHTML = '<div class="panel">' +
+      '<h3>' + t('تأكيد الحفظ', 'Confirm save') + '</h3>' +
+      '<p>' + t('راجع الأرقام دي قبل الحفظ', 'Check these numbers before saving') + '</p>' +
+      '<div class="rowline"><span>' + t('صفوف هتتشال', 'Rows removed') + '</span><b class="num">' + A.fmt(plan.removeCount) + '</b></div>' +
+      '<div class="rowline"><span>' + t('صفوف هتتضاف', 'Rows added') + '</span><b class="num">' + A.fmt(plan.addCount) + '</b></div>' +
+      '<div class="rowline"><span>' + t('صفوف هتفضل زي ما هي', 'Rows unchanged') + '</span><b class="num">' + A.fmt(plan.keepCount) + '</b></div>' +
+      '<div class="sec" style="margin:14px 0 6px"><h2>' + t('إجمالي اليوم قبل / بعد', 'Day total before / after') + '</h2></div>' +
+      '<div class="list">' + plan.perDate.map(function (x) {
+        var diff = x.after - x.before;
+        return '<div class="cmp"><div class="k">' + A.esc(x.d) + '</div>' +
+          '<div class="a num">' + A.fmt(x.before) + '</div>' +
+          '<div class="dd ' + (diff > 0 ? 'up' : diff < 0 ? 'dn' : 'fl') + '">' +
+          (diff > 0 ? '+' : diff < 0 ? '−' : '') + A.fmt(Math.abs(diff)) + '</div>' +
+          '<div class="b num">' + A.fmt(x.after) + '</div></div>';
+      }).join('') + '</div>' +
+      '<div class="note" style="margin-top:10px">' + modeNote + '</div>' +
+      '<div class="btnrow"><button class="btn primary wide" id="cGo">' + t('تأكيد الحفظ', 'Confirm save') + '</button>' +
+      '<button class="btn wide ghost" id="cNo">' + A.T('cancel') + '</button></div></div>';
+    sheet.hidden = false;
+    function close() { sheet.hidden = true; sheet.innerHTML = ''; sheet.onclick = null; }
+    sheet.onclick = function (e) { if (e.target === sheet) close(); };
+    document.getElementById('cNo').onclick = close;
+    document.getElementById('cGo').onclick = function () { close(); applySave(plan); };
+  }
+
+  function applySave(plan) {
+    var S = A.S, p = U.parsed;
+    var removeIds = {};
+    plan.removeRows.forEach(function (r) { removeIds[r.id] = 1; });
+    S.rows = S.rows.filter(function (r) { return !removeIds[r.id]; });
     var index = {};
     S.rows.forEach(function (r) { index[r.d + '|' + A.normKey(r.emp) + '|' + A.srcOf(r)] = r; });
     var merged = 0;
@@ -249,14 +325,13 @@
       if (hit) { hit.n = A.num(hit.n) + r.n; merged++; }
       else { S.rows.push(r); index[k] = r; }
     });
-    // persist mapping by header name for next time
     var saved = {};
     FIELDS.forEach(function (f) {
       var idx = U.map[f[0]];
       saved[f[0]] = idx >= 0 ? String(U.headers[idx] || '').trim() : '';
     });
     S.mapping = saved;
-    S.date = Object.keys(dates).sort().pop() || S.date;
+    S.date = plan.perDate.length ? plan.perDate[plan.perDate.length - 1].d : S.date;
     A.save();
     U.parsed = null; U.rows = []; U.headers = [];
     A.toast(A.T('savedOk') + (merged ? ' · ' + merged + ' ' + A.T('dupMerged') : ''));
