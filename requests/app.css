@@ -251,11 +251,11 @@ html[data-theme="light"] .tab.active{color:#fff}
 .card6.c-brn .ic{background:var(--warn)} .card6.c-pct .ic{background:#2F6FED}
 .card6.c-emp .ic{background:#12A5A8} .card6.c-day .ic{background:#7B3FA0}
 .rtable{margin-top:4px}
-.rhead{display:grid;grid-template-columns:1.7fr .95fr .62fr .85fr .62fr 14px;gap:6px;align-items:center;
+.rhead{display:grid;grid-template-columns:1.6fr .85fr .55fr .75fr .55fr .5fr 12px;min-width:430px;gap:6px;align-items:center;
   background:var(--navybar);color:#fff;border-radius:11px;padding:8px 10px;font-size:9.5px;font-weight:800;
   letter-spacing:.3px;text-transform:uppercase}
 .rhead>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rrow{display:grid;grid-template-columns:1.7fr .95fr .62fr .85fr .62fr 14px;gap:6px;align-items:center;
+.rrow{display:grid;grid-template-columns:1.6fr .85fr .55fr .75fr .55fr .5fr 12px;min-width:430px;gap:6px;align-items:center;
   background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:9px 10px;margin-top:6px;
   text-align:start;width:100%}
 .rrow .nmc{display:flex;align-items:center;gap:7px;min-width:0}
@@ -267,7 +267,7 @@ html[data-theme="light"] .tab.active{color:#fff}
 .rrow .barline{height:5px;border-radius:99px;background:var(--surface3);margin-top:3px;overflow:hidden}
 .rrow .barline i{display:block;height:100%;border-radius:99px;background:var(--ok)}
 .rrow .pcell{display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;color:var(--head)}
-.rtotal{display:grid;grid-template-columns:1.7fr .95fr .62fr .85fr .62fr 14px;gap:6px;align-items:center;
+.rtotal{display:grid;grid-template-columns:1.6fr .85fr .55fr .75fr .55fr .5fr 12px;min-width:430px;gap:6px;align-items:center;
   background:var(--surface3);border-radius:11px;padding:10px;margin-top:8px;font-weight:900;color:var(--head);
   font-size:13px;border:1px solid var(--line)}
 .rtotal .lbl{font-size:12px;letter-spacing:.3px;text-transform:uppercase}
@@ -275,7 +275,7 @@ html[data-theme="light"] .tab.active{color:#fff}
 .tblscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .tblscroll::-webkit-scrollbar{height:0}
 @media(max-width:420px){
-  .rhead,.rrow,.rtotal{grid-template-columns:1.6fr .9fr .58fr .78fr .58fr 12px;gap:4px;padding:8px 8px}
+  .rhead,.rrow,.rtotal{grid-template-columns:1.5fr .8fr .5fr .7fr .5fr .45fr 10px;gap:4px;padding:8px 8px;min-width:400px}
   .rrow .nm{font-size:11.5px} .rrow .numb{font-size:13.5px} .rtotal{font-size:12px}
   .card6 .val{font-size:18px}
 }

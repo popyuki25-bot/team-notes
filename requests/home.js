@@ -113,7 +113,7 @@
     var max = Math.max.apply(null, lv.rows.map(function (r) { return r.n; })) || 1;
     var even = 100 / lv.rows.length;
     var head = '<div class="rhead"><span>' + A.esc(A.T(lv.key === 'area' ? 'area' : lv.key === 'tl' ? 'tl' : 'employee')) + '</span>' +
-      '<span>' + A.T('colToday') + '</span><span>%</span><span>' + A.T('colMonth') + '</span><span>%</span><span></span></div>';
+      '<span>' + A.T('colToday') + '</span><span>%</span><span>' + A.T('colMonth') + '</span><span>%</span><span>Δ</span><span></span></div>';
     var body = lv.rows.map(function (r) {
       var attr = lv.key === 'area' ? ' data-area="' + A.esc(r.name) + '"'
         : lv.key === 'tl' ? ' data-tl="' + A.esc(r.name) + '"' : '';
@@ -129,14 +129,18 @@
         '<span class="pcell">' + donut(r.share, col) + '<b>' + r.share + '%</b></span>' +
         '<span class="numb num">' + A.fmt(r.month) + '</span>' +
         '<span class="pcell">' + donut(mshare, mcol) + '<b>' + mshare + '%</b></span>' +
+        '<span class="numb num" style="font-size:12.5px;color:' + (r.delta > 0 ? 'var(--ok)' : r.delta < 0 ? 'var(--red)' : 'var(--muted)') + '">' +
+        (r.delta === 0 ? '0' : (r.delta > 0 ? '+' : '−') + A.fmt(Math.abs(r.delta))) + '</span>' +
         '<span>' + (lv.key === 'emp' ? '' : chev()) + '</span>' +
         '</' + tag + '>';
     }).join('');
     var totN = lv.rows.reduce(function (a, r) { return a + r.n; }, 0);
     var totM = lv.rows.reduce(function (a, r) { return a + r.month; }, 0);
+    var totD = lv.rows.reduce(function (a, r) { return a + r.delta; }, 0);
     var total = '<div class="rtotal"><span class="lbl">Total</span>' +
       '<span class="num">' + A.fmt(totN) + '</span><span>100%</span>' +
-      '<span class="num">' + A.fmt(totM) + '</span><span>100%</span><span></span></div>';
+      '<span class="num">' + A.fmt(totM) + '</span><span>100%</span>' +
+      '<span class="num">' + (totD === 0 ? '0' : (totD > 0 ? '+' : '−') + A.fmt(Math.abs(totD))) + '</span><span></span></div>';
     return '<div class="rtable"><div class="tblscroll">' + head + body + total + '</div></div>';
   }
 
