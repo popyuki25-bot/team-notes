@@ -366,7 +366,7 @@
       ['OUTDOOR', A.fmt(d.visit), C.blue, 'visit'],
       ['SIS', A.fmt(d.sis || 0), C.red, 'req'],
       ['EMPLOYEES', A.fmt(d.empCount), C.teal, 'emp'],
-      ['VS YESTERDAY', overall + '%', C.orange, 'pct']
+      ['VS YESTERDAY', d.prevTot ? overall + '%' : '—', C.orange, 'pct']
     ]);
     y = empTable(ctx, y + 26, d);
     footer(ctx, H);

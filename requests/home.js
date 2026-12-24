@@ -207,7 +207,7 @@
     var total = '<div class="rtotal"' + gs + '><span class="lbl">Total</span><span class="num">' + A.fmt(tS) + '</span>' +
       '<span class="num">' + A.fmt(tV) + '</span><span class="num">' + A.fmt(tI) + '</span>' +
       '<span class="num">' + A.fmt(tN) + '</span><span>100%</span>' +
-      '<span class="num" dir="ltr">' + signed(tD) + '</span></div>';
+      '<span class="num" dir="ltr">' + dcell(tD, d.prevTot > 0) + '</span></div>';
     return '<div class="rtable g"><div class="tblscroll">' + head + body + total + '</div></div>';
   }
 
@@ -268,7 +268,7 @@
       (showTl ? '<span></span>' : '') + (showGov ? '<span></span>' : '') +
       '<span class="num">' + A.fmt(tS) + '</span><span class="num">' + A.fmt(tV) + '</span>' +
       '<span class="num">' + A.fmt(tI) + '</span>' +
-      '<span class="num">' + A.fmt(tN) + '</span><span>100%</span><span class="num" dir="ltr">' + signed(tD) + '</span></div>';
+      '<span class="num">' + A.fmt(tN) + '</span><span>100%</span><span class="num" dir="ltr">' + dcell(tD, d.prevTot > 0) + '</span></div>';
     return '<div class="rtable e"><div class="tblscroll">' + head + body + total + '</div></div>';
   }
 
