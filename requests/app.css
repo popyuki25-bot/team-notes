@@ -331,3 +331,29 @@ html[data-theme="dark"] .badge.team{color:#9BE7F5}
 .rrow .sm{font-size:11px;font-weight:700;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .errbox{border:1px solid rgba(214,69,69,.35);background:rgba(214,69,69,.08);color:#C0392B;
   border-radius:12px;padding:10px 12px;font-size:12px;font-weight:800;line-height:1.6}
+
+/* ---- v27: request types (Store / Outdoor / SIS), type split, hour bars, colour rule ---- */
+.card6.c-sis .ic{background:var(--red)}
+.tcardbox{padding:11px 12px;margin-bottom:10px}
+.tsplit3{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--surface3)}
+.tsplit3 i{display:block;height:100%}
+.legend3{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:9px;font-size:11px;font-weight:800;color:var(--muted)}
+.legend3 span{display:inline-flex;align-items:center;gap:5px}
+.legend3 i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.legend3 b{color:var(--head);font-size:12px}
+.legend3 small{color:var(--muted);font-weight:700}
+.secline{font-size:11.5px;font-weight:900;color:var(--head);margin-bottom:8px}
+.hours{display:flex;align-items:flex-end;gap:2px;height:86px;direction:ltr}
+.hbar{flex:1 1 0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:3px}
+.hbar i{display:block;width:100%;border-radius:3px 3px 0 0;background:#2F6FED;opacity:.55}
+.hbar.peak i{background:var(--red);opacity:1}
+.hbar b{font-size:8px;font-weight:800;color:var(--muted);height:9px;line-height:9px}
+.clegend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:10px;font-weight:800;color:var(--muted)}
+.clegend span{display:inline-flex;align-items:center;gap:4px}
+.clegend i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.legendline{margin:-2px 0 10px}
+.pill.s{background:rgba(214,69,69,.14);color:#C0392B}
+.card6 .lbl{font-size:8px;letter-spacing:.2px}
+.card6 .val{font-size:17px}
+@media(min-width:1000px){.card6 .lbl{font-size:9px}.card6 .val{font-size:20px}}
+.rrow .nm{white-space:normal;line-height:1.25;font-size:11.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}

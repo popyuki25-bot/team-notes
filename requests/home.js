@@ -8,6 +8,7 @@
     store: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16l-1 11H5z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg>',
     visit: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 4-5 5 4"/><path d="M3 21h18"/></svg>',
     pct: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 5 5 19"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>',
+    sis: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17"/><path d="M7 13.5h4M7 16.5h7"/></svg>',
     emp: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg>',
     day: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
     area: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>',
@@ -35,8 +36,19 @@
     return Object.keys(seen).length;
   }
   function spct(r) { return r.n ? Math.round((r.store / r.n) * 100) : 0; }
-  function spColor(p) { return p < 33 ? 'var(--ok)' : p <= 66 ? 'var(--warn)' : 'var(--red)'; }
+  function spColor(p) { return p < 45 ? 'var(--ok)' : p <= 70 ? 'var(--warn)' : 'var(--red)'; }
+  function colorLegend() {
+    return '<div class="clegend">' +
+      '<span><i style="background:var(--ok)"></i>' + (A.S.lang === 'ar' ? 'أخضر: الأوت دور أكتر' : 'Green: outdoor leads') + '</span>' +
+      '<span><i style="background:var(--warn)"></i>' + (A.S.lang === 'ar' ? 'برتقالي: متقارب' : 'Orange: close') + '</span>' +
+      '<span><i style="background:var(--red)"></i>' + (A.S.lang === 'ar' ? 'أحمر: الستور أكتر' : 'Red: store leads') + '</span>' +
+      '</div>';
+  }
   function signed(v) { return v === 0 ? '0' : (v > 0 ? '+' : '−') + A.fmt(Math.abs(v)); }
+  function dcell(v, hasPrev) {
+    if (!hasPrev) return '<span style="color:var(--muted)">—</span>';
+    return signed(v);
+  }
   function dcolor(v) { return v > 0 ? 'var(--ok)' : v < 0 ? 'var(--red)' : 'var(--muted)'; }
 
   function titleBar() {
@@ -53,18 +65,18 @@
   }
 
   function cards(d) {
-    var overall = d.prevTot ? Math.round((d.dTot / d.prevTot) * 100) : (d.dTot ? 100 : 0);
-    var arrow = overall >= 100
+    var overall = d.prevTot ? Math.round((d.dTot / d.prevTot) * 100) : 0;
+    var arrow = !d.prevTot ? '' : overall >= 100
       ? '<i style="font-style:normal;font-size:12px;color:var(--ok)">▲</i>'
       : '<i style="font-style:normal;font-size:12px;color:var(--warn)">▼</i>';
     var items = [
-      ['c-req', ICONS.req, 'Total Requests', A.fmt(d.dTot)],
+      ['c-req', ICONS.req, 'REQUESTS', A.fmt(d.dTot)],
       ['c-store', ICONS.store, 'Store', A.fmt(d.store)],
-      ['c-vis', ICONS.visit, 'Visit', A.fmt(d.visit)],
-      ['c-pct', ICONS.pct, 'vs Yesterday', overall + '% ' + arrow],
-      ['c-day', ICONS.day, 'Days', A.fmt(daysWithData(d.date))]
+      ['c-vis', ICONS.visit, 'Outdoor', A.fmt(d.visit)],
+      ['c-sis', ICONS.sis, 'SIS', A.fmt(d.sis)],
+      ['c-emp', ICONS.emp, 'Employees', A.fmt(d.empCount)],
+      ['c-pct', ICONS.pct, 'VS YEST.', d.prevTot ? overall + '% ' + arrow : '—']
     ];
-    if (A.S.mode === 'emp') items.splice(4, 0, ['c-emp', ICONS.emp, 'Employees', A.fmt(d.empCount)]);
     return '<div class="cards6 n' + items.length + '">' + items.map(function (it) {
       return '<div class="card6 ' + it[0] + '"><span class="ic">' + it[1] + '</span>' +
         '<span class="tx"><span class="lbl">' + it[2] + '</span><span class="val num">' + it[3] + '</span></span></div>';
@@ -86,7 +98,7 @@
       return out;
     }
     var srcOpt = '<option value="">' + A.T('filterSrc') + ': ' + A.T('all') + '</option>' +
-      ['store', 'visit'].map(function (s) {
+      ['store', 'visit', 'sis'].map(function (s) {
         return '<option value="' + s + '"' + (S.f.src === s ? ' selected' : '') + '>' + A.T('filterSrc') + ': ' + A.T(s) + '</option>';
       }).join('');
     return '<div class="filters">' +
@@ -100,20 +112,62 @@
       '</div>';
   }
 
+  var GRID = { name: '1.6fr', tl: '1fr', gov: '.9fr', store: '.52fr', visit: '.52fr', sis: '.38fr',
+    total: '.6fr', pct: '.44fr', d: '.4fr' };
+  function gstyle(cols) {
+    return ' style="grid-template-columns:' + cols.map(function (c) { return GRID[c]; }).join(' ') +
+      ';min-width:' + Math.max(350, cols.length * 52) + 'px"';
+  }
+
+  function typeSplit(d) {
+    if (!d.dTot) return '';
+    var parts = [['store', A.T('colStore'), 'var(--ok)', d.store], ['visit', A.T('colVisit'), '#2F6FED', d.visit],
+      ['sis', A.T('colSis'), 'var(--red)', d.sis]];
+    var bar = parts.map(function (p) {
+      var w = Math.round((p[3] / d.dTot) * 100);
+      return w > 0 ? '<i style="width:' + w + '%;background:' + p[2] + '"></i>' : '';
+    }).join('');
+    var leg = parts.map(function (p) {
+      return '<span><i style="background:' + p[2] + '"></i>' + A.esc(p[1]) + ' <b class="num">' + A.fmt(p[3]) +
+        '</b> <small>' + A.pct(p[3], d.dTot) + '%</small></span>';
+    }).join('');
+    return '<div class="card tcardbox"><div class="tsplit3">' + bar + '</div><div class="legend3">' + leg + '</div></div>';
+  }
+
+  function hourBars(d) {
+    if (!d.hourN) return '';
+    var max = 1, i;
+    for (i = 0; i < 24; i++) if (d.hours[i] > max) max = d.hours[i];
+    var bars = '';
+    for (i = 0; i < 24; i++) {
+      var n = d.hours[i], h = Math.round((n / max) * 100);
+      bars += '<span class="hbar' + (i === d.peakHour ? ' peak' : '') + '" title="' + i + ':00 — ' + n + '">' +
+        '<i style="height:' + (n ? Math.max(6, h) : 2) + '%"></i>' +
+        '<b>' + (i % 3 === 0 ? i : '') + '</b></span>';
+    }
+    return '<div class="card tcardbox"><div class="secline">' +
+      (A.S.lang === 'ar' ? 'الطلبات على مدار اليوم' : 'Requests through the day') +
+      (d.peakHour >= 0 ? ' · ' + (A.S.lang === 'ar' ? 'الذروة ' : 'peak ') + d.peakHour + ':00 (' + d.peakN + ')' : '') +
+      '</div><div class="hours">' + bars + '</div></div>';
+  }
+
   function areaCards(d) {
     var S = A.S;
     if (!d.areas || !d.areas.length) return '';
-    var items = [{ name: A.T('teamTotal'), n: d.dTot, store: d.store, visit: d.visit, delta: d.delta, share: 100, key: '' }]
-      .concat(d.areas.map(function (x) { return { name: x.name, n: x.n, store: x.store, visit: x.visit, delta: x.delta, share: x.share, key: x.name }; }));
+    var items = [{ name: A.T('teamTotal'), n: d.dTot, store: d.store, visit: d.visit, sis: d.sis, delta: d.delta, prev: d.prevTot, share: 100, key: '' }]
+      .concat(d.areas.map(function (x) {
+        return { name: x.name, n: x.n, store: x.store, visit: x.visit, sis: x.sis, delta: x.delta, prev: x.prev, share: x.share, key: x.name };
+      }));
     return '<div class="teamrow">' + items.map(function (x) {
       var on = (S.f.area || '') === x.key;
       return '<button class="tcard' + (on ? ' on' : '') + (x.key ? '' : ' all') + '" data-area="' + A.esc(x.key) + '">' +
         '<span class="tn">' + A.esc(x.name) + '</span>' +
         '<span class="tv num">' + A.fmt(x.n) + '</span>' +
         '<span class="td ' + (x.delta > 0 ? 'up' : x.delta < 0 ? 'dn' : 'fl') + '" dir="ltr">' +
-        (x.delta === 0 ? '0' : (x.delta > 0 ? '▲ +' : '▼ −') + A.fmt(Math.abs(x.delta))) + '</span>' +
+        (x.prev ? (x.delta === 0 ? '0' : (x.delta > 0 ? '▲ +' : '▼ −') + A.fmt(Math.abs(x.delta))) : '—') + '</span>' +
         '<span class="tsplit"><span class="sp s" dir="ltr">' + A.T('colStore') + ' ' + A.fmt(x.store) + '</span>' +
-        '<span class="sp v" dir="ltr">' + A.T('colVisit') + ' ' + A.fmt(x.visit) + '</span></span>' +
+        '<span class="sp v" dir="ltr">' + A.T('colVisit') + ' ' + A.fmt(x.visit) + '</span>' +
+        (x.sis ? '<span class="sp" dir="ltr" style="color:var(--red)">SIS ' + A.fmt(x.sis) + '</span>' : '') + '</span>' +
         '<span class="tbar"><i style="width:' + Math.max(2, Math.min(100, x.share)) + '%"></i></span>' +
         '</button>';
     }).join('') + '</div>';
@@ -128,27 +182,31 @@
   function tableArea(d) {
     var rows = govRows(d);
     if (!rows.length) return '<div class="empty">' + A.T('empty') + '</div>';
+    var cols = ['name', 'store', 'visit', 'sis', 'total', 'pct', 'd'], gs = gstyle(cols);
     var even = 100 / rows.length;
-    var head = '<div class="rhead"><span>' + A.T(d.govLabel || 'gov') + '</span><span>' + A.T('colStore') + '</span>' +
-      '<span>' + A.T('colVisit') + '</span><span>' + A.T('colTotal') + '</span><span>%</span><span>Δ</span></div>';
+    var head = '<div class="rhead"' + gs + '><span>' + A.T(d.govLabel || 'gov') + '</span><span>' + A.T('colStore') + '</span>' +
+      '<span>' + A.T('colVisit') + '</span><span>' + A.T('colSis') + '</span><span>' + A.T('colTotal') + '</span><span>%</span><span>Δ</span></div>';
     var body = rows.map(function (r) {
-      var col = r.share >= even ? 'var(--ok)' : 'var(--warn)';
-      return '<div class="rrow"><span class="nmc"><span class="av">' + ICONS.gov + '</span>' +
+      var col = 'var(--muted)';
+      return '<div class="rrow"' + gs + '><span class="nmc"><span class="av">' + ICONS.gov + '</span>' +
         '<span class="nm">' + A.esc(r.name) + (A.S.f.area ? '' : ' <span class="badge">' + A.esc(r.area) + '</span>') + '</span></span>' +
         '<span class="numb num">' + A.fmt(r.store) + '</span>' +
         '<span class="numb num">' + A.fmt(r.visit) + '</span>' +
+        '<span class="numb num" style="color:var(--red)">' + (r.sis ? A.fmt(r.sis) : '—') + '</span>' +
         '<span><span class="numb ok num">' + A.fmt(r.n) + '</span>' +
         '<span class="barline"><i style="width:' + spct(r) + '%;background:' + spColor(spct(r)) + '"></i></span></span>' +
         '<span class="pcell">' + donut(r.share, col) + '<b>' + r.share + '%</b></span>' +
-        '<span class="numb num" dir="ltr" style="font-size:12.5px;color:' + dcolor(r.delta) + '">' + signed(r.delta) + '</span>' +
+        '<span class="numb num" dir="ltr" style="font-size:12.5px;color:' + dcolor(r.delta) + '">' + dcell(r.delta, d.prevTot > 0) + '</span>' +
         '</div>';
     }).join('');
     var tS = rows.reduce(function (a, r) { return a + r.store; }, 0);
     var tV = rows.reduce(function (a, r) { return a + r.visit; }, 0);
+    var tI = rows.reduce(function (a, r) { return a + (r.sis || 0); }, 0);
     var tN = rows.reduce(function (a, r) { return a + r.n; }, 0);
     var tD = rows.reduce(function (a, r) { return a + r.delta; }, 0);
-    var total = '<div class="rtotal"><span class="lbl">Total</span><span class="num">' + A.fmt(tS) + '</span>' +
-      '<span class="num">' + A.fmt(tV) + '</span><span class="num">' + A.fmt(tN) + '</span><span>100%</span>' +
+    var total = '<div class="rtotal"' + gs + '><span class="lbl">Total</span><span class="num">' + A.fmt(tS) + '</span>' +
+      '<span class="num">' + A.fmt(tV) + '</span><span class="num">' + A.fmt(tI) + '</span>' +
+      '<span class="num">' + A.fmt(tN) + '</span><span>100%</span>' +
       '<span class="num" dir="ltr">' + signed(tD) + '</span></div>';
     return '<div class="rtable g"><div class="tblscroll">' + head + body + total + '</div></div>';
   }
@@ -161,11 +219,14 @@
     });
     return g.map(function (e) {
       var first = e.rows[0];
-      var st = 0, vi = 0;
-      e.rows.forEach(function (r) { if (A.srcOf(r) === 'store') st += A.num(r.n); else if (A.srcOf(r) === 'visit') vi += A.num(r.n); });
+      var st = 0, vi = 0, si = 0;
+      e.rows.forEach(function (r) {
+        var sc = A.srcOf(r);
+        if (sc === 'store') st += A.num(r.n); else if (sc === 'sis') si += A.num(r.n); else if (sc === 'visit') vi += A.num(r.n);
+      });
       return {
         name: first.emp, hrid: first.hrid || '', tl: A.teamOf(first), gov: first.gov || '—',
-        n: e.n, store: st, visit: vi, share: A.pct(e.n, d.dTot), delta: e.n - (prevMap[e.key] || 0)
+        n: e.n, store: st, visit: vi, sis: si, share: A.pct(e.n, d.dTot), delta: e.n - (prevMap[e.key] || 0)
       };
     });
   }
@@ -173,30 +234,40 @@
   function tableEmp(d) {
     var rows = empRows(d);
     if (!rows.length) return '<div class="empty">' + A.T('emptyAreas') + '</div>';
+    var showTl = !!d.hasTl, showGov = !!d.hasGov;
+    var cols = ['name'].concat(showTl ? ['tl'] : []).concat(showGov ? ['gov'] : [])
+      .concat(['store', 'visit', 'sis', 'total', 'pct', 'd']);
+    var gs = gstyle(cols);
     var even = 100 / rows.length;
-    var head = '<div class="rhead"><span>' + A.T('employee') + '</span><span>' + A.T('tl') + '</span>' +
-      '<span>' + A.T('gov') + '</span><span>' + A.T('colStore') + '</span><span>' + A.T('colVisit') + '</span>' +
+    var head = '<div class="rhead"' + gs + '><span>' + A.T('employee') + '</span>' +
+      (showTl ? '<span>' + A.T('tl') + '</span>' : '') +
+      (showGov ? '<span>' + A.T('gov') + '</span>' : '') +
+      '<span>' + A.T('colStore') + '</span><span>' + A.T('colVisit') + '</span><span>' + A.T('colSis') + '</span>' +
       '<span>' + A.T('colTotal') + '</span><span>%</span><span>Δ</span></div>';
     var body = rows.map(function (r) {
-      var col = r.share >= even ? 'var(--ok)' : 'var(--warn)';
-      return '<div class="rrow"><span class="nmc"><span class="av">' + ICONS.person + '</span>' +
-        '<span class="nm">' + A.esc(r.name) + '</span></span>' +
-        '<span class="sm">' + A.esc(r.tl) + '</span>' +
-        '<span class="sm">' + A.esc(r.gov) + '</span>' +
+      var col = 'var(--muted)';
+      return '<div class="rrow"' + gs + '><span class="nmc"><span class="av">' + ICONS.person + '</span>' +
+        '<span class="nm">' + A.esc(r.name) + (r.hrid && /pending/i.test(r.hrid) ? ' <span class="badge">' + A.esc(r.hrid) + '</span>' : '') + '</span></span>' +
+        (showTl ? '<span class="sm">' + A.esc(r.tl) + '</span>' : '') +
+        (showGov ? '<span class="sm">' + A.esc(r.gov) + '</span>' : '') +
         '<span class="numb num">' + A.fmt(r.store) + '</span>' +
         '<span class="numb num">' + A.fmt(r.visit) + '</span>' +
+        '<span class="numb num" style="color:var(--red)">' + (r.sis ? A.fmt(r.sis) : '—') + '</span>' +
         '<span><span class="numb ok num">' + A.fmt(r.n) + '</span>' +
         '<span class="barline"><i style="width:' + spct(r) + '%;background:' + spColor(spct(r)) + '"></i></span></span>' +
         '<span class="pcell">' + donut(r.share, col) + '<b>' + r.share + '%</b></span>' +
-        '<span class="numb num" dir="ltr" style="font-size:12.5px;color:' + dcolor(r.delta) + '">' + signed(r.delta) + '</span>' +
+        '<span class="numb num" dir="ltr" style="font-size:12.5px;color:' + dcolor(r.delta) + '">' + dcell(r.delta, d.prevTot > 0) + '</span>' +
         '</div>';
     }).join('');
     var tS = rows.reduce(function (a, r) { return a + r.store; }, 0);
     var tV = rows.reduce(function (a, r) { return a + r.visit; }, 0);
+    var tI = rows.reduce(function (a, r) { return a + (r.sis || 0); }, 0);
     var tN = rows.reduce(function (a, r) { return a + r.n; }, 0);
     var tD = rows.reduce(function (a, r) { return a + r.delta; }, 0);
-    var total = '<div class="rtotal"><span class="lbl">Total</span><span></span><span></span>' +
+    var total = '<div class="rtotal"' + gs + '><span class="lbl">Total</span>' +
+      (showTl ? '<span></span>' : '') + (showGov ? '<span></span>' : '') +
       '<span class="num">' + A.fmt(tS) + '</span><span class="num">' + A.fmt(tV) + '</span>' +
+      '<span class="num">' + A.fmt(tI) + '</span>' +
       '<span class="num">' + A.fmt(tN) + '</span><span>100%</span><span class="num" dir="ltr">' + signed(tD) + '</span></div>';
     return '<div class="rtable e"><div class="tblscroll">' + head + body + total + '</div></div>';
   }
@@ -205,21 +276,15 @@
     var S = A.S;
     var d = A.build(S.date, S.f);
     S.crumb = [S.f.area, S.f.gov, S.f.team].filter(Boolean).join(' › ');
-    var body = titleBar() + modeBar() + filterBar() + cards(d);
-    if (S.mode === 'emp') {
-      body += '<div class="btnrow" style="margin:2px 0 8px">' +
-        '<button class="btn sm primary" id="btnImgEmp">' + A.T('exportEmp') + '</button>' +
-        '<button class="btn sm" id="btnXlsEmp">' + A.T('excel') + '</button>' +
-        '<button class="btn sm ghost" id="btnAddRow">' + A.T('navAdd') + '</button>' +
-        '</div>' + tableEmp(d);
-    } else {
-      body += areaCards(d) +
-        '<div class="btnrow" style="margin:2px 0 8px">' +
-        '<button class="btn sm primary" id="btnImgArea">' + A.T('exportArea') + '</button>' +
-        '<button class="btn sm" id="btnXlsArea">' + A.T('excel') + '</button>' +
-        '<button class="btn sm ghost" id="btnAddRow">' + A.T('navAdd') + '</button>' +
-        '</div>' + tableArea(d);
-    }
+    var body = titleBar() + modeBar() + filterBar() + cards(d) + typeSplit(d) + hourBars(d) +
+      '<div class="legendline">' + colorLegend() + '</div>' + areaCards(d);
+    var people = (S.mode === 'emp') || (!d.hasGov && !d.hasTl);
+    body += '<div class="btnrow" style="margin:2px 0 8px">' +
+      '<button class="btn sm primary" id="' + (people ? 'btnImgEmp' : 'btnImgArea') + '">' +
+      (people ? A.T('exportEmp') : A.T('exportArea')) + '</button>' +
+      '<button class="btn sm" id="' + (people ? 'btnXlsEmp' : 'btnXlsArea') + '">' + A.T('excel') + '</button>' +
+      '<button class="btn sm ghost" id="btnAddRow">' + A.T('navAdd') + '</button>' +
+      '</div>' + (people ? tableEmp(d) : tableArea(d));
     return '<div class="col">' + body + '</div>';
   };
 

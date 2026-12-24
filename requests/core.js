@@ -9,9 +9,10 @@
     kpiToday: 'إجمالي طلبات اليوم', kpiVisit: 'من زيارات', kpiBranch: 'من فروع', kpiMonth: 'تراكمي الشهر',
     kpiEmps: 'موظفين جابوا طلبات', kpiTop: 'أعلى أريا', kpiLow: 'أقل أريا',
     hierarchy: 'التقسيم: أريا ← تيم ليدر ← موظف', tapHint: 'اضغط على أي أريا أو تيم ليدر لعرض التفاصيل',
-    all: 'الكل', visit: 'فيزيت', store: 'ستور', branch: 'فرع', other: 'غير محدد', source: 'المصدر',
+    all: 'الكل', visit: 'أوت دور', store: 'ستور', sis: 'SIS', branch: 'فرع', other: 'غير محدد', source: 'المصدر',
     gov: 'المحافظة', filterGov: 'المحافظة', modeArea: 'الأريا', modeEmp: 'الموظفين',
-    colStore: 'ستور', colVisit: 'فيزيت', colTotal: 'الإجمالي',
+    colStore: 'ستور', colVisit: 'أوت دور', colSis: 'SIS', colTotal: 'الإجمالي',
+    colorRule: 'اللون على نسبة الستور: أخضر = الأوت دور أكتر · برتقالي = متقارب · أحمر = الستور أكتر',
     exportArea: 'تصدير الأريا', exportEmp: 'تصدير الموظفين',
     areaMode: 'كروت الأريا والمحافظات — بدون أسماء', empMode: 'الموظفين والتيم ليدرز',
     filterSrc: 'المصدر', filterArea: 'الأريا', filterTl: 'التيم ليدر', filterTeam: 'الفريق',
@@ -54,9 +55,10 @@
     kpiToday: "Today's total", kpiVisit: 'From visits', kpiBranch: 'From branches', kpiMonth: 'Month to date',
     kpiEmps: 'Employees with requests', kpiTop: 'Top area', kpiLow: 'Lowest area',
     hierarchy: 'Area → Team leader → Employee', tapHint: 'Tap an area or team leader to drill down',
-    all: 'All', visit: 'Visit', store: 'Store', branch: 'Branch', other: 'Unspecified', source: 'Source',
+    all: 'All', visit: 'Outdoor', store: 'Store', sis: 'SIS', branch: 'Branch', other: 'Unspecified', source: 'Source',
     gov: 'Governorate', filterGov: 'Governorate', modeArea: 'Areas', modeEmp: 'People',
-    colStore: 'Store', colVisit: 'Visit', colTotal: 'Total',
+    colStore: 'Store', colVisit: 'Outdoor', colSis: 'SIS', colTotal: 'Total',
+    colorRule: 'Colour follows the store share: green = outdoor leads · orange = even · red = store leads',
     exportArea: 'Export areas', exportEmp: 'Export people',
     areaMode: 'Area and governorate cards — no names', empMode: 'Employees and team leaders',
     filterSrc: 'Source', filterArea: 'Area', filterTl: 'Team leader', filterTeam: 'Team',
@@ -141,8 +143,9 @@
   /* ---------- source ---------- */
   function srcOf(r) {
     var v = normKey(r.src);
-    if (/فيزيت|زيار|visit|field/.test(v)) return 'visit';
+    if (/\bsis\b|sis/.test(v)) return 'sis';
     if (/ستور|فرع|store|branch|outlet/.test(v)) return 'store';
+    if (/فيزيت|زيار|visit|field|outdoor|اوت|أوت|خارج/.test(v)) return 'visit';
     return 'other';
   }
 
@@ -172,7 +175,7 @@
             id: r.id || ('r' + i), d: r.d || '', area: r.area || '', gov: r.gov || '', tl: r.tl || '', team: r.team || '',
             emp: r.emp || '', hrid: r.hrid || '', n: num(r.n), src: r.src || '', branch: r.branch || '',
             rev: dec(r.rev), pos: dec(r.pos), leads: dec(r.leads), up: r.up || '',
-            note: r.note || '', demo: !!r.demo
+            note: r.note || '', tm: r.tm || '', demo: !!r.demo
           };
         });
         S.mapping = o.mapping || null; S.lang = o.lang || 'ar'; S.theme = o.theme || 'light';
@@ -215,10 +218,10 @@
     var map = {}, order = [];
     rows.forEach(function (r) {
       var k = keyFn(r);
-      if (!map[k]) { map[k] = { key: k, n: 0, v: 0, b: 0, rows: [] }; order.push(k); }
+      if (!map[k]) { map[k] = { key: k, n: 0, v: 0, b: 0, s: 0, rows: [] }; order.push(k); }
       map[k].n += num(r.n);
       var s = srcOf(r);
-      if (s === 'visit') map[k].v += num(r.n); else if (s === 'branch') map[k].b += num(r.n);
+      if (s === 'visit') map[k].v += num(r.n); else if (s === 'sis') map[k].s += num(r.n); else if (s === 'branch') map[k].b += num(r.n);
       map[k].rows.push(r);
     });
     return order.map(function (k) { return map[k]; });
@@ -227,10 +230,10 @@
   function empKey(r) { return r.hrid ? ('h:' + r.hrid) : ('n:' + normKey(r.emp)); }
 
   function sums(rows) {
-    var o = { store: 0, visit: 0, other: 0 };
+    var o = { store: 0, visit: 0, sis: 0, other: 0 };
     rows.forEach(function (r) {
       var n = num(r.n), k = srcOf(r);
-      if (k === 'store') o.store += n; else if (k === 'visit') o.visit += n; else o.other += n;
+      if (o[k] === undefined || k === 'other') o.other += n; else o[k] += n;
     });
     return o;
   }
@@ -268,13 +271,13 @@
         var s3 = sums(y.rows);
         var py = prevTotal(function (r) { return areaKey(r) + '\u0001' + govKey(r); }, x.key + '\u0001' + y.key);
         return {
-          name: y.key, area: x.key, n: y.n, store: s3.store, visit: s3.visit, other: s3.other,
+          name: y.key, area: x.key, n: y.n, store: s3.store, visit: s3.visit, sis: s3.sis, other: s3.other,
           prev: py, delta: y.n - py, month: monthTotal(function (r) { return areaKey(r) + '\u0001' + govKey(r); }, x.key + '\u0001' + y.key),
           share: pct(y.n, dTot)
         };
       }).sort(function (a, b) { return b.n - a.n; });
       return {
-        name: x.key, n: x.n, store: s2.store, visit: s2.visit, other: s2.other,
+        name: x.key, n: x.n, store: s2.store, visit: s2.visit, sis: s2.sis, other: s2.other,
         prev: p, delta: x.n - p, month: monthTotal(areaKey, x.key), share: pct(x.n, dTot), govs: govs
       };
     }).sort(function (a, b) { return b.n - a.n; });
@@ -288,7 +291,7 @@
       var et = {};
       x.rows.forEach(function (r) { if (num(r.n) > 0) et[empKey(r)] = 1; });
       return {
-        name: x.key, n: x.n, store: s2.store, visit: s2.visit, prev: p, delta: x.n - p,
+        name: x.key, n: x.n, store: s2.store, visit: s2.visit, sis: s2.sis, prev: p, delta: x.n - p,
         month: monthTotal(teamOf, x.key), share: pct(x.n, dTot), empCount: Object.keys(et).length
       };
     }).sort(function (a, b) { return b.n - a.n; });
@@ -296,9 +299,26 @@
     var emps = {};
     dRows.forEach(function (r) { if (num(r.n) > 0) emps[empKey(r)] = 1; });
 
+    // hour histogram from per-request time stamps
+    var hours = [], hourN = 0, hh;
+    for (hh = 0; hh < 24; hh++) hours.push(0);
+    dRows.forEach(function (r) {
+      if (!r.tm) return;
+      String(r.tm).split(/[,;|\s]+/).forEach(function (x) {
+        var m = String(x).match(/(\d{1,2})\s*:\s*(\d{2})/);
+        if (!m) return;
+        var h = +m[1];
+        if (h >= 0 && h <= 23) { hours[h]++; hourN++; }
+      });
+    });
+    var peakHour = -1, peakN = 0;
+    for (hh = 0; hh < 24; hh++) { if (hours[hh] > peakN) { peakN = hours[hh]; peakHour = hh; } }
+    var hasTl = dRows.some(function (r) { return r.tl && r.tl !== '—'; });
+
     return {
       date: date, prevDate: prevDate, dTot: dTot, prevTot: prevTot, delta: dTot - prevTot,
-      store: tot.store, visit: tot.visit, other: tot.other,
+      store: tot.store, visit: tot.visit, sis: tot.sis, other: tot.other,
+      hours: hours, hourN: hourN, peakHour: peakHour, peakN: peakN, hasGov: useGov, hasTl: hasTl,
       month: mTot, empCount: Object.keys(emps).length, areas: areas, govs: govs, teams: teams,
       govLabel: useGov ? 'gov' : 'tl',
       dRows: dRows, mRows: mRows, pTot: prevTot,

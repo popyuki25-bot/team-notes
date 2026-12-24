@@ -9,7 +9,8 @@
 
   var FIELDS = [
     ['date', 'date'], ['area', 'areaName'], ['gov', 'gov'], ['tl', 'tlName'], ['emp', 'empName'],
-    ['hrid', 'hrid'], ['n', 'count'], ['src', 'source'], ['cStore', 'colStore'], ['cVisit', 'colVisit'], ['note', 'note']
+    ['hrid', 'hrid'], ['n', 'count'], ['src', 'source'], ['cStore', 'colStore'], ['cVisit', 'colVisit'], ['note', 'note'],
+    ['tm', 'timeOfDay'], ['reqno', 'reqNo']
   ];
   var CORE = ['date', 'area', 'gov', 'tl', 'emp', 'hrid', 'n', 'src', 'note'];
   var ALIAS = {
@@ -18,11 +19,14 @@
     gov: ['Governorate', 'المحافظة', 'محافظة', 'gov', 'governorate name', 'city'],
     tl: ['Team Leader', 'تيم ليدر', 'التيم ليدر', 'القائد', 'قائد الفريق', 'teamleader', 'tl', 'leader'],
     emp: ['Employee Name', 'اسم الموظف', 'الموظف', 'اسم المندوب', 'المندوب', 'الاسم', 'employee', 'name', 'staff', 'rep'],
-    hrid: ['HRID', 'الرقم الوظيفي', 'كود الموظف', 'id', 'employee id'],
+    hrid: ['HRID', 'الرقم الوظيفي', 'رقم الموظف', 'كود الموظف', 'id', 'employee id'],
     n: ['Requests Count', 'عدد الطلبات', 'الطلبات', 'عدد', 'العدد', 'requests', 'request', 'count', 'qty',
       'new submission', 'newsubmission', 'submission', 'orders'],
-    src: ['Source', 'المصدر', 'مصدر', 'type', 'نوع'],
-    note: ['Notes', 'ملاحظات', 'ملاحظة', 'note', 'comment', 'comments']
+    src: ['Source', 'المصدر', 'مصدر', 'type', 'نوع', 'النوع', 'نوع الطلب'],
+    note: ['Notes', 'ملاحظات', 'ملاحظة', 'note', 'comment', 'comments'],
+    tm: ['الوقت', 'وقت', 'الساعة', 'time', 'hour', 'timestamp'],
+    reqno: ['رقم الطلب', 'رقم الاوردر', 'كود الطلب', 'رقم الاوردر', 'request no', 'request number', 'request id',
+      'order no', 'order number', 'order id', 'req no']
   };
   var STRICT_STORE = ['storecount', 'countstore', 'store', 'stores', 'noofstore', 'noofstores',
     'عددالستور', 'عددالفروع', 'عددالفرع', 'ستور', 'فرع', 'الفروع'];
@@ -113,9 +117,10 @@
   function numCell(row, idx) { return idx >= 0 ? A.num(cell(row, idx)) : 0; }
 
   function detectShape() {
-    if (!U.map) return 'rows';
+    if (!U.map) return 'request';
     if (U.map.cStore >= 0 || U.map.cVisit >= 0) return 'split';
-    return 'rows';
+    if (U.map.n >= 0) return 'rows';
+    return 'request';
   }
 
   function normalize() {
@@ -131,7 +136,7 @@
         area: cell(raw, map.area) || '—', gov: cell(raw, map.gov) || '—',
         tl: cell(raw, map.tl) || '—', team: '',
         emp: emp, hrid: cell(raw, map.hrid),
-        note: cell(raw, map.note), up: '', demo: false
+        note: cell(raw, map.note), tm: cell(raw, map.tm), up: '', demo: false
       };
       if (shape === 'split') {
         var tot = numCell(raw, map.n), st = numCell(raw, map.cStore), vi = numCell(raw, map.cVisit);
@@ -145,10 +150,19 @@
         if (st) out.push(Object.assign({}, base, { id: base.id + 's', n: st, src: 'Store' }));
         if (vi) out.push(Object.assign({}, base, { id: base.id + 'v', n: vi, src: 'Visit' }));
         if (!st && !vi) bad++;
+      } else if (shape === 'request') {
+        var srcRawR = cell(raw, map.src);
+        var kr = map.src >= 0 ? A.srcOf({ src: srcRawR }) : U.defSrc;
+        out.push(Object.assign({}, base, {
+          n: 1, src: kr === 'store' ? 'Store' : kr === 'sis' ? 'SIS' : kr === 'visit' ? 'Outdoor' : ''
+        }));
       } else {
         var srcRaw = cell(raw, map.src);
         var k = map.src >= 0 ? A.srcOf({ src: srcRaw }) : U.defSrc;
-        out.push(Object.assign({}, base, { n: numCell(raw, map.n), src: k === 'store' ? 'Store' : k === 'visit' ? 'Visit' : '' }));
+        out.push(Object.assign({}, base, {
+          n: numCell(raw, map.n),
+          src: k === 'store' ? 'Store' : k === 'sis' ? 'SIS' : k === 'visit' ? 'Outdoor' : ''
+        }));
       }
     });
     U.parsed = { rows: out, bad: bad, shape: shape, errors: errors, flagged: flagged };
@@ -170,13 +184,19 @@
     if (!U.parsed || !U.parsed.rows.length) return false;
     return U.parsed.rows.some(function (r) { return r.tl && r.tl !== '—'; });
   }
+  function sheetHasArea() {
+    if (!U.parsed || !U.parsed.rows.length) return false;
+    return U.parsed.rows.some(function (r) { return r.area && r.area !== '—'; });
+  }
   function defaultTeamMode() {
     if (sheetHasTl()) return '__sheet__';
+    if (sheetHasArea()) return '__area__';
     var k = knownTeams();
     return k.length === 1 ? k[0] : '__new__';
   }
   function teamOf(r) {
     if (U.teamMode === '__sheet__') return (r.tl && r.tl !== '—') ? r.tl : (r.area || '—');
+    if (U.teamMode === '__area__') return (r.area && r.area !== '—') ? r.area : '—';
     if (U.teamMode === '__new__') return String(U.teamName || '').trim() || '—';
     return U.teamMode;
   }
@@ -218,18 +238,22 @@
     var shape = U.shape || 'rows';
     var auto = detectShape();
     var seg = '<div class="seg">' +
-      '<button data-shape="split" class="' + (shape === 'split' ? 'on' : '') + '">' + t('إجمالي + ستور + فيزيت', 'Total + Store + Visit') + '</button>' +
-      '<button data-shape="rows" class="' + (shape === 'rows' ? 'on' : '') + '">' + t('سطر لكل طلب بعمود مصدر', 'One row per request') + '</button>' +
+      '<button data-shape="request" class="' + (shape === 'request' ? 'on' : '') + '">' + t('سطر لكل طلب (بدون عدد)', 'One row = one request') + '</button>' +
+      '<button data-shape="rows" class="' + (shape === 'rows' ? 'on' : '') + '">' + t('سطر فيه عدد الطلبات', 'One row with a count') + '</button>' +
+      '<button data-shape="split" class="' + (shape === 'split' ? 'on' : '') + '">' + t('إجمالي + ستور + أوت دور', 'Total + Store + Outdoor') + '</button>' +
       '</div>';
     var note = auto === 'split'
-      ? t('الشيت فيه عمود ستور/فيزيت — كل سطر إجمالي متقسم على الاتنين.', 'The sheet has Store/Visit columns — each row is a total split in two.')
-      : t('الشيت فيه عمود مصدر لكل سطر.', 'The sheet has a source column.');
+      ? t('الشيت فيه عمود ستور/أوت دور — كل سطر إجمالي متقسم على الاتنين.', 'The sheet has Store/Outdoor columns — each row is a total split in two.')
+      : auto === 'request'
+        ? t('كل سطر في الشيت = طلب واحد، والعدد بيتحسب لوحده.', 'Every row in the sheet is one request — the count is computed.')
+        : t('الشيت فيه عمود عدد طلبات لكل سطر.', 'The sheet has a count column for each row.');
     var extra = '';
     if (shape === 'rows' && U.map && U.map.src < 0) {
       extra = '<div class="field" style="margin-top:10px"><label>' + t('مفيش عمود مصدر — كل الصفوف مصدرها', 'No source column — every row counts as') + '</label>' +
         '<select id="selDefSrc">' +
         '<option value="visit"' + (U.defSrc === 'visit' ? ' selected' : '') + '>' + A.T('visit') + '</option>' +
         '<option value="store"' + (U.defSrc === 'store' ? ' selected' : '') + '>' + A.T('store') + '</option>' +
+        '<option value="sis"' + (U.defSrc === 'sis' ? ' selected' : '') + '>' + A.T('sis') + '</option>' +
         '</select></div>';
     }
     return '<div class="field"><label>' + t('شكل الشيت', 'Sheet shape') + '</label>' + seg +
@@ -242,6 +266,8 @@
     var out = '<div class="field"><label>' + A.T('team') + ' *</label><select id="selTeam">';
     if (hasTl) out += '<option value="__sheet__"' + (U.teamMode === '__sheet__' ? ' selected' : '') + '>' +
       t('من الشيت (عمود التيم ليدر)', 'From the sheet (team leader column)') + '</option>';
+    if (sheetHasArea()) out += '<option value="__area__"' + (U.teamMode === '__area__' ? ' selected' : '') + '>' +
+      t('من الشيت (عمود المنطقة)', 'From the sheet (area column)') + '</option>';
     k.forEach(function (name) {
       out += '<option value="' + A.esc(name) + '"' + (U.teamMode === name ? ' selected' : '') + '>' + A.esc(name) + '</option>';
     });
@@ -252,6 +278,7 @@
     }
     out += '<div class="note" style="margin-top:8px">' +
       (hasTl ? t('الشيت فيه عمود تيم ليدر — كل صف هيتحسب على فريقه.', 'The sheet has a team leader column — each row follows its own team.')
+        : sheetHasArea() ? t('مفيش عمود تيم ليدر — كل صف هيتحسب على منطقته.', 'No team leader column — each row follows its area.')
         : t('مفيش عمود تيم ليدر في الشيت — اختار الفريق من القائمة.', 'No team leader column in this sheet — pick the team from the list.')) +
       '</div></div>';
     return out;
@@ -262,7 +289,7 @@
     var head = '<tr><th>' + A.T('date') + '</th><th>' + A.T('team') + '</th><th>' + A.T('areaName') + '</th>' +
       '<th>' + A.T('gov') + '</th><th>' + A.T('empName') + '</th><th>' + A.T('count') + '</th><th>' + A.T('source') + '</th></tr>';
     var body = rows.map(function (r) {
-      var cls = A.srcOf(r) === 'visit' ? 'v' : A.srcOf(r) === 'store' ? 'b' : 'o';
+      var cls = A.srcOf(r) === 'visit' ? 'v' : A.srcOf(r) === 'store' ? 'b' : A.srcOf(r) === 'sis' ? 's' : 'o';
       return '<tr><td class="num">' + r.d + '</td><td>' + A.esc(r.team) + '</td><td>' + A.esc(r.area) + '</td>' +
         '<td>' + A.esc(r.gov) + '</td><td>' + A.esc(r.emp) + '</td><td class="num">' + A.fmt(r.n) + '</td>' +
         '<td><span class="pill ' + cls + '">' + A.T(A.srcOf(r)) + '</span></td></tr>';
@@ -276,6 +303,7 @@
     var tot = p.rows.reduce(function (a, r) { return a + r.n; }, 0);
     var st = p.rows.filter(function (r) { return A.srcOf(r) === 'store'; }).reduce(function (a, r) { return a + r.n; }, 0);
     var vi = p.rows.filter(function (r) { return A.srcOf(r) === 'visit'; }).reduce(function (a, r) { return a + r.n; }, 0);
+    var si = p.rows.filter(function (r) { return A.srcOf(r) === 'sis'; }).reduce(function (a, r) { return a + r.n; }, 0);
     var dates = {};
     p.rows.forEach(function (r) { dates[r.d] = 1; });
     return '<div class="kpis" style="margin-top:10px">' +
@@ -285,6 +313,8 @@
       '<div class="val num">' + A.fmt(st) + '</div></div>' +
       '<div class="card kpi"><i class="accent a-sky"></i><div class="lbl">' + A.T('colVisit') + '</div>' +
       '<div class="val num">' + A.fmt(vi) + '</div></div>' +
+      (si ? '<div class="card kpi"><i class="accent a-red"></i><div class="lbl">' + A.T('colSis') + '</div>' +
+        '<div class="val num">' + A.fmt(si) + '</div></div>' : '') +
       '</div>' +
       ((p.errors && p.errors.length) ? '<div class="errbox" style="margin-top:8px">' +
         t('مش هينفع تحفظ: ', 'Cannot save: ') + p.errors.length +
@@ -395,6 +425,7 @@
       var hit = map[k];
       if (hit) {
         hit.n += r.n;
+        if (r.tm) hit.tm = hit.tm ? (hit.tm + ',' + r.tm) : r.tm;
         if (r.note && String(hit.note).indexOf(r.note) < 0) hit.note = (hit.note ? hit.note + ' · ' : '') + r.note;
         dup++;
       } else {
@@ -450,6 +481,7 @@
           hit.n = r.n;
           hit.area = r.area || hit.area; hit.gov = r.gov || hit.gov; hit.tl = r.tl || hit.tl;
           hit.hrid = r.hrid || hit.hrid; hit.team = r.team || hit.team;
+          if (r.tm) hit.tm = r.tm;
           if (r.note) hit.note = r.note;
         }
         hit.up = upId;
@@ -568,6 +600,8 @@
     A.toast(A.T('savedOk') + ' · +' + A.fmt(plan.nw) + ' ' + A.T('newWord') + ' · ' + A.fmt(plan.upd) + ' ' + A.T('updWord'));
     A.go('home');
   }
+
+  window.__up = { U: U, autoMap: autoMap, normalize: normalize, detectShape: detectShape, mergeIncoming: mergeIncoming };
 
   var prevAfter = window.afterRender;
   window.afterRender = function () {
