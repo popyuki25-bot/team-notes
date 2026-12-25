@@ -174,13 +174,13 @@
 
   function wideCompose(d, all) {
     var B = window.TPL_BLOCKS, t = tplOf();
-    var colA = (t === 't2') ? ring(d) : B.cards(d);
-    colA += B.typeSplit(d) + B.hourBars(d);
-    var colB = B.areaCards(d, all);
-    var colC = B.tableArea(d) + '<div class="legendline">' + B.colorLegend() + '</div>';
-    return '<div class="wgrid"><div class="wcol">' + colA + '</div>' +
-      '<div class="wcol">' + colB + '</div>' +
-      '<div class="wcol">' + colC + '</div></div>';
+    var hero = (t === 't2') ? ring(d) : B.cards(d);
+    var left = hero + B.typeSplit(d);
+    var right = B.areaCards(d, all) + B.hourBars(d);
+    var bottom = B.tableArea(d) + '<div class="legendline">' + B.colorLegend() + '</div>';
+    return '<div class="wgrid"><div class="wcol">' + left + '</div>' +
+      '<div class="wcol">' + right + '</div>' +
+      '<div class="wcol wfull">' + bottom + '</div></div>';
   }
 
   function compose(d, all) {

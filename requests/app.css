@@ -513,7 +513,12 @@ html[data-theme="dark"] .dmico{background:rgba(255,255,255,.14)}
 .rtitle{display:flex;align-items:center;justify-content:center;gap:0}
 .widewrap{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;margin:0 -10px;padding:0 10px 4px}
 .wide{width:940px}
-.wgrid{display:grid;grid-template-columns:330px 280px 310px;gap:12px;align-items:start}
+.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;width:900px}
+.wgrid .wfull{grid-column:1/-1}
+.wgrid .cards6,.wgrid .cards6.n5{grid-template-columns:repeat(2,1fr)}
+.wgrid .teamrow{flex-wrap:wrap;overflow-x:visible}
+.wgrid .tcard{flex:1 1 130px}
+.wgrid .tcard .tn{font-size:13px}
 .wcol{min-width:0}
 .wide .cards6{grid-template-columns:repeat(3,1fr)}
 .widehint{font-size:10.5px;font-weight:700;color:var(--muted);text-align:center;margin:2px 0 6px}
