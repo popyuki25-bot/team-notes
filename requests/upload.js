@@ -330,33 +330,42 @@
     var body = '';
     body += '<div class="card" style="padding:13px">' +
       '<div class="sec" style="margin-top:0"><h2>' + A.T('uploadTitle') + '</h2></div>' +
-      '<p style="margin:0 0 10px;color:var(--muted);font-size:12px">' + A.T('uploadSub') + '</p>' +
+      '<p style="margin:0 0 10px;color:var(--muted);font-size:12px">' +
+      t('اختار شيت الطلبات (Excel) — الصفحة بتقرا الأعمدة لوحدها.', 'Pick the requests sheet (Excel) — columns are read automatically.') +
+      '</p>' +
       '<div class="btnrow">' +
-      '<label class="btn primary" style="flex:1;position:relative;overflow:hidden">' + A.T('pickFile') +
+      '<label class="btn primary" style="flex:1;position:relative;overflow:hidden">' + t('اختار الشيت', 'Pick the sheet') +
       '<input type="file" id="fFile" accept=".xlsx,.csv,.txt" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer"></label>' +
-      '<button class="btn" id="btnTpl">' + t('نموذج الشيت', 'Template') + '</button>' +
       '</div>' +
       '<div class="note" style="margin-top:10px">' + A.T('fileHint') + '</div>' +
       '</div>';
 
     if (U.parsed) {
-      body += '<div class="sec"><h2>' + A.T('team') + '</h2><span class="hint">' + A.esc(U.fileName) + '</span></div>' +
-        '<div class="card" style="padding:10px">' + teamUI() + '</div>' +
-        '<div class="sec"><h2>' + t('شكل الشيت', 'Sheet shape') + '</h2></div>' +
-        '<div class="card" style="padding:10px">' + shapeUI() + '</div>' +
-        '<div class="sec"><h2>' + A.T('mapTitle') + '</h2></div>' +
-        '<p style="margin:0 0 8px;color:var(--muted);font-size:12px">' + A.T('mapSub') + '</p>' +
-        '<div class="card" style="padding:10px">' + mapUI() + '</div>' +
-        '<div class="sec"><h2>' + A.T('previewTitle') + '</h2></div>' +
-        previewTable() + summary() +
+      var nRows = U.parsed.rows.length;
+      var tot = U.parsed.rows.reduce(function (a, r) { return a + r.n; }, 0);
+      var emps = {}, dates = {};
+      U.parsed.rows.forEach(function (r) { emps[A.empKey(r)] = 1; dates[r.d] = 1; });
+      body += '<div class="card" style="padding:12px">' +
+        '<div class="readline"><b>' + A.esc(U.fileName) + '</b></div>' +
+        '<div class="readline">' + A.fmt(tot) + t(' طلب · ', ' requests · ') + A.fmt(Object.keys(emps).length) +
+        t(' موظف · ', ' employees · ') + A.fmt(Object.keys(dates).length) + t(' يوم', ' days') + '</div>' +
+        '<div class="readline" style="color:var(--muted);font-weight:600">' +
+        t('الأعمدة اتقريت لوحدها. راجع الأرقام فوق وبعدين اضغط حفظ.',
+          'Columns were read automatically. Check the numbers above, then save.') + '</div>' +
+        '<div class="btnrow" style="margin-top:10px">' +
+        '<button class="btn primary wide" id="btnSaveFile">' + t('حفظ الأرقام', 'Save') + '</button>' +
+        '<button class="btn wide ghost" id="btnReset">' + A.T('cancel') + '</button></div>' +
+        '</div>' +
+        '<details class="adv"><summary>' + t('إعدادات متقدمة (مش محتاجها في العادي)', 'Advanced (not needed normally)') + '</summary>' +
+        '<div class="card" style="padding:10px;margin-top:8px">' + teamUI() + shapeUI() + mapUI() + '</div>' +
+        '<div class="card" style="padding:10px;margin-top:8px">' + previewTable() + summary() +
         '<div class="field" style="margin-top:10px"><label>' + t('طريقة الحفظ', 'Save mode') + '</label>' +
         '<select id="selMode">' +
         '<option value="update"' + (U.mode === 'update' ? ' selected' : '') + '>' + A.T('modeUpdate') + '</option>' +
         '<option value="replace"' + (U.mode === 'replace' ? ' selected' : '') + '>' + A.T('modeReplace') + '</option>' +
         '<option value="merge"' + (U.mode === 'merge' ? ' selected' : '') + '>' + A.T('modeMerge') + '</option>' +
-        '</select></div>' +
-        '<div class="btnrow"><button class="btn primary wide" id="btnSaveFile">' + A.T('confirmSave') + '</button>' +
-        '<button class="btn wide ghost" id="btnReset">' + A.T('cancel') + '</button></div>';
+        '</select></div></div>' +
+        '</details>';
     }
     return '<div class="col">' + body + '</div>';
   };
@@ -598,6 +607,8 @@
     A.save();
     U.parsed = null; U.rows = []; U.headers = []; U.teamMode = ''; U.teamName = '';
     A.toast(A.T('savedOk') + ' · +' + A.fmt(plan.nw) + ' ' + A.T('newWord') + ' · ' + A.fmt(plan.upd) + ' ' + A.T('updWord'));
+    A.S.f = { src: '', area: '', gov: '', tl: '', team: '' };
+    if (A.defaultArea) A.defaultArea();
     A.go('home');
   }
 

@@ -411,9 +411,20 @@
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   }
 
+  /* ---------- default area = his own area when the sheet carries it ---------- */
+  function defaultArea() {
+    if (S.f.area || !S.rows.length) return;
+    var hit = '';
+    S.rows.forEach(function (r) {
+      if (!hit && /upper/i.test(String(r.area || ''))) hit = r.area;
+    });
+    if (hit) S.f.area = hit;
+  }
+
   /* ---------- boot ---------- */
   function boot() {
     load();
+    defaultArea();
     applyTheme(); applyLang();
     var bl = document.getElementById('btnLang');
     if (bl) bl.addEventListener('click', function () {
@@ -441,7 +452,7 @@
 
   window.APP = {
     S: S, T: T, save: save, load: load, render: render, go: go, back: back, toast: toast,
-    build: build, dayRows: dayRows, monthRows: monthRows, total: total, bySrc: bySrc,
+    build: build, dayRows: dayRows, monthRows: monthRows, total: total, bySrc: bySrc, defaultArea: defaultArea,
     groupBy: groupBy, empKey: empKey, srcOf: srcOf, teamOf: teamOf, rowKey: rowKey,
     dec: dec, sums: sums, govOf: function (r) { return r.gov || '—'; },
     fmt: fmt, num: num, pct: pct, esc: esc, norm: norm, normKey: normKey,

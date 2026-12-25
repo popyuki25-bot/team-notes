@@ -357,3 +357,13 @@ html[data-theme="dark"] .badge.team{color:#9BE7F5}
 .card6 .val{font-size:17px}
 @media(min-width:1000px){.card6 .lbl{font-size:9px}.card6 .val{font-size:20px}}
 .rrow .nm{white-space:normal;line-height:1.25;font-size:11.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ---- v28: one short screen ---- */
+.daterow{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:12.5px;font-weight:800;color:var(--muted)}
+.daterow button{border:1px solid var(--line);background:var(--surface);color:var(--teal);border-radius:9px;width:26px;height:26px;font-size:15px;line-height:1}
+.dlbl{color:var(--head)}
+.dwho{margin-inline-start:auto;background:var(--surface3);border-radius:9px;padding:3px 9px;font-size:11px;color:var(--head)}
+.hintline{font-size:11px;font-weight:700;color:var(--muted);margin:2px 0 6px}
+.adv{margin-top:12px}
+.adv summary{cursor:pointer;font-size:12px;font-weight:800;color:var(--muted);padding:6px 0}
+.readline{font-size:12.5px;font-weight:700;color:var(--head);margin-bottom:4px;line-height:1.5}
