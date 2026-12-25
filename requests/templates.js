@@ -138,7 +138,7 @@
     var max = areas[0].n || 1;
     return '<div class="card t4bars"><div class="secline">' + (A.S.lang === 'ar' ? 'الطلبات على الأريا' : 'Requests by area') + '</div>' +
       areas.map(function (a) {
-        return '<div class="t4bar"><span class="t4bn">' + A.esc(a.name) + '</span>' +
+        return '<div class="t4bar"><span class="t4bn" dir="auto">' + A.esc(a.name) + '</span>' +
           '<span class="t4bt"><i style="width:' + Math.max(3, Math.round((a.n / max) * 100)) + '%;background:' +
           (a.n === max ? 'var(--ok)' : '#2F6FED') + '"></i></span>' +
           '<b class="num">' + A.fmt(a.n) + '</b></div>';
@@ -157,7 +157,7 @@
       e.rows.forEach(function (r) { if (A.srcOf(r) === 'store') st += A.num(r.n); });
       var sh = pct(st, e.n);
       var col = sh < 45 ? 'var(--ok)' : sh <= 70 ? 'var(--warn)' : 'var(--red)';
-      return '<div class="t5row"><span class="t5n">' + A.esc(e.rows[0].emp) + '</span>' +
+      return '<div class="t5row"><span class="t5n" dir="auto">' + A.esc(e.rows[0].emp) + '</span>' +
         '<span class="t5b"><i style="width:' + Math.max(4, pct(e.n, d.dTot)) + '%;background:' + col + '"></i></span>' +
         '<b class="num">' + A.fmt(e.n) + '</b></div>';
     }).join('');
