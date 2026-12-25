@@ -544,7 +544,8 @@
         if (o.tl === '—' || o.tl === '-') o.tl = '';
         rows.push(o);
       });
-      A.S.hc = { rows: rows, file: file.name, at: Date.now(), map: map, headers: res.headers };
+      /* only HRID + name + team leader + governorate + area are kept - never IDs, e-mails or phones */
+      A.S.hc = { rows: rows, file: file.name, at: Date.now(), map: map };
       A.applyHc();
       var idx = A.hcIndex ? A.hcIndex() : {}, seen = {}, hit = 0;
       A.S.rows.forEach(function (r) {
