@@ -479,7 +479,7 @@
       }
       if (st.outsideRows) {
         out += '<div class="readline" style="color:#b45309;font-weight:800;margin-top:6px">' +
-          A.fmt(st.outsideRows) + t(' طلب مش موجود في الـHC', ' requests not in the HC') + '</div>';
+          A.fmt(st.outsideRows) + t(' طلب لموظفين بره منطقتك', ' requests for people outside your area') + '</div>';
       }
       out += '<div class="readline" style="color:var(--muted);font-weight:700;margin-top:6px">' +
         t('الـHC للتعريف بس — الفلتر اللي تختاره إنت هو اللي بيحكم الداشبورد.', 'The HC is for identification only - your own filter decides what the dashboard shows.') + '</div>';
