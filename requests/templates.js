@@ -5,7 +5,7 @@
 
   var TPLS = [
     { id: 't1', ar: 'كروت', en: 'Tiles', subAr: 'شبكة أرقام', subEn: 'number grid' },
-    { id: 't2', ar: 'جير', en: 'Gauge', subAr: 'دايرة كبيرة', subEn: 'big ring' },
+    { id: 't2', ar: 'دائري', en: 'Gauge', subAr: 'دايرة كبيرة', subEn: 'big ring' },
     { id: 't3', ar: 'جدول', en: 'Table', subAr: 'الأرقام الأول', subEn: 'numbers first' },
     { id: 't4', ar: 'رسومات', en: 'Charts', subAr: 'دونات وأعمدة', subEn: 'donut + bars' },
     { id: 't5', ar: 'ملخص', en: 'Compact', subAr: 'شاشة واحدة', subEn: 'one screen' }
