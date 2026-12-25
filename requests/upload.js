@@ -492,7 +492,7 @@
     emp: ['اسم الموظف', 'الموظف', 'اسم المندوب', 'المندوب', 'employee name', 'employee', 'name', 'staff'],
     tl: ['تيم ليدر', 'التيم ليدر', 'team leader', 'tl', 'leader', 'قائد الفريق'],
     gov: ['المحافظة', 'محافظة', 'governorate', 'gov', 'city'],
-    area: ['المنطقة', 'الأريا', 'الارياء', 'ارياء', 'area', 'region']
+    area: ['المنطقة', 'الأريا', 'الارياء', 'ارياء', 'area']
   };
   function hcMap(headers) {
     var out = {}, used = {};
@@ -518,6 +518,12 @@
         }
       }
     });
+    if (out.area === undefined) {
+      for (var i2 = 0; i2 < headers.length; i2++) {
+        if (used[i2]) continue;
+        if (/region/i.test(String(headers[i2] || ''))) { out.area = i2; used[i2] = 1; break; }
+      }
+    }
     return out;
   }
   function readHc(file) {
@@ -535,7 +541,7 @@
           area: map.area !== undefined ? cell(raw, map.area) : ''
         };
         if (!o.hrid && !o.emp) return;
-        if (o.tl === '—') o.tl = '';
+        if (o.tl === '—' || o.tl === '-') o.tl = '';
         rows.push(o);
       });
       A.S.hc = { rows: rows, file: file.name, at: Date.now(), map: map, headers: res.headers };
