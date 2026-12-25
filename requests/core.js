@@ -420,6 +420,7 @@
     else if (S.view === 'sheets') html = window.renderSheets ? window.renderSheets() : '';
     else if (S.view === 'compare') html = window.renderCompare ? window.renderCompare() : '';
     host.innerHTML = html;
+    document.body.classList.toggle('wmode', S.view === 'home' && S.orient === 'l');
     setTabs(S.view);
     setBack(S.crumb || '');
     if (window.afterRender) window.afterRender();

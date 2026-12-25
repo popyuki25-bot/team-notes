@@ -523,3 +523,5 @@ html[data-theme="dark"] .dmico{background:rgba(255,255,255,.14)}
 .wide .cards6{grid-template-columns:repeat(3,1fr)}
 .widehint{font-size:10.5px;font-weight:700;color:var(--muted);text-align:center;margin:2px 0 6px}
 .obtn.lock{opacity:.75;border-style:dashed}
+body.wmode .screen{grid-template-columns:1fr;max-width:960px}
+body.wmode .side{display:none}
