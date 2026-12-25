@@ -9,7 +9,7 @@
   var state = {
     visits: [], attendance: [], regions: [], dates: [],
     region: 'all', from: '', to: '', hc: null, tl: 'all', area: 'all',
-    threshold: 150, thresholdWide: 500, locIndex: null, entities: null, fileName: '', sheetInfo: '', mode: 'visits', model: null, showAll: false, hoursAll: false, govAll: false, plan: []
+    threshold: 150, thresholdWide: 250, locIndex: null, entities: null, fileName: '', sheetInfo: '', mode: 'visits', model: null, showAll: false, hoursAll: false, govAll: false, plan: []
   };
 
   /* ---------- أدوات ---------- */
