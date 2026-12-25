@@ -274,6 +274,24 @@
     return '<div class="rtable e"><div class="tblscroll">' + head + body + total + '</div></div>';
   }
 
+  function tail(d, all) {
+    var S = A.S;
+    var body = '<div class="hintline">' +
+      (S.lang === 'ar' ? 'اضغط على أي أريا تشوف أرقامها لوحدها' : 'Tap an area to see only its numbers') + '</div>';
+    body += areaCards(d, all);
+    body += '<div class="btnrow" style="margin:4px 0 8px">' +
+      '<button class="btn sm primary" id="btnImg">' + (S.lang === 'ar' ? 'صورة للواتساب' : 'Image for WhatsApp') + '</button>' +
+      '</div>';
+    body += '<div class="legendline">' + colorLegend() + '</div>';
+    var people = !!(S.f.tl || S.f.gov || S.f.emp) || (!d.hasGov && !d.hasTl);
+    body += people ? tableEmp(d) : tableArea(d);
+    return body;
+  }
+
+  window.TPL_BLOCKS = { titleBar: titleBar, dateRow: dateRow, pickRow: pickRow, cards: cards,
+    typeSplit: typeSplit, hourBars: hourBars, areaCards: areaCards, colorLegend: colorLegend,
+    tableEmp: tableEmp, tableArea: tableArea, tail: tail };
+
   window.renderHome = function () {
     if (A.S.sheetType && A.S.sheetType !== 'requests' && window.renderTypeDash) return window.renderTypeDash(A.S.sheetType);
     if (A.S.dmode === 'range' && window.renderRange) return window.renderRange();
@@ -294,16 +312,8 @@
     var d = A.build(S.date, S.f);
     var all = A.build(S.date, { src: '', area: '', gov: '', tl: '', team: '' });
     S.crumb = '';
-    var body = titleBar() + dateRow(d) + pickRow() + cards(d) + typeSplit(d) + hourBars(d);
-    body += '<div class="hintline">' +
-      (S.lang === 'ar' ? 'اضغط على أي أريا تشوف أرقامها لوحدها' : 'Tap an area to see only its numbers') + '</div>';
-    body += areaCards(d, all);
-    body += '<div class="btnrow" style="margin:4px 0 8px">' +
-      '<button class="btn sm primary" id="btnImg">' + (S.lang === 'ar' ? 'صورة للواتساب' : 'Image for WhatsApp') + '</button>' +
-      '</div>';
-    body += '<div class="legendline">' + colorLegend() + '</div>';
-    var people = !!(S.f.tl || S.f.gov || S.f.emp) || (!d.hasGov && !d.hasTl);
-    body += people ? tableEmp(d) : tableArea(d);
+    var body = titleBar() + dateRow(d) + pickRow() + (window.TPL ? window.TPL.picker() : '');
+    body += window.TPL ? window.TPL.compose(d, all) : (cards(d) + typeSplit(d) + hourBars(d) + tail(d, all));
     return '<div class="col">' + body + '</div>';
   };
 
@@ -398,7 +408,9 @@
   /* ---------- bindings ---------- */
   window.afterRender = function () {
     var S = A.S;
+    if (window.TPL) window.TPL.applyTheme();
     if (S.view !== 'home') return;
+    if (window.TPL) window.TPL.bind();
     var fd = document.getElementById('fDate');
     if (fd) fd.onchange = function () { S.date = this.value || A.todayISO(); A.save(); A.render(); };
     var ds = document.querySelectorAll('[data-day]');

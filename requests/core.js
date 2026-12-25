@@ -157,7 +157,7 @@
   var S = {
     rows: [], uploads: [], mapping: null, lang: 'ar', theme: 'light', demo: false, showKpi: false, mode: 'area',
     view: 'home', date: todayISO(), f: { src: '', area: '', gov: '', tl: '', team: '', emp: '' }, hc: null,
-    sheetType: '', fileName: '', detectedBy: '', dmode: 'day', from: '', to: '',
+    sheetType: '', fileName: '', detectedBy: '', dmode: 'day', from: '', to: '', tpl: {},
     nav: { area: '', tl: '' }, stack: [], restored: false
   };
 
@@ -166,7 +166,7 @@
       localStorage.setItem(KEY, JSON.stringify({
         v: 2, rows: S.rows, uploads: S.uploads, mapping: S.mapping, lang: S.lang, theme: S.theme,
         demo: S.demo, date: S.date, showKpi: S.showKpi, hc: S.hc,
-        sheetType: S.sheetType, fileName: S.fileName, detectedBy: S.detectedBy, dmode: S.dmode, from: S.from, to: S.to
+        sheetType: S.sheetType, fileName: S.fileName, detectedBy: S.detectedBy, dmode: S.dmode, from: S.from, to: S.to, tpl: S.tpl || {}
       }));
     } catch (e) { toast('Storage full?', true); }
   }
@@ -192,6 +192,7 @@
         S.showKpi = !!o.showKpi;
         S.sheetType = o.sheetType || ''; S.fileName = o.fileName || ''; S.detectedBy = o.detectedBy || '';
         S.dmode = o.dmode === 'range' ? 'range' : 'day'; S.from = o.from || ''; S.to = o.to || '';
+        S.tpl = (o.tpl && typeof o.tpl === 'object') ? o.tpl : {};
       }
     } catch (e) { }
   }
