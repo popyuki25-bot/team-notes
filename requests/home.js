@@ -89,8 +89,15 @@
   }
 
   function titleBar() {
-    var t = A.S.lang === 'ar' ? 'تحليل الطلبات' : 'Requests analysis';
-    return '<div class="rtitle"><i class="ln l"></i><h1>' + A.esc(t) + '</h1><i class="ln r"></i></div>';
+    var S = A.S, ar = S.lang === 'ar';
+    var t = ar ? 'تحليل الطلبات' : 'Requests analysis';
+    var wide = S.orient === 'l';
+    var d0 = A.build(S.date, S.f);
+    return '<div class="rtitle"><i class="ln l"></i><h1>' + A.esc(t) + '</h1><i class="ln r"></i>' +
+      '<button id="btnOrient" class="obtn' + (wide ? ' on' : '') + '">' +
+      '<i class="oico">' + (wide ? '▭' : '▯') + '</i>' +
+      (ar ? (wide ? 'عرضي' : 'طولي') : (wide ? 'Wide' : 'Tall')) +
+      '</button></div>';
   }
 
   function cards(d) {
@@ -263,6 +270,11 @@
     return '<div class="plist">' + body + total + '</div>';
   }
 
+  function namesView(d) {
+    var S = A.S;
+    return !!(S.f.tl || S.f.gov || S.f.emp) || (!d.hasGov && !d.hasTl);
+  }
+
   function tail(d, all) {
     var S = A.S;
     var body = '<div class="hintline">' +
@@ -272,12 +284,11 @@
       '<button class="btn sm primary" id="btnImg">' + (S.lang === 'ar' ? 'صورة للواتساب' : 'Image for WhatsApp') + '</button>' +
       '</div>';
     body += '<div class="legendline">' + colorLegend() + '</div>';
-    var people = !!(S.f.tl || S.f.gov || S.f.emp) || (!d.hasGov && !d.hasTl);
-    body += people ? tableEmp(d) : tableArea(d);
+    body += namesView(d) ? tableEmp(d) : tableArea(d);
     return body;
   }
 
-  window.TPL_BLOCKS = { titleBar: titleBar, dateRow: dateRow, pickRow: pickRow, cards: cards,
+  window.TPL_BLOCKS = { titleBar: titleBar, dateRow: dateRow, pickRow: pickRow, cards: cards, namesView: namesView,
     typeSplit: typeSplit, hourBars: hourBars, areaCards: areaCards, colorLegend: colorLegend,
     tableEmp: tableEmp, tableArea: tableArea, tail: tail };
 
@@ -302,7 +313,15 @@
     var all = A.build(S.date, { src: '', area: '', gov: '', tl: '', team: '' });
     S.crumb = '';
     var body = titleBar() + dateRow(d) + pickRow() + (window.TPL ? window.TPL.picker() : '');
-    body += window.TPL ? window.TPL.compose(d, all) : (cards(d) + typeSplit(d) + hourBars(d) + tail(d, all));
+    var inner = window.TPL ? window.TPL.compose(d, all) : (cards(d) + typeSplit(d) + hourBars(d) + tail(d, all));
+    if (S.orient === 'l') {
+      var hint = namesView(d)
+        ? (S.lang === 'ar' ? 'قايمة الأسماء في الوضع الطولي — العرضي أرقام وملخصات · اسحب يمين وشمال' : 'Name list stays in tall view - wide is numbers and summaries')
+        : (S.lang === 'ar' ? 'اسحب يمين وشمال تشوف باقي العرض' : 'Swipe sideways to see the rest');
+      return '<div class="col">' + body + '<div class="widewrap">' + inner + '</div>' +
+        '<div class="widehint">' + hint + '</div></div>';
+    }
+    body += inner;
     return '<div class="col">' + body + '</div>';
   };
 
@@ -415,6 +434,11 @@
       };
     }
 
+    var ob = document.getElementById('btnOrient');
+    if (ob) ob.onclick = function () {
+      S.orient = (S.orient === 'l') ? 'p' : 'l';
+      A.save(); A.render();
+    };
     var dm = document.querySelectorAll('[data-dmode]');
     for (var q = 0; q < dm.length; q++) {
       dm[q].onclick = function () {

@@ -4,6 +4,7 @@
   var A = window.APP;
   var W = 1080, pad = 28;
   var INNER = W - pad * 2;
+  var SCALE = 1;
 
   var C = {
     bg: '#FFFFFF', ink: '#16255A', line: '#E3E8EF', soft: '#F2F5F9', muted: '#7A8699',
@@ -208,6 +209,7 @@
       : [{ w: 250, label: (d.govLabel === 'tl' ? 'TEAM LEADER' : 'GOVERNORATE') }, { w: 170, label: 'AREA' },
          { w: 110, label: 'STORE' }, { w: 110, label: 'OUTDOOR' }, { w: 90, label: 'SIS' },
          { w: 110, label: 'TOTAL' }, { w: 90, label: 'STORE %' }, { w: 74, label: 'DELTA' }];
+    if (SCALE !== 1) cols = cols.map(function (c) { return { w: Math.round(c.w * SCALE), label: c.label }; });
     var rows = d.govs;
     y = sectionTitle(ctx, y, plain ? 'AREAS' : (d.govLabel === 'tl' ? 'TEAM LEADERS' : 'GOVERNORATES'),
       rows.length + (plain ? ' AREAS' : d.govLabel === 'tl' ? ' TEAMS' : ' GOVERNORATES'));
@@ -349,6 +351,32 @@
     return cv;
   }
 
+  function buildWide() {
+    var oldW = W, oldI = INNER, oldS = SCALE;
+    W = 1600; INNER = W - pad * 2; SCALE = INNER / 1050;
+    var d = A.build(A.S.date, A.S.f);
+    var overall = d.prevTot ? Math.round((d.dTot / d.prevTot) * 100) : 0;
+    var govCount = d.govs.length;
+    var H = 96 + 16 + 176 + 20 + 84 + 30 + (36 + 34 + govCount * govRowH(govCount) + 48) + 78;
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var ctx = cv.getContext('2d');
+    ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+    header(ctx, d, 'REQUESTS SUMMARY — WIDE', subLine(d));
+    var y = hero(ctx, 112, d);
+    y = cardRow(ctx, y + 20, [
+      ['STORE', A.fmt(d.store), C.green, 'store'],
+      ['OUTDOOR', A.fmt(d.visit), C.blue, 'visit'],
+      ['SIS', A.fmt(d.sis || 0), C.red, 'req'],
+      ['VS YESTERDAY', d.prevTot ? overall + '%' : '—', C.orange, 'pct'],
+      ['DAYS', A.fmt(daysWithData(A.S.date)), C.purple, 'day']
+    ]);
+    y = govTable(ctx, y + 30, d);
+    footer(ctx, H);
+    W = oldW; INNER = oldI; SCALE = oldS;
+    return cv;
+  }
+
   function buildEmp() {
     var d = A.build(A.S.date, A.S.f);
     var overall = d.prevTot ? Math.round((d.dTot / d.prevTot) * 100) : 0;
@@ -392,9 +420,14 @@
 
   window.__imgArea = buildArea;
   window.__imgEmp = buildEmp;
+  window.__imgWide = buildWide;
   window.makeAreaImage = function () {
     A.toast(A.T('sharing'));
-    var go = function () { deliver(buildArea(), 'requests-areas-' + A.S.date + '.png'); };
+    var wide = A.S.orient === 'l';
+    var go = function () {
+      deliver(wide ? buildWide() : buildArea(),
+        (wide ? 'requests-wide-' : 'requests-areas-') + A.S.date + '.png');
+    };
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(go).catch(go); else go();
   };
   window.makeEmpImage = function () {

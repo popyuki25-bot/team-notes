@@ -503,3 +503,18 @@ html[data-theme="dark"] .dmico{background:rgba(255,255,255,.14)}
 .pbar i{display:block;height:100%;border-radius:99px}
 .ptot{border-top:2px solid var(--line)}
 .ptot .pnm{font-size:11.5px;color:var(--muted);font-weight:900;letter-spacing:.3px}
+
+/* ---------- portrait / landscape ---------- */
+.obtn{margin-inline-start:8px;border:1px solid var(--line);background:var(--surface);border-radius:9px;
+  padding:4px 9px;font-family:inherit;font-size:11px;font-weight:900;color:var(--muted);
+  display:inline-flex;align-items:center;gap:4px;cursor:pointer;flex:0 0 auto}
+.obtn.on{background:var(--navybar);color:#fff;border-color:transparent}
+.oico{font-style:normal;font-size:12px;line-height:1}
+.rtitle{display:flex;align-items:center;justify-content:center;gap:0}
+.widewrap{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;margin:0 -10px;padding:0 10px 4px}
+.wide{width:940px}
+.wgrid{display:grid;grid-template-columns:330px 280px 310px;gap:12px;align-items:start}
+.wcol{min-width:0}
+.wide .cards6{grid-template-columns:repeat(3,1fr)}
+.widehint{font-size:10.5px;font-weight:700;color:var(--muted);text-align:center;margin:2px 0 6px}
+.obtn.lock{opacity:.75;border-style:dashed}

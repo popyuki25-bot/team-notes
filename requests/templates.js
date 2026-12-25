@@ -172,7 +172,19 @@
       '</div>' + imgBtn();
   }
 
+  function wideCompose(d, all) {
+    var B = window.TPL_BLOCKS, t = tplOf();
+    var colA = (t === 't2') ? ring(d) : B.cards(d);
+    colA += B.typeSplit(d) + B.hourBars(d);
+    var colB = B.areaCards(d, all);
+    var colC = B.tableArea(d) + '<div class="legendline">' + B.colorLegend() + '</div>';
+    return '<div class="wgrid"><div class="wcol">' + colA + '</div>' +
+      '<div class="wcol">' + colB + '</div>' +
+      '<div class="wcol">' + colC + '</div></div>';
+  }
+
   function compose(d, all) {
+    if (A.S.orient === 'l' && window.TPL_BLOCKS) return wideCompose(d, all);
     var t = tplOf();
     if (!window.TPL_BLOCKS) return '';
     if (t === 't2') return t2(d, all);
