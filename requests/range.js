@@ -133,7 +133,7 @@
       var c = colorFor(share);
       return '<div class="rowline" style="align-items:flex-start;gap:10px">' +
         '<span style="min-width:0;flex:1">' +
-        '<span style="display:block;font-size:13px;font-weight:800;color:var(--head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(e.name) + '</span>' +
+        '<span dir="auto" style="display:block;font-size:13px;font-weight:800;color:var(--head);white-space:normal;overflow-wrap:anywhere;line-height:1.35">' + esc(e.name) + '</span>' +
         '<span style="display:block;font-size:11px;color:var(--muted)">' + t('ستور ', 'store ') + A.fmt(e.store) +
         ' · ' + t('أوت دور ', 'outdoor ') + A.fmt(e.visit) + ' · SIS ' + A.fmt(e.sis) + '</span>' +
         '<span style="display:block;height:5px;border-radius:99px;background:var(--surface3);margin-top:5px;overflow:hidden">' +

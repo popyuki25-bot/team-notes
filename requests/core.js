@@ -4,7 +4,7 @@
   var KEY = 'ueo_requests_v1';
 
   var AR = {
-    appTitle: 'عدد الطلبات', appSub: 'Upper Egypt Outdoor · Area Manager',
+    appTitle: 'Abo Elyouser Dashboard', appSub: 'Upper Egypt Outdoor · Area Manager',
     navHome: 'الرئيسية', navUpload: 'ارفع شيت', navAdd: 'إضافة', navHistory: 'السجل', navSheets: 'الملفات', back: 'رجوع',
     kpiToday: 'إجمالي طلبات اليوم', kpiVisit: 'من زيارات', kpiBranch: 'من فروع', kpiMonth: 'تراكمي الشهر',
     kpiEmps: 'موظفين جابوا طلبات', kpiTop: 'أعلى أريا', kpiLow: 'أقل أريا',
@@ -47,12 +47,12 @@
     confirmClear: 'متأكد؟ ده هيمسح كل البيانات المسجلة.',
     area: 'أريا', tl: 'تيم ليدر', employee: 'موظف', areas: 'أريا', tls: 'تيم ليدر', emps: 'موظفين',
     needFile: 'اختار ملف أول', badFile: 'مش عارف أقرا الملف ده', noCols: 'لازم تحدد عمود التاريخ والموظف وعدد الطلبات',
-    srcUnknown: 'غير محدد', pageTitle: 'عدد الطلبات',
+    srcUnknown: 'غير محدد', pageTitle: 'Abo Elyouser Dashboard',
     tgtCol: 'التارجت', achCol: 'المحقق', trxCol: 'TRX', custCol: 'العميل',
     sheetType: 'نوع الشيت', kpiDash: 'تحليل KPI', visitsDash: 'تحليل الزيارات'
   };
   var EN = {
-    appTitle: 'Daily Requests', appSub: 'Upper Egypt Outdoor · Area Manager',
+    appTitle: 'Abo Elyouser Dashboard', appSub: 'Upper Egypt Outdoor · Area Manager',
     navHome: 'Home', navUpload: 'Upload sheet', navAdd: 'Add', navHistory: 'History', back: 'Back',
     kpiToday: "Today's total", kpiVisit: 'From visits', kpiBranch: 'From branches', kpiMonth: 'Month to date',
     kpiEmps: 'Employees with requests', kpiTop: 'Top area', kpiLow: 'Lowest area',
@@ -95,7 +95,7 @@
     confirmClear: 'Sure? This deletes all saved data.',
     area: 'Area', tl: 'Team leader', employee: 'Employee', areas: 'Areas', tls: 'Team leaders', emps: 'Employees',
     needFile: 'Pick a file first', badFile: 'Could not read this file', noCols: 'Map date, employee and requests',
-    srcUnknown: 'Unspecified', pageTitle: 'Daily Requests',
+    srcUnknown: 'Unspecified', pageTitle: 'Abo Elyouser Dashboard',
     tgtCol: 'Target', achCol: 'Achievement', trxCol: 'TRX', custCol: 'Customer',
     sheetType: 'Sheet type', kpiDash: 'KPI analysis', visitsDash: 'Visits analysis'
   };
