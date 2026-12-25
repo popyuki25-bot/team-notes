@@ -424,7 +424,9 @@
           S.rows.forEach(function (r) { if (r.d) ds.push(r.d); });
           ds.sort();
           S.to = ds.length ? ds[ds.length - 1] : S.date;
-          S.from = (S.date || S.to).slice(0, 8) + '01';
+          var m0 = String(S.to).slice(0, 7), first0 = '';
+          ds.forEach(function (d) { if (!first0 && d.slice(0, 7) === m0) first0 = d; });
+          S.from = first0 || (m0 + '-01');
         }
         A.save(); A.render();
       };
