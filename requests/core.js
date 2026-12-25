@@ -152,7 +152,7 @@
   /* ---------- state ---------- */
   var S = {
     rows: [], uploads: [], mapping: null, lang: 'ar', theme: 'light', demo: false, showKpi: false, mode: 'area',
-    view: 'home', date: todayISO(), f: { src: '', area: '', gov: '', tl: '', team: '' },
+    view: 'home', date: todayISO(), f: { src: '', area: '', gov: '', tl: '', team: '', emp: '' }, hc: null,
     nav: { area: '', tl: '' }, stack: [], restored: false
   };
 
@@ -160,7 +160,7 @@
     try {
       localStorage.setItem(KEY, JSON.stringify({
         v: 2, rows: S.rows, uploads: S.uploads, mapping: S.mapping, lang: S.lang, theme: S.theme,
-        demo: S.demo, date: S.date, showKpi: S.showKpi
+        demo: S.demo, date: S.date, showKpi: S.showKpi, hc: S.hc
       }));
     } catch (e) { toast('Storage full?', true); }
   }
@@ -181,6 +181,7 @@
         S.mapping = o.mapping || null; S.lang = o.lang || 'ar'; S.theme = o.theme || 'light';
         S.demo = !!o.demo; S.date = o.date || todayISO(); S.restored = true;
         S.uploads = Array.isArray(o.uploads) ? o.uploads : [];
+        S.hc = (o.hc && Array.isArray(o.hc.rows)) ? o.hc : null;
         S.showKpi = !!o.showKpi;
       }
     } catch (e) { }
@@ -200,6 +201,7 @@
     if (f.gov && (r.gov || '—') !== f.gov) return false;
     if (f.area && r.area !== f.area) return false;
     if (f.tl && r.tl !== f.tl) return false;
+    if (f.emp && empKey(r) !== f.emp) return false;
     return true;
   }
   function dayRows(date, f) {
@@ -411,6 +413,30 @@
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   }
 
+  /* ---------- HC file: HRID -> team leader / governorate / area ---------- */
+  function hcIndex() {
+    var m = {};
+    var list = (S.hc && S.hc.rows) || [];
+    list.forEach(function (h) {
+      if (h.hrid) m['h:' + String(h.hrid).trim()] = h;
+      if (h.emp) m['n:' + normKey(h.emp)] = h;
+    });
+    return m;
+  }
+  function applyHc() {
+    if (!S.hc || !S.hc.rows || !S.hc.rows.length) return 0;
+    var m = hcIndex(), hit = 0;
+    S.rows.forEach(function (r) {
+      var h = m['h:' + String(r.hrid || '').trim()] || m['n:' + normKey(r.emp)];
+      if (!h) return;
+      hit++;
+      if (h.tl) { r.tl = h.tl; r.team = h.tl; }
+      if (h.gov) r.gov = h.gov;
+      if (h.area && (!r.area || r.area === '—')) r.area = h.area;
+    });
+    return hit;
+  }
+
   /* ---------- default area = his own area when the sheet carries it ---------- */
   function defaultArea() {
     if (S.f.area || !S.rows.length) return;
@@ -453,6 +479,7 @@
   window.APP = {
     S: S, T: T, save: save, load: load, render: render, go: go, back: back, toast: toast,
     build: build, dayRows: dayRows, monthRows: monthRows, total: total, bySrc: bySrc, defaultArea: defaultArea,
+    applyHc: applyHc, hcIndex: hcIndex,
     groupBy: groupBy, empKey: empKey, srcOf: srcOf, teamOf: teamOf, rowKey: rowKey,
     dec: dec, sums: sums, govOf: function (r) { return r.gov || '—'; },
     fmt: fmt, num: num, pct: pct, esc: esc, norm: norm, normKey: normKey,

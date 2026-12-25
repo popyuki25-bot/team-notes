@@ -57,9 +57,50 @@
     return Object.keys(seen).length;
   }
 
+  function whoLabel() {
+    var S = A.S, ar = S.lang === 'ar';
+    if (S.f.emp) {
+      var nm = '';
+      S.rows.forEach(function (r) { if (!nm && A.empKey(r) === S.f.emp) nm = r.emp; });
+      return (ar ? 'موظف: ' : 'Employee: ') + nm;
+    }
+    if (S.f.tl) return (ar ? 'تيم: ' : 'TL: ') + S.f.tl;
+    if (S.f.gov) return (ar ? 'محافظة: ' : 'Gov: ') + S.f.gov;
+    if (S.f.area) return S.f.area;
+    return ar ? 'كل الأريا' : 'All areas';
+  }
+
+  function pickRow() {
+    var S = A.S, ar = S.lang === 'ar';
+    if (!(S.hc && S.hc.rows && S.hc.rows.length)) return '';
+    var tls = {}, govs = {}, areas = {}, emps = {};
+    S.rows.forEach(function (r) {
+      if (r.tl && r.tl !== '—') tls[r.tl] = r.tl;
+      if (r.gov && r.gov !== '—') govs[r.gov] = r.gov;
+      if (r.area && r.area !== '—') areas[r.area] = r.area;
+      emps[A.empKey(r)] = r.emp || '';
+    });
+    var cur = S.f.emp ? 'emp:' + S.f.emp : S.f.tl ? 'tl:' + S.f.tl : S.f.gov ? 'gov:' + S.f.gov : S.f.area ? 'area:' + S.f.area : '';
+    function grp(label, obj, prefix) {
+      var keys = Object.keys(obj).sort();
+      if (!keys.length) return '';
+      return '<optgroup label="' + A.esc(label) + '">' + keys.map(function (k) {
+        var v = prefix + ':' + k;
+        return '<option value="' + A.esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + A.esc(obj[k] || k) + '</option>';
+      }).join('') + '</optgroup>';
+    }
+    return '<div class="pickrow"><select id="fPick">' +
+      '<option value=""' + (cur ? '' : ' selected') + '>' + (ar ? 'كل الفريق' : 'Everyone') + '</option>' +
+      grp(ar ? 'أريا' : 'Area', areas, 'area') +
+      grp(ar ? 'تيم ليدر' : 'Team leader', tls, 'tl') +
+      grp(ar ? 'محافظة' : 'Governorate', govs, 'gov') +
+      grp(ar ? 'موظف' : 'Employee', emps, 'emp') +
+      '</select></div>';
+  }
+
   function dateRow(d) {
     var S = A.S, n = daysCount();
-    var who = S.f.area ? S.f.area : (S.lang === 'ar' ? 'كل الأريا' : 'All areas');
+    var who = whoLabel();
     return '<div class="daterow">' +
       (n > 1 ? '<button data-day="-1" aria-label="prev">‹</button>' : '') +
       '<span class="dlbl">' + A.esc(A.fmtDay(S.date)) + '</span>' +
@@ -96,7 +137,7 @@
     total: '.6fr', pct: '.44fr', d: '.4fr' };
   function gstyle(cols) {
     return ' style="grid-template-columns:' + cols.map(function (c) { return GRID[c]; }).join(' ') +
-      ';min-width:' + Math.max(350, cols.length * 52) + 'px"';
+      ';min-width:' + Math.max(330, cols.length * 46) + 'px"';
   }
 
   function typeSplit(d) {
@@ -140,7 +181,7 @@
         return { name: x.name, n: x.n, store: x.store, visit: x.visit, sis: x.sis, delta: x.delta, prev: x.prev, share: x.share, key: x.name };
       }));
     return '<div class="teamrow">' + items.map(function (x) {
-      var on = (S.f.area || '') === x.key;
+      var on = !S.f.tl && !S.f.gov && !S.f.emp && (S.f.area || '') === x.key;
       return '<button class="tcard' + (on ? ' on' : '') + (x.key ? '' : ' all') + '" data-area="' + A.esc(x.key) + '">' +
         '<span class="tn">' + A.esc(x.name) + '</span>' +
         '<span class="tv num">' + A.fmt(x.n) + '</span>' +
@@ -271,7 +312,7 @@
     var d = A.build(S.date, S.f);
     var all = A.build(S.date, { src: '', area: '', gov: '', tl: '', team: '' });
     S.crumb = '';
-    var body = titleBar() + dateRow(d) + cards(d) + typeSplit(d) + hourBars(d);
+    var body = titleBar() + dateRow(d) + pickRow() + cards(d) + typeSplit(d) + hourBars(d);
     body += '<div class="hintline">' +
       (S.lang === 'ar' ? 'اضغط على أي أريا تشوف أرقامها لوحدها' : 'Tap an area to see only its numbers') + '</div>';
     body += areaCards(d, all);
@@ -279,7 +320,8 @@
       '<button class="btn sm primary" id="btnImg">' + (S.lang === 'ar' ? 'صورة للواتساب' : 'Image for WhatsApp') + '</button>' +
       '</div>';
     body += '<div class="legendline">' + colorLegend() + '</div>';
-    body += (d.hasGov || d.hasTl) ? tableArea(d) : tableEmp(d);
+    var people = !!(S.f.tl || S.f.gov || S.f.emp) || (!d.hasGov && !d.hasTl);
+    body += people ? tableEmp(d) : tableArea(d);
     return '<div class="col">' + body + '</div>';
   };
 
@@ -383,9 +425,22 @@
     }
     var ars = document.querySelectorAll('[data-area]');
     for (var a = 0; a < ars.length; a++) {
-      ars[a].onclick = function () { S.f.area = this.getAttribute('data-area'); S.f.gov = ''; S.f.team = ''; A.render(); };
+      ars[a].onclick = function () {
+        S.f.area = this.getAttribute('data-area'); S.f.gov = ''; S.f.team = ''; S.f.tl = ''; S.f.emp = '';
+        A.render();
+      };
     }
 
+    var pk = document.getElementById('fPick');
+    if (pk) pk.onchange = function () {
+      var v = this.value || '', parts = v.split(':'), k = parts.shift(), val = parts.join(':');
+      S.f = { src: '', area: '', gov: '', tl: '', team: '', emp: '' };
+      if (k === 'area') S.f.area = val;
+      else if (k === 'tl') S.f.tl = val;
+      else if (k === 'gov') S.f.gov = val;
+      else if (k === 'emp') S.f.emp = val;
+      A.render();
+    };
     var bU = document.getElementById('btnGoUp');
     if (bU) bU.onclick = function () { A.go('upload'); };
     var bI = document.getElementById('btnImg');

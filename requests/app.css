@@ -367,3 +367,7 @@ html[data-theme="dark"] .badge.team{color:#9BE7F5}
 .adv{margin-top:12px}
 .adv summary{cursor:pointer;font-size:12px;font-weight:800;color:var(--muted);padding:6px 0}
 .readline{font-size:12.5px;font-weight:700;color:var(--head);margin-bottom:4px;line-height:1.5}
+
+.pickrow{margin:0 0 10px}
+.pickrow select{width:100%;border:1px solid var(--line);background:var(--surface);color:var(--head);
+  border-radius:11px;padding:9px 10px;font-size:12.5px;font-weight:800}

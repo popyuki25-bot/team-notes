@@ -338,7 +338,19 @@
       '<input type="file" id="fFile" accept=".xlsx,.csv,.txt" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer"></label>' +
       '</div>' +
       '<div class="note" style="margin-top:10px">' + A.T('fileHint') + '</div>' +
-      '</div>';
+      '</div>' +
+      '<div class="card" style="padding:13px;margin-top:10px">' +
+      '<div class="readline"><b>' + t('شيت الـHC (اختياري)', 'HC sheet (optional)') + '</b></div>' +
+      '<div class="readline" style="color:var(--muted);font-weight:600">' +
+      t('بيدّي كل موظف تيم ليدر ومحافظة وأريا، وبيفتح فلتر التيم ليدر والمحافظة والموظف.',
+        'Gives each employee a team leader, governorate and area, and unlocks the TL / governorate / employee filter.') +
+      '</div>' +
+      (hcStatus()) +
+      '<div class="btnrow" style="margin-top:10px">' +
+      '<label class="btn primary" style="flex:1;position:relative;overflow:hidden">' + t('ارفع شيت الـHC', 'Upload HC sheet') +
+      '<input type="file" id="fHc" accept=".xlsx,.csv,.txt" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer"></label>' +
+      (A.S.hc && A.S.hc.rows && A.S.hc.rows.length ? '<button class="btn ghost" id="btnHcClear">' + t('امسح', 'Remove') + '</button>' : '') +
+      '</div></div>';
 
     if (U.parsed) {
       var nRows = U.parsed.rows.length;
@@ -370,6 +382,87 @@
     return '<div class="col">' + body + '</div>';
   };
 
+  function hcStatus() {
+    var hc = A.S.hc;
+    if (!hc || !hc.rows || !hc.rows.length) return '';
+    var hit = 0, seen = {};
+    A.S.rows.forEach(function (r) {
+      var k = String(r.hrid || '').trim();
+      if (k && !seen[k]) { seen[k] = 1; }
+    });
+    var idx = A.hcIndex ? A.hcIndex() : {};
+    Object.keys(seen).forEach(function (k) { if (idx['h:' + k]) hit++; });
+    return '<div class="readline" style="color:var(--ok)">' +
+      t('محمّل: ', 'Loaded: ') + A.esc(hc.file || '') + ' · ' + A.fmt(hc.rows.length) + t(' موظف', ' employees') +
+      (Object.keys(seen).length ? ' · ' + t('اتطابق ', 'matched ') + A.fmt(hit) + '/' + A.fmt(Object.keys(seen).length) : '') +
+      '</div>';
+  }
+
+  var HC_ALIAS = {
+    hrid: ['hrid', 'hr id', 'الرقم الوظيفي', 'رقم الموظف', 'كود الموظف', 'id', 'employee id'],
+    emp: ['اسم الموظف', 'الموظف', 'اسم المندوب', 'المندوب', 'employee name', 'employee', 'name', 'staff'],
+    tl: ['تيم ليدر', 'التيم ليدر', 'team leader', 'tl', 'leader', 'قائد الفريق'],
+    gov: ['المحافظة', 'محافظة', 'governorate', 'gov', 'city'],
+    area: ['المنطقة', 'الأريا', 'الارياء', 'ارياء', 'area', 'region']
+  };
+  function hcMap(headers) {
+    var out = {}, used = {};
+    Object.keys(HC_ALIAS).forEach(function (k) {
+      var al = HC_ALIAS[k].map(normH);
+      for (var i = 0; i < headers.length; i++) {
+        if (used[i]) continue;
+        var h = normH(headers[i]);
+        if (!h) continue;
+        if (al.indexOf(h) >= 0) { out[k] = i; used[i] = 1; return; }
+      }
+    });
+    // second pass: partial match for anything still missing
+    Object.keys(HC_ALIAS).forEach(function (k) {
+      if (out[k] !== undefined) return;
+      var al = HC_ALIAS[k].map(normH);
+      for (var i = 0; i < headers.length; i++) {
+        if (used[i]) continue;
+        var h = normH(headers[i]);
+        if (!h) continue;
+        for (var j = 0; j < al.length; j++) {
+          if (al[j].length > 3 && (h.indexOf(al[j]) >= 0 || al[j].indexOf(h) >= 0)) { out[k] = i; used[i] = 1; return; }
+        }
+      }
+    });
+    return out;
+  }
+  function readHc(file) {
+    return window.XL.readFile(file).then(function (res) {
+      var map = hcMap(res.headers || []);
+      if (map.hrid === undefined && map.emp === undefined) throw new Error('no id column');
+      var rows = [];
+      (res.rows || []).forEach(function (raw) {
+        if (!raw || !raw.length) return;
+        var o = {
+          hrid: map.hrid !== undefined ? cell(raw, map.hrid) : '',
+          emp: map.emp !== undefined ? cell(raw, map.emp) : '',
+          tl: map.tl !== undefined ? cell(raw, map.tl) : '',
+          gov: map.gov !== undefined ? cell(raw, map.gov) : '',
+          area: map.area !== undefined ? cell(raw, map.area) : ''
+        };
+        if (!o.hrid && !o.emp) return;
+        if (o.tl === '—') o.tl = '';
+        rows.push(o);
+      });
+      A.S.hc = { rows: rows, file: file.name, at: Date.now(), map: map, headers: res.headers };
+      A.applyHc();
+      var idx = A.hcIndex ? A.hcIndex() : {}, seen = {}, hit = 0;
+      A.S.rows.forEach(function (r) {
+        var k = String(r.hrid || '').trim();
+        if (!k || seen[k]) return;
+        seen[k] = 1;
+        if (idx['h:' + k]) hit++;
+      });
+      A.save();
+      return { n: rows.length, hit: hit, people: Object.keys(seen).length };
+    });
+  }
+
   function bind() {
     var f = document.getElementById('fFile');
     if (f) f.onchange = function (e) {
@@ -391,6 +484,24 @@
         A.toast(A.T('badFile') + ': ' + (err && err.message ? err.message : ''), true);
       });
     };
+    var hc = document.getElementById('fHc');
+    if (hc) hc.onchange = function (e) {
+      var file = e.target.files[0]; if (!file) return;
+      A.toast('…');
+      readHc(file).then(function (r) {
+        A.toast(t('HC: ', 'HC: ') + A.fmt(r.n) + t(' موظف · اتطابق ', ' employees · matched ') + A.fmt(r.hit));
+        A.render();
+      }).catch(function (err) {
+        A.toast(t('مش عارف أقرا شيت الـHC', 'Could not read the HC sheet'), true);
+      });
+    };
+    var hcc = document.getElementById('btnHcClear');
+    if (hcc) hcc.onclick = function () {
+      A.S.hc = null;
+      A.S.rows.forEach(function (r) { r.tl = ''; r.gov = '—'; r.team = r.area || '—'; });
+      A.save(); A.render();
+    };
+
     var tpl = document.getElementById('btnTpl');
     if (tpl) tpl.onclick = function () {
       var head = ['Date', 'Area', 'Team Leader', 'Employee Name', 'HRID', 'Requests Count', 'Store', 'visit', 'Notes'];
@@ -607,12 +718,13 @@
     A.save();
     U.parsed = null; U.rows = []; U.headers = []; U.teamMode = ''; U.teamName = '';
     A.toast(A.T('savedOk') + ' · +' + A.fmt(plan.nw) + ' ' + A.T('newWord') + ' · ' + A.fmt(plan.upd) + ' ' + A.T('updWord'));
-    A.S.f = { src: '', area: '', gov: '', tl: '', team: '' };
+    A.S.f = { src: '', area: '', gov: '', tl: '', team: '', emp: '' };
+    if (A.applyHc) A.applyHc();
     if (A.defaultArea) A.defaultArea();
     A.go('home');
   }
 
-  window.__up = { U: U, autoMap: autoMap, normalize: normalize, detectShape: detectShape, mergeIncoming: mergeIncoming };
+  window.__up = { U: U, autoMap: autoMap, normalize: normalize, detectShape: detectShape, mergeIncoming: mergeIncoming, readHc: readHc, hcMap: hcMap };
 
   var prevAfter = window.afterRender;
   window.afterRender = function () {
