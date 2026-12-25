@@ -5,7 +5,7 @@
 
   var AR = {
     appTitle: 'عدد الطلبات', appSub: 'Upper Egypt Outdoor · Area Manager',
-    navHome: 'الرئيسية', navUpload: 'رفع ملف', navAdd: 'إضافة', navHistory: 'السجل', navSheets: 'الملفات', back: 'رجوع',
+    navHome: 'الرئيسية', navUpload: 'ارفع شيت', navAdd: 'إضافة', navHistory: 'السجل', navSheets: 'الملفات', back: 'رجوع',
     kpiToday: 'إجمالي طلبات اليوم', kpiVisit: 'من زيارات', kpiBranch: 'من فروع', kpiMonth: 'تراكمي الشهر',
     kpiEmps: 'موظفين جابوا طلبات', kpiTop: 'أعلى أريا', kpiLow: 'أقل أريا',
     hierarchy: 'التقسيم: أريا ← تيم ليدر ← موظف', tapHint: 'اضغط على أي أريا أو تيم ليدر لعرض التفاصيل',
@@ -51,7 +51,7 @@
   };
   var EN = {
     appTitle: 'Daily Requests', appSub: 'Upper Egypt Outdoor · Area Manager',
-    navHome: 'Home', navUpload: 'Upload', navAdd: 'Add', navHistory: 'History', back: 'Back',
+    navHome: 'Home', navUpload: 'Upload sheet', navAdd: 'Add', navHistory: 'History', back: 'Back',
     kpiToday: "Today's total", kpiVisit: 'From visits', kpiBranch: 'From branches', kpiMonth: 'Month to date',
     kpiEmps: 'Employees with requests', kpiTop: 'Top area', kpiLow: 'Lowest area',
     hierarchy: 'Area → Team leader → Employee', tapHint: 'Tap an area or team leader to drill down',
