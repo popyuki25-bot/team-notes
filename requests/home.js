@@ -58,44 +58,12 @@
   }
 
   function whoLabel() {
-    var S = A.S, ar = S.lang === 'ar';
-    if (S.f.emp) {
-      var nm = '';
-      S.rows.forEach(function (r) { if (!nm && A.empKey(r) === S.f.emp) nm = r.emp; });
-      return (ar ? 'موظف: ' : 'Employee: ') + nm;
-    }
-    if (S.f.tl) return (ar ? 'تيم: ' : 'TL: ') + S.f.tl;
-    if (S.f.gov) return (ar ? 'محافظة: ' : 'Gov: ') + S.f.gov;
-    if (S.f.area) return S.f.area;
-    return ar ? 'كل الأريا' : 'All areas';
+    if (window.FILTERS) return window.FILTERS.who();
+    return A.S.lang === 'ar' ? 'كل الأريا' : 'All areas';
   }
 
   function pickRow() {
-    var S = A.S, ar = S.lang === 'ar';
-    if (!S.rows.length) return '';
-    var tls = {}, govs = {}, areas = {}, emps = {};
-    S.rows.forEach(function (r) {
-      if (r.tl && r.tl !== '—') tls[r.tl] = r.tl;
-      if (r.gov && r.gov !== '—') govs[r.gov] = r.gov;
-      if (r.area && r.area !== '—') areas[r.area] = r.area;
-      emps[A.empKey(r)] = r.emp || '';
-    });
-    var cur = S.f.emp ? 'emp:' + S.f.emp : S.f.tl ? 'tl:' + S.f.tl : S.f.gov ? 'gov:' + S.f.gov : S.f.area ? 'area:' + S.f.area : '';
-    function grp(label, obj, prefix) {
-      var keys = Object.keys(obj).sort();
-      if (!keys.length) return '';
-      return '<optgroup label="' + A.esc(label) + '">' + keys.map(function (k) {
-        var v = prefix + ':' + k;
-        return '<option value="' + A.esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + A.esc(obj[k] || k) + '</option>';
-      }).join('') + '</optgroup>';
-    }
-    return '<div class="pickrow"><select id="fPick">' +
-      '<option value=""' + (cur ? '' : ' selected') + '>' + (ar ? 'كل الفريق' : 'Everyone') + '</option>' +
-      grp(ar ? 'أريا' : 'Area', areas, 'area') +
-      grp(ar ? 'تيم ليدر' : 'Team leader', tls, 'tl') +
-      grp(ar ? 'محافظة' : 'Governorate', govs, 'gov') +
-      grp(ar ? 'موظف' : 'Employee', emps, 'emp') +
-      '</select></div>';
+    return window.FILTERS ? window.FILTERS.render() : '';
   }
 
   function dateRow(d) {
@@ -427,11 +395,13 @@
     var ars = document.querySelectorAll('[data-area]');
     for (var a = 0; a < ars.length; a++) {
       ars[a].onclick = function () {
-        S.f.area = this.getAttribute('data-area'); S.f.gov = ''; S.f.team = ''; S.f.tl = ''; S.f.emp = '';
-        A.render();
+        var v = this.getAttribute('data-area');
+        S.f.area = (S.f.area === v) ? '' : v;
+        A.save(); A.render();
       };
     }
 
+    if (window.FILTERS) window.FILTERS.bind();
     var pk = document.getElementById('fPick');
     if (pk) pk.onchange = function () {
       var v = this.value || '', parts = v.split(':'), k = parts.shift(), val = parts.join(':');
