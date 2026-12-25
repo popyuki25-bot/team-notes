@@ -158,7 +158,7 @@
   /* ---------- state ---------- */
   var S = {
     rows: [], uploads: [], mapping: null, lang: 'ar', theme: 'light', demo: false, showKpi: false, mode: 'area',
-    view: 'home', date: todayISO(), f: { src: '', area: '', gov: '', tl: '', team: '', emp: '' }, hc: null,
+    view: 'home', date: todayISO(), f: { src: '', area: '', gov: '', tl: '', team: '', emp: '' }, hc: null, hcArea: '',
     sheetType: '', fileName: '', detectedBy: '', dmode: 'day', from: '', to: '', tpl: {}, orient: 'p',
     nav: { area: '', tl: '' }, stack: [], restored: false
   };
@@ -168,7 +168,7 @@
       localStorage.setItem(KEY, JSON.stringify({
         v: 2, rows: S.rows, uploads: S.uploads, mapping: S.mapping, lang: S.lang, theme: S.theme,
         demo: S.demo, date: S.date, showKpi: S.showKpi, hc: S.hc,
-        sheetType: S.sheetType, fileName: S.fileName, detectedBy: S.detectedBy, dmode: S.dmode, from: S.from, to: S.to, tpl: S.tpl || {}, orient: S.orient || 'p'
+        sheetType: S.sheetType, fileName: S.fileName, detectedBy: S.detectedBy, dmode: S.dmode, from: S.from, to: S.to, tpl: S.tpl || {}, orient: S.orient || 'p', hcArea: S.hcArea || ''
       }));
     } catch (e) { toast('Storage full?', true); }
   }
@@ -191,6 +191,7 @@
         S.demo = !!o.demo; S.date = o.date || todayISO(); S.restored = true;
         S.uploads = Array.isArray(o.uploads) ? o.uploads : [];
         S.hc = (o.hc && Array.isArray(o.hc.rows)) ? o.hc : null;
+        S.hcArea = o.hcArea || '';
         S.showKpi = !!o.showKpi;
         S.sheetType = o.sheetType || ''; S.fileName = o.fileName || ''; S.detectedBy = o.detectedBy || '';
         S.dmode = o.dmode === 'range' ? 'range' : 'day'; S.from = o.from || ''; S.to = o.to || '';
@@ -437,18 +438,74 @@
     });
     return m;
   }
+  function hcAreas() {
+    var c = {}, list = (S.hc && S.hc.rows) || [];
+    list.forEach(function (h) {
+      var a = String(h.area || '').trim();
+      if (!a || a === '-' || a === '—') return;
+      c[a] = (c[a] || 0) + 1;
+    });
+    return Object.keys(c).map(function (k) { return { name: k, n: c[k] }; })
+      .sort(function (a, b) { return b.n - a.n; });
+  }
+  function hcPickArea() {
+    var areas = hcAreas();
+    if (!areas.length) return '';
+    for (var i = 0; i < areas.length; i++) if (areas[i].name === S.hcArea) return S.hcArea;
+    var me = '';
+    areas.forEach(function (a) {
+      if (!me && /abo\s*elyouser|aboelyouser|ابو ?الياسر|أبو ?الياسر/i.test(a.name)) me = a.name;
+    });
+    return me || areas[0].name;
+  }
   function applyHc() {
     if (!S.hc || !S.hc.rows || !S.hc.rows.length) return 0;
     var m = hcIndex(), hit = 0;
+    S.hcArea = hcPickArea();
     S.rows.forEach(function (r) {
-      var h = m['h:' + String(r.hrid || '').trim()] || m['n:' + normKey(r.emp)];
+      var id = String(r.hrid || '').trim();
+      var h = id ? m['h:' + id] : null;
+      r.hcHow = h ? 'id' : '';
+      if (!h && r.emp) {
+        var hn = m['n:' + normKey(r.emp)];
+        if (hn) { h = hn; r.hcHow = 'name'; }
+      }
+      r.hcHit = !!h;
       if (!h) return;
       hit++;
       if (h.tl) { r.tl = h.tl; r.team = h.tl; }
       if (h.gov) r.gov = h.gov;
-      if (h.area && (!r.area || r.area === '—')) r.area = h.area;
+      if (h.emp) r.emp = h.emp;
     });
     return hit;
+  }
+  function hcStats() {
+    if (!S.hc || !S.hc.rows || !S.hc.rows.length) return null;
+    var area = S.hcArea || hcPickArea();
+    var people = [], byId = {}, byName = {};
+    S.hc.rows.forEach(function (h) {
+      if (String(h.area || '').trim() !== area) return;
+      var p = { hrid: String(h.hrid || '').trim(), name: h.emp || '', tl: h.tl || '', rows: 0, how: '', sheetId: '' };
+      people.push(p);
+      if (p.hrid) byId[p.hrid] = p;
+      if (p.name) byName[normKey(p.name)] = p;
+    });
+    var outside = {}, outsideRows = 0;
+    S.rows.forEach(function (r) {
+      var id = String(r.hrid || '').trim();
+      var p = id ? byId[id] : null, how = p ? 'id' : '';
+      if (!p && r.emp) { p = byName[normKey(r.emp)] || null; if (p) how = 'name'; }
+      if (!p) { outside[id || r.emp] = 1; outsideRows++; return; }
+      p.rows++;
+      if (!p.how) p.how = how;
+      if (!p.sheetId && id && how === 'name') p.sheetId = id;
+    });
+    return {
+      area: area, people: people.length,
+      withReq: people.filter(function (p) { return p.rows > 0; }),
+      noReq: people.filter(function (p) { return p.rows === 0; }),
+      outsideRows: outsideRows, outsidePeople: Object.keys(outside).length
+    };
   }
 
   /* ---------- default area = his own area when the sheet carries it ---------- */
@@ -493,7 +550,7 @@
   window.APP = {
     S: S, T: T, save: save, load: load, render: render, go: go, back: back, toast: toast,
     build: build, dayRows: dayRows, monthRows: monthRows, total: total, bySrc: bySrc, defaultArea: defaultArea,
-    applyHc: applyHc, hcIndex: hcIndex,
+    applyHc: applyHc, hcIndex: hcIndex, hcAreas: hcAreas, hcPickArea: hcPickArea, hcStats: hcStats,
     groupBy: groupBy, empKey: empKey, srcOf: srcOf, teamOf: teamOf, rowKey: rowKey,
     dec: dec, sums: sums, govOf: function (r) { return r.gov || '—'; },
     fmt: fmt, num: num, pct: pct, esc: esc, norm: norm, normKey: normKey,

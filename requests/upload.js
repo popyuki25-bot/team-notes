@@ -441,17 +441,50 @@
   function hcStatus() {
     var hc = A.S.hc;
     if (!hc || !hc.rows || !hc.rows.length) return '';
-    var hit = 0, seen = {};
-    A.S.rows.forEach(function (r) {
-      var k = String(r.hrid || '').trim();
-      if (k && !seen[k]) { seen[k] = 1; }
-    });
-    var idx = A.hcIndex ? A.hcIndex() : {};
-    Object.keys(seen).forEach(function (k) { if (idx['h:' + k]) hit++; });
-    return '<div class="readline" style="color:var(--ok)">' +
-      t('محمّل: ', 'Loaded: ') + A.esc(hc.file || '') + ' · ' + A.fmt(hc.rows.length) + t(' موظف', ' employees') +
-      (Object.keys(seen).length ? ' · ' + t('اتطابق ', 'matched ') + A.fmt(hit) + '/' + A.fmt(Object.keys(seen).length) : '') +
-      '</div>';
+    var st = A.hcStats ? A.hcStats() : null;
+    var areas = A.hcAreas ? A.hcAreas() : [];
+    var out = '<div class="readline" style="color:var(--ok)"><b>' +
+      t('الـHC محمّل', 'HC loaded') + '</b> · ' + A.esc(hc.file || '') + ' · ' +
+      A.fmt(hc.rows.length) + t(' موظف', ' employees') + '</div>';
+    if (areas.length > 1) {
+      out += '<div class="readline"><b>' + t('منطقة التقرير', 'Report area') + '</b>' +
+        '<select id="hcArea" class="inp" style="max-width:58%;padding:6px 8px;font-family:inherit;font-size:12px;font-weight:700">' +
+        areas.map(function (a) {
+          return '<option value="' + A.esc(a.name) + '"' + (a.name === (A.S.hcArea || '') ? ' selected' : '') + '>' +
+            A.esc(a.name) + ' (' + A.fmt(a.n) + ')</option>';
+        }).join('') + '</select></div>';
+    }
+    if (st) {
+      out += '<div class="readline" style="margin-top:6px"><b>' + A.esc(st.area) + '</b>' +
+        '<span class="pill o">' + A.fmt(st.people) + t(' موظف', ' people') + '</span></div>';
+      out += '<div class="readline" style="color:var(--muted);font-weight:700">' +
+        A.fmt(st.withReq.length) + t(' عندهم طلبات النهاردة · ', ' with requests · ') +
+        A.fmt(st.noReq.length) + t(' من غير طلبات', ' with none') + '</div>';
+      if (st.noReq.length) {
+        out += '<div class="readline" style="color:var(--muted);font-weight:800;margin-top:4px">' +
+          t('من غير طلبات في الشيت:', 'No requests in the sheet:') + '</div>' +
+          '<div style="max-height:132px;overflow:auto;font-size:11.5px;font-weight:700;line-height:1.85;padding-inline-start:4px">' +
+          st.noReq.map(function (p) {
+            return A.esc(p.name) + ' <span style="color:var(--muted);font-weight:600">' + A.esc(p.hrid) + '</span>';
+          }).join('<br>') + '</div>';
+      }
+      if (st.withReq.length) {
+        out += '<div class="readline" style="color:var(--muted);font-weight:800;margin-top:6px">' +
+          t('اللي ليهم طلبات:', 'With requests:') + '</div>' +
+          '<div style="font-size:11.5px;font-weight:700;line-height:1.85;padding-inline-start:4px">' +
+          st.withReq.map(function (p) {
+            return A.esc(p.name) + ' <span style="color:var(--muted);font-weight:600">' + A.esc(p.hrid) + '</span>' +
+              ' · ' + A.fmt(p.rows) + (p.how === 'name' && p.sheetId ? ' <span style="color:#b45309">(' + A.esc(p.sheetId) + ')</span>' : '');
+          }).join('<br>') + '</div>';
+      }
+      if (st.outsideRows) {
+        out += '<div class="readline" style="color:#b45309;font-weight:800;margin-top:6px">' +
+          A.fmt(st.outsideRows) + t(' طلب مش موجود في الـHC', ' requests not in the HC') + '</div>';
+      }
+      out += '<div class="readline" style="color:var(--muted);font-weight:700;margin-top:6px">' +
+        t('الـHC للتعريف بس — الفلتر اللي تختاره إنت هو اللي بيحكم الداشبورد.', 'The HC is for identification only - your own filter decides what the dashboard shows.') + '</div>';
+    }
+    return out;
   }
 
   var HC_ALIAS = {
@@ -553,6 +586,12 @@
       }).catch(function (err) {
         A.toast(t('مش عارف أقرا شيت الـHC', 'Could not read the HC sheet'), true);
       });
+    };
+    var hsel = document.getElementById('hcArea');
+    if (hsel) hsel.onchange = function () {
+      A.S.hcArea = this.value;
+      A.applyHc();
+      A.save(); A.render();
     };
     var hcc = document.getElementById('btnHcClear');
     if (hcc) hcc.onclick = function () {
