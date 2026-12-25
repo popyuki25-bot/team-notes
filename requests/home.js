@@ -74,7 +74,19 @@
       '<span class="dlbl">' + A.esc(A.fmtDay(S.date)) + '</span>' +
       (n > 1 ? '<button data-day="1" aria-label="next">›</button>' : '') +
       '<span class="dwho">' + A.esc(who) + '</span>' +
-      '</div>';
+      '</div>' + dayToggle();
+  }
+
+  function dayToggle() {
+    var S = A.S, ar = S.lang === 'ar';
+    function b(k, label) {
+      var on = (S.dmode || 'day') === k;
+      return '<button data-dmode="' + k + '" style="flex:1;border:0;border-radius:9px;padding:7px 10px;' +
+        'font-size:12px;font-weight:800;' + (on ? 'background:var(--navybar);color:#fff' : 'background:transparent;color:var(--muted)') +
+        '">' + A.esc(label) + '</button>';
+    }
+    return '<div style="display:flex;gap:4px;background:var(--surface3);border-radius:11px;padding:3px;margin:0 0 10px">' +
+      b('day', ar ? 'يوم واحد' : 'One day') + b('range', ar ? 'من — إلى' : 'From — to') + '</div>';
   }
 
   function titleBar() {
@@ -175,7 +187,7 @@
     var cols = ['name', 'store', 'visit', 'sis', 'total', 'pct', 'd'], gs = gstyle(cols);
     var even = 100 / rows.length;
     var head = '<div class="rhead"' + gs + '><span>' + A.T(d.govLabel || 'gov') + '</span><span>' + A.T('colStore') + '</span>' +
-      '<span>' + A.T('colVisit') + '</span><span>' + A.T('colSis') + '</span><span>' + A.T('colTotal') + '</span><span>%</span><span>Δ</span></div>';
+      '<span>' + A.T('colVisit') + '</span><span>' + A.T('colSis') + '</span><span>' + A.T('colTotal') + '</span><span>' + A.T('colPctDay') + '</span><span>Δ</span></div>';
     var body = rows.map(function (r) {
       var col = 'var(--muted)';
       return '<div class="rrow"' + gs + '><span class="nmc"><span class="av">' + ICONS.gov + '</span>' +
@@ -233,7 +245,7 @@
       (showTl ? '<span>' + A.T('tl') + '</span>' : '') +
       (showGov ? '<span>' + A.T('gov') + '</span>' : '') +
       '<span>' + A.T('colStore') + '</span><span>' + A.T('colVisit') + '</span><span>' + A.T('colSis') + '</span>' +
-      '<span>' + A.T('colTotal') + '</span><span>%</span><span>Δ</span></div>';
+      '<span>' + A.T('colTotal') + '</span><span>' + A.T('colPctDay') + '</span><span>Δ</span></div>';
     var body = rows.map(function (r) {
       var col = 'var(--muted)';
       return '<div class="rrow"' + gs + '><span class="nmc"><span class="av">' + ICONS.person + '</span>' +
@@ -264,6 +276,7 @@
 
   window.renderHome = function () {
     if (A.S.sheetType && A.S.sheetType !== 'requests' && window.renderTypeDash) return window.renderTypeDash(A.S.sheetType);
+    if (A.S.dmode === 'range' && window.renderRange) return window.renderRange();
     var S = A.S;
     if (!S.rows.length) {
       var ar = S.lang === 'ar';
@@ -401,6 +414,33 @@
       };
     }
 
+    var dm = document.querySelectorAll('[data-dmode]');
+    for (var q = 0; q < dm.length; q++) {
+      dm[q].onclick = function () {
+        var v = this.getAttribute('data-dmode');
+        S.dmode = v;
+        if (v === 'range' && !S.from) {
+          var ds = [];
+          S.rows.forEach(function (r) { if (r.d) ds.push(r.d); });
+          ds.sort();
+          S.to = ds.length ? ds[ds.length - 1] : S.date;
+          S.from = (S.date || S.to).slice(0, 8) + '01';
+        }
+        A.save(); A.render();
+      };
+    }
+    var ff = document.getElementById('fFrom');
+    if (ff) ff.onchange = function () {
+      S.from = this.value || S.from;
+      if (S.from > S.to) { S.to = S.from; }
+      A.save(); A.render();
+    };
+    var ft = document.getElementById('fTo');
+    if (ft) ft.onchange = function () {
+      S.to = this.value || S.to;
+      if (S.to < S.from) { S.from = S.to; }
+      A.save(); A.render();
+    };
     if (window.FILTERS) window.FILTERS.bind();
     var pk = document.getElementById('fPick');
     if (pk) pk.onchange = function () {

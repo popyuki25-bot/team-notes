@@ -11,7 +11,7 @@
     hierarchy: 'التقسيم: أريا ← تيم ليدر ← موظف', tapHint: 'اضغط على أي أريا أو تيم ليدر لعرض التفاصيل',
     all: 'الكل', visit: 'أوت دور', store: 'ستور', sis: 'SIS', branch: 'فرع', other: 'غير محدد', source: 'المصدر',
     gov: 'المحافظة', filterGov: 'المحافظة', modeArea: 'الأريا', modeEmp: 'الموظفين',
-    colStore: 'ستور', colVisit: 'أوت دور', colSis: 'SIS', colTotal: 'الإجمالي',
+    colStore: 'ستور', colVisit: 'أوت دور', colSis: 'SIS', colTotal: 'الإجمالي', colPctDay: '% اليوم',
     colorRule: 'اللون على نسبة الستور: أخضر = الأوت دور أكتر · برتقالي = متقارب · أحمر = الستور أكتر',
     exportArea: 'تصدير الأريا', exportEmp: 'تصدير الموظفين',
     areaMode: 'كروت الأريا والمحافظات — بدون أسماء', empMode: 'الموظفين والتيم ليدرز',
@@ -59,7 +59,7 @@
     hierarchy: 'Area → Team leader → Employee', tapHint: 'Tap an area or team leader to drill down',
     all: 'All', visit: 'Outdoor', store: 'Store', sis: 'SIS', branch: 'Branch', other: 'Unspecified', source: 'Source',
     gov: 'Governorate', filterGov: 'Governorate', modeArea: 'Areas', modeEmp: 'People',
-    colStore: 'Store', colVisit: 'Outdoor', colSis: 'SIS', colTotal: 'Total',
+    colStore: 'Store', colVisit: 'Outdoor', colSis: 'SIS', colTotal: 'Total', colPctDay: '% of day',
     colorRule: 'Colour follows the store share: green = outdoor leads · orange = even · red = store leads',
     exportArea: 'Export areas', exportEmp: 'Export people',
     areaMode: 'Area and governorate cards — no names', empMode: 'Employees and team leaders',
@@ -157,7 +157,7 @@
   var S = {
     rows: [], uploads: [], mapping: null, lang: 'ar', theme: 'light', demo: false, showKpi: false, mode: 'area',
     view: 'home', date: todayISO(), f: { src: '', area: '', gov: '', tl: '', team: '', emp: '' }, hc: null,
-    sheetType: '', fileName: '', detectedBy: '',
+    sheetType: '', fileName: '', detectedBy: '', dmode: 'day', from: '', to: '',
     nav: { area: '', tl: '' }, stack: [], restored: false
   };
 
@@ -166,7 +166,7 @@
       localStorage.setItem(KEY, JSON.stringify({
         v: 2, rows: S.rows, uploads: S.uploads, mapping: S.mapping, lang: S.lang, theme: S.theme,
         demo: S.demo, date: S.date, showKpi: S.showKpi, hc: S.hc,
-        sheetType: S.sheetType, fileName: S.fileName, detectedBy: S.detectedBy
+        sheetType: S.sheetType, fileName: S.fileName, detectedBy: S.detectedBy, dmode: S.dmode, from: S.from, to: S.to
       }));
     } catch (e) { toast('Storage full?', true); }
   }
@@ -191,6 +191,7 @@
         S.hc = (o.hc && Array.isArray(o.hc.rows)) ? o.hc : null;
         S.showKpi = !!o.showKpi;
         S.sheetType = o.sheetType || ''; S.fileName = o.fileName || ''; S.detectedBy = o.detectedBy || '';
+        S.dmode = o.dmode === 'range' ? 'range' : 'day'; S.from = o.from || ''; S.to = o.to || '';
       }
     } catch (e) { }
   }

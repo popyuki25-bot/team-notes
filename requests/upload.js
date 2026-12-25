@@ -141,7 +141,7 @@
         area: cell(raw, map.area) || '—', gov: cell(raw, map.gov) || '—',
         tl: cell(raw, map.tl) || '—', team: '',
         emp: emp, hrid: cell(raw, map.hrid),
-        note: cell(raw, map.note), tm: cell(raw, map.tm), up: '', demo: false,
+        note: cell(raw, map.note), tm: cell(raw, map.tm), reqno: cell(raw, map.reqno), up: '', demo: false,
         tgt: numCell(raw, map.tgt), ach: numCell(raw, map.ach), trx: numCell(raw, map.trx), cust: cell(raw, map.cust)
       };
       /* sheet type decides what a row means */
@@ -537,7 +537,7 @@
           if (saved) U.map = saved;
         }
         U.shape = (U.det && U.det.type === 'kpi') ? 'rows' : (U.det && U.det.type === 'visits') ? 'request' : detectShape();
-        U.teamMode = ''; U.teamName = '';
+        U.teamMode = ''; U.teamName = ''; U.dropLegacy = false;
         normalize(); A.render();
       }).catch(function (err) {
         A.toast(A.T('badFile') + ': ' + (err && err.message ? err.message : ''), true);
@@ -607,9 +607,26 @@
   }
 
   /* ---------- plan ---------- */
+  function reqKeyOf(r) {
+    var q = r && r.reqno != null ? String(r.reqno).trim() : '';
+    return q ? 'q:' + q.toUpperCase() : '';
+  }
+  function keyOf(r) { return reqKeyOf(r) || A.rowKey(r); }
+
+  /* same request number = same request: counted once, whatever file it came in */
   function mergeIncoming(rows) {
-    var map = {}, order = [], dup = 0;
+    var map = {}, order = [], dup = 0, seen = {};
+    A.S.rows.forEach(function (r) { var q = reqKeyOf(r); if (q) seen[q] = 1; });
     rows.forEach(function (r) {
+      var q = reqKeyOf(r);
+      if (q) {
+        if (seen[q]) { dup++; return; }
+        seen[q] = 1;
+        var cq = {};
+        for (var pq in r) if (Object.prototype.hasOwnProperty.call(r, pq)) cq[pq] = r[pq];
+        map[q] = cq; order.push(q);
+        return;
+      }
       var k = A.rowKey(r);
       var hit = map[k];
       if (hit) {
@@ -636,6 +653,15 @@
       var sc = A.srcOf(r);
       if (sc !== 'other') srcs[sc] = 1;
     });
+    /* rows saved before request numbers existed cannot be matched to this file */
+    var legacyRows = [];
+    if (inc.rows.some(function (r) { return reqKeyOf(r); })) {
+      S.rows.forEach(function (r) { if (!reqKeyOf(r) && dates[r.d]) legacyRows.push(r); });
+    }
+    var legacyIds = {};
+    legacyRows.forEach(function (r) { legacyIds[r.id] = 1; });
+    var dropLegacy = !!U.dropLegacy && legacyRows.length > 0;
+
     var srcList = Object.keys(srcs);
     var singleSrc = srcList.length === 1 ? srcList[0] : null;
 
@@ -648,22 +674,28 @@
     var scopeRows = S.rows.filter(inScope);
     var scopeKeys = {}, incKeys = {}, existingKeys = {};
     scopeRows.forEach(function (r) { scopeKeys[A.rowKey(r)] = 1; });
-    S.rows.forEach(function (r) { existingKeys[A.rowKey(r)] = 1; });
+    S.rows.forEach(function (r) { existingKeys[keyOf(r)] = 1; });
     inc.rows.forEach(function (r) { incKeys[A.rowKey(r)] = 1; });
+    var incQ = {};
+    inc.rows.forEach(function (r) { var q = reqKeyOf(r); if (q) incQ[q] = 1; });
     var upd = 0, nw = 0;
-    inc.rows.forEach(function (r) { if (existingKeys[A.rowKey(r)]) upd++; else nw++; });
-    var removed = scopeRows.filter(function (r) { return !incKeys[A.rowKey(r)]; });
+    inc.rows.forEach(function (r) { if (existingKeys[keyOf(r)]) upd++; else nw++; });
+    var removed = scopeRows.filter(function (r) {
+      var q = reqKeyOf(r);
+      if (q) return !incQ[q];
+      return !incKeys[A.rowKey(r)];
+    });
     var removeIds = {};
     removed.forEach(function (r) { removeIds[r.id] = 1; });
 
     var upId = 'up' + Date.now().toString(36);
-    var result = S.rows.filter(function (r) { return !removeIds[r.id]; }).map(function (r) {
+    var result = S.rows.filter(function (r) { return !removeIds[r.id] && !(dropLegacy && legacyIds[r.id]); }).map(function (r) {
       var c = {}; for (var p in r) if (Object.prototype.hasOwnProperty.call(r, p)) c[p] = r[p]; return c;
     });
     var idx = {};
-    result.forEach(function (r) { idx[A.rowKey(r)] = r; });
+    result.forEach(function (r) { idx[keyOf(r)] = r; });
     inc.rows.forEach(function (r, i) {
-      var hit = idx[A.rowKey(r)];
+      var hit = idx[keyOf(r)];
       if (hit) {
         if (mode === 'merge') hit.n = A.num(hit.n) + r.n;
         else {
@@ -678,7 +710,7 @@
         var nr = {};
         for (var p in r) if (Object.prototype.hasOwnProperty.call(r, p)) nr[p] = r[p];
         nr.id = 'r' + Date.now().toString(36) + '_' + i; nr.up = upId;
-        result.push(nr); idx[A.rowKey(nr)] = nr;
+        result.push(nr); idx[keyOf(nr)] = nr;
       }
     });
 
@@ -691,6 +723,13 @@
 
     return {
       mode: mode, result: result, upId: upId, upd: upd, nw: nw, dup: inc.dup, removed: removed.length,
+      legacy: dropLegacy ? 0 : legacyRows.length, legacyDrop: dropLegacy,
+      hasQ: inc.rows.some(function (r) { return reqKeyOf(r); }),
+      fileDates: (function () {
+        var fd = {};
+        ((U.parsed && U.parsed.rows) || []).forEach(function (r) { if (r.d) fd[r.d] = 1; });
+        return Object.keys(fd).sort();
+      })(),
       rowsN: inc.rows.length, addN: inc.rows.reduce(function (a, r) { return a + r.n; }, 0),
       perDate: perDate, team: teamLabel(), dates: Object.keys(dates).sort(), singleSrc: singleSrc,
       removedList: removed.slice(0, 30).map(function (r) {
@@ -733,12 +772,18 @@
       : plan.mode === 'merge'
         ? t('بدون استبدال: الأعداد هتتجمع على الموجود (لو رفعت نفس الملف مرتين هتتحسب مرتين).',
           'No replace: counts add to what is stored (uploading the same file twice doubles it).')
+        : plan.hasQ
+        ? t('تحديث: كل طلب بيتطابق برقم الطلب. اللي رقمه محفوظ قبل كده مش هيتحسب تاني، والباقي بيتضاف — مفيش حذف.',
+          'Update: every request matches by its request number. Numbers already saved are not counted again, the rest are added — nothing is deleted.')
         : t('تحديث: بيتحدّث بس اللي مفتاحه موجود في الملف (نفس التاريخ والموظف والفريق). أي صف قديم مش في الملف بيفضل زي ما هو — مفيش حذف.',
           'Update: only rows whose key exists in the file are changed. Old rows not in the file stay as they are — nothing is deleted.');
 
     sheet.innerHTML = '<div class="panel">' +
       '<h3>' + t('تأكيد الحفظ', 'Confirm save') + '</h3>' +
-      '<p>' + A.esc(plan.team) + ' · ' + plan.dates.length + ' ' + A.T('day') + '</p>' +
+      '<p>' + A.esc(plan.team) + ' · ' + (plan.fileDates && plan.fileDates.length > plan.dates.length
+        ? t(plan.fileDates.length + ' يوم في الملف · ' + plan.dates.length + ' فيه جديد',
+            plan.fileDates.length + ' days in the file · ' + plan.dates.length + ' with new rows')
+        : plan.dates.length + ' ' + A.T('day')) + '</p>' +
       '<div class="kpis" style="margin:2px 0 12px">' +
       '<div class="card kpi"><i class="accent a-teal"></i><div class="lbl">' + A.T('newWord') + '</div><div class="val num">' + A.fmt(plan.nw) + '</div></div>' +
       '<div class="card kpi"><i class="accent a-sky"></i><div class="lbl">' + A.T('updWord') + '</div><div class="val num">' + A.fmt(plan.upd) + '</div></div>' +
@@ -758,6 +803,15 @@
         t('هيتشال ', 'Will be removed: ') + plan.removed + t(' صف', ' rows') + '<br>' +
         plan.removedList.map(function (x) { return A.esc(x.emp) + ' · ' + A.esc(x.d) + ' · ' + x.src + ' ' + A.fmt(x.n); }).join('<br>') +
         (plan.removed > plan.removedList.length ? '<br>…' : '') + '</div>' : '') +
+      (plan.legacy > 0 ? '<div class="errbox" style="margin-top:10px">' +
+        t('في ' + A.fmt(plan.legacy) + ' صف قديم على نفس الأيام اتحفظ قبل ما نبدأ نحسب أرقام الطلبات، فمش هنعرف نطابقه. لو ده نفس الشيت هيتكرر.',
+          A.fmt(plan.legacy) + ' old rows on the same days were saved before request numbers were tracked, so they cannot be matched. If this is the same sheet they will double.') +
+        '<div class="btnrow" style="margin-top:8px"><button class="btn sm" id="cDropLegacy">' +
+        t('امسح الصفوف القديمة دي', 'Drop those old rows') + '</button></div></div>' : '') +
+      (plan.hasQ
+        ? '<div class="note" style="margin-top:10px">' + t('نفس رقم الطلب بيتحسب مرة واحدة بس — لو رفعت نفس الشيت تاني أو شيت أوسع، الجديد بس هو اللي بيتضاف ومفيش يوم بيتكرر.',
+          'Same request number counts once: re-uploading the same sheet or a wider one adds only what is new, and no day is duplicated.') + '</div>'
+        : '') +
       '<div class="note" style="margin-top:10px">' + modeNote + '</div>' +
       '<div class="btnrow"><button class="btn primary wide" id="cGo">' + t('تأكيد الحفظ', 'Confirm save') + '</button>' +
       '<button class="btn wide ghost" id="cNo">' + A.T('cancel') + '</button></div></div>';
@@ -765,6 +819,8 @@
     function close() { sheet.hidden = true; sheet.innerHTML = ''; sheet.onclick = null; }
     sheet.onclick = function (e) { if (e.target === sheet) close(); };
     document.getElementById('cNo').onclick = close;
+    var dl = document.getElementById('cDropLegacy');
+    if (dl) dl.onclick = function () { U.dropLegacy = true; close(); showConfirm(buildPlan()); };
     document.getElementById('cGo').onclick = function () { close(); applySave(plan); };
   }
 
@@ -788,7 +844,7 @@
     S.detectedBy = (U.det && U.det.by) || '';
     if (plan.perDate.length) S.date = plan.perDate[plan.perDate.length - 1].d;
     A.save();
-    U.parsed = null; U.rows = []; U.headers = []; U.teamMode = ''; U.teamName = '';
+    U.parsed = null; U.rows = []; U.headers = []; U.teamMode = ''; U.teamName = ''; U.dropLegacy = false;
     A.toast(A.T('savedOk') + ' · +' + A.fmt(plan.nw) + ' ' + A.T('newWord') + ' · ' + A.fmt(plan.upd) + ' ' + A.T('updWord'));
     A.S.f = { src: '', area: '', gov: '', tl: '', team: '', emp: '' };
     if (A.applyHc) A.applyHc();
@@ -796,7 +852,7 @@
     A.go('home');
   }
 
-  window.__up = { U: U, autoMap: autoMap, normalize: normalize, detectShape: detectShape, mergeIncoming: mergeIncoming, readHc: readHc, hcMap: hcMap };
+  window.__up = { U: U, autoMap: autoMap, normalize: normalize, detectShape: detectShape, mergeIncoming: mergeIncoming, buildPlan: buildPlan, applySave: applySave, reqKeyOf: reqKeyOf, readHc: readHc, hcMap: hcMap };
 
   var prevAfter = window.afterRender;
   window.afterRender = function () {
