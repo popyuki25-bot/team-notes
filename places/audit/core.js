@@ -409,7 +409,7 @@
     if (v.coord && ent && ent.lat != null && ent.lon != null && (ent.level === 'confirmed' || ent.level === 'likely')) {
       out.meters = haversine(v.coord.lat, v.coord.lon, ent.lat, ent.lon);
       var wide = ent.level === 'likely';
-      var r = wide ? (thresholdWide > 0 ? thresholdWide : 500) : threshold;
+      var r = wide ? (thresholdWide > 0 ? thresholdWide : 250) : threshold;
       out.radius = r;
       out.source = 'ملف الجهات';
       out.ent = ent;
@@ -568,8 +568,8 @@
   function analyze(visits, attendance, opts) {
     opts = opts || {};
     var threshold = opts.threshold > 0 ? +opts.threshold : 150;
-    /* قاعدة محمد: المرجع المؤكد 150 متر، والمرجع التقريبي (مركز قرية/حي) 500 متر */
-    var thresholdWide = opts.thresholdWide > 0 ? +opts.thresholdWide : 500;
+    /* قاعدة محمد: المرجع المؤكد 150 متر، والمرجع التقريبي (مركز قرية/حي) 250 متر */
+    var thresholdWide = opts.thresholdWide > 0 ? +opts.thresholdWide : 250;
     var region = opts.region && opts.region !== 'all' ? opts.region : null;
     var from = opts.from || null, to = opts.to || null;
     var index = opts.locIndex || null;
