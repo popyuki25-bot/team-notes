@@ -47,7 +47,9 @@
     confirmClear: 'متأكد؟ ده هيمسح كل البيانات المسجلة.',
     area: 'أريا', tl: 'تيم ليدر', employee: 'موظف', areas: 'أريا', tls: 'تيم ليدر', emps: 'موظفين',
     needFile: 'اختار ملف أول', badFile: 'مش عارف أقرا الملف ده', noCols: 'لازم تحدد عمود التاريخ والموظف وعدد الطلبات',
-    srcUnknown: 'غير محدد', pageTitle: 'عدد الطلبات'
+    srcUnknown: 'غير محدد', pageTitle: 'عدد الطلبات',
+    tgtCol: 'التارجت', achCol: 'المحقق', trxCol: 'TRX', custCol: 'العميل',
+    sheetType: 'نوع الشيت', kpiDash: 'تحليل KPI', visitsDash: 'تحليل الزيارات'
   };
   var EN = {
     appTitle: 'Daily Requests', appSub: 'Upper Egypt Outdoor · Area Manager',
@@ -93,7 +95,9 @@
     confirmClear: 'Sure? This deletes all saved data.',
     area: 'Area', tl: 'Team leader', employee: 'Employee', areas: 'Areas', tls: 'Team leaders', emps: 'Employees',
     needFile: 'Pick a file first', badFile: 'Could not read this file', noCols: 'Map date, employee and requests',
-    srcUnknown: 'Unspecified', pageTitle: 'Daily Requests'
+    srcUnknown: 'Unspecified', pageTitle: 'Daily Requests',
+    tgtCol: 'Target', achCol: 'Achievement', trxCol: 'TRX', custCol: 'Customer',
+    sheetType: 'Sheet type', kpiDash: 'KPI analysis', visitsDash: 'Visits analysis'
   };
 
   var T = function (k) {
@@ -153,6 +157,7 @@
   var S = {
     rows: [], uploads: [], mapping: null, lang: 'ar', theme: 'light', demo: false, showKpi: false, mode: 'area',
     view: 'home', date: todayISO(), f: { src: '', area: '', gov: '', tl: '', team: '', emp: '' }, hc: null,
+    sheetType: '', fileName: '', detectedBy: '',
     nav: { area: '', tl: '' }, stack: [], restored: false
   };
 
@@ -160,7 +165,8 @@
     try {
       localStorage.setItem(KEY, JSON.stringify({
         v: 2, rows: S.rows, uploads: S.uploads, mapping: S.mapping, lang: S.lang, theme: S.theme,
-        demo: S.demo, date: S.date, showKpi: S.showKpi, hc: S.hc
+        demo: S.demo, date: S.date, showKpi: S.showKpi, hc: S.hc,
+        sheetType: S.sheetType, fileName: S.fileName, detectedBy: S.detectedBy
       }));
     } catch (e) { toast('Storage full?', true); }
   }
@@ -175,7 +181,8 @@
             id: r.id || ('r' + i), d: r.d || '', area: r.area || '', gov: r.gov || '', tl: r.tl || '', team: r.team || '',
             emp: r.emp || '', hrid: r.hrid || '', n: num(r.n), src: r.src || '', branch: r.branch || '',
             rev: dec(r.rev), pos: dec(r.pos), leads: dec(r.leads), up: r.up || '',
-            note: r.note || '', tm: r.tm || '', demo: !!r.demo
+            note: r.note || '', tm: r.tm || '', demo: !!r.demo,
+            tgt: dec(r.tgt), ach: dec(r.ach), trx: dec(r.trx), cust: r.cust || ''
           };
         });
         S.mapping = o.mapping || null; S.lang = o.lang || 'ar'; S.theme = o.theme || 'light';
@@ -183,6 +190,7 @@
         S.uploads = Array.isArray(o.uploads) ? o.uploads : [];
         S.hc = (o.hc && Array.isArray(o.hc.rows)) ? o.hc : null;
         S.showKpi = !!o.showKpi;
+        S.sheetType = o.sheetType || ''; S.fileName = o.fileName || ''; S.detectedBy = o.detectedBy || '';
       }
     } catch (e) { }
   }

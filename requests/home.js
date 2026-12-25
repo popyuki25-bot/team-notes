@@ -72,7 +72,7 @@
 
   function pickRow() {
     var S = A.S, ar = S.lang === 'ar';
-    if (!(S.hc && S.hc.rows && S.hc.rows.length)) return '';
+    if (!S.rows.length) return '';
     var tls = {}, govs = {}, areas = {}, emps = {};
     S.rows.forEach(function (r) {
       if (r.tl && r.tl !== '—') tls[r.tl] = r.tl;
@@ -295,6 +295,7 @@
   }
 
   window.renderHome = function () {
+    if (A.S.sheetType && A.S.sheetType !== 'requests' && window.renderTypeDash) return window.renderTypeDash(A.S.sheetType);
     var S = A.S;
     if (!S.rows.length) {
       var ar = S.lang === 'ar';

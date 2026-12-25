@@ -4,13 +4,14 @@
   var A = window.APP;
   var U = {
     headers: [], rows: [], map: null, parsed: null, mode: 'update',
-    fileName: '', teamMode: '', teamName: '', shape: '', defSrc: 'visit'
+    fileName: '', teamMode: '', teamName: '', shape: '', defSrc: 'visit', det: null
   };
 
   var FIELDS = [
     ['date', 'date'], ['area', 'areaName'], ['gov', 'gov'], ['tl', 'tlName'], ['emp', 'empName'],
     ['hrid', 'hrid'], ['n', 'count'], ['src', 'source'], ['cStore', 'colStore'], ['cVisit', 'colVisit'], ['note', 'note'],
-    ['tm', 'timeOfDay'], ['reqno', 'reqNo']
+    ['tm', 'timeOfDay'], ['reqno', 'reqNo'],
+    ['tgt', 'tgtCol'], ['ach', 'achCol'], ['trx', 'trxCol'], ['cust', 'custCol']
   ];
   var CORE = ['date', 'area', 'gov', 'tl', 'emp', 'hrid', 'n', 'src', 'note'];
   var ALIAS = {
@@ -26,7 +27,11 @@
     note: ['Notes', 'ملاحظات', 'ملاحظة', 'note', 'comment', 'comments'],
     tm: ['الوقت', 'وقت', 'الساعة', 'time', 'hour', 'timestamp'],
     reqno: ['رقم الطلب', 'رقم الاوردر', 'كود الطلب', 'رقم الاوردر', 'request no', 'request number', 'request id',
-      'order no', 'order number', 'order id', 'req no']
+      'order no', 'order number', 'order id', 'req no'],
+    tgt: ['Daily Target', 'التارجت', 'تارجت', 'الهدف', 'هدف', 'الهدف اليومي', 'هدف يومي', 'target', 'targets'],
+    ach: ['Achievement', 'المحقق', 'المنجز', 'achieved', 'actual', 'الفعلي', 'achievement qty'],
+    trx: ['TRX', 'Transactions', 'عدد العمليات', 'العمليات', 'تركس', 'عدد التركس', 'trx count'],
+    cust: ['Customer', 'Customer Name', 'العميل', 'اسم العميل', 'Client', 'Account', 'اسم الفرع']
   };
   var STRICT_STORE = ['storecount', 'countstore', 'store', 'stores', 'noofstore', 'noofstores',
     'عددالستور', 'عددالفروع', 'عددالفرع', 'ستور', 'فرع', 'الفروع'];
@@ -136,8 +141,19 @@
         area: cell(raw, map.area) || '—', gov: cell(raw, map.gov) || '—',
         tl: cell(raw, map.tl) || '—', team: '',
         emp: emp, hrid: cell(raw, map.hrid),
-        note: cell(raw, map.note), tm: cell(raw, map.tm), up: '', demo: false
+        note: cell(raw, map.note), tm: cell(raw, map.tm), up: '', demo: false,
+        tgt: numCell(raw, map.tgt), ach: numCell(raw, map.ach), trx: numCell(raw, map.trx), cust: cell(raw, map.cust)
       };
+      /* sheet type decides what a row means */
+      var tp = (U.det && U.det.type) || 'requests';
+      if (tp === 'kpi') {
+        out.push(Object.assign({}, base, { n: base.ach || base.trx, src: 'KPI' }));
+        return;
+      }
+      if (tp === 'visits') {
+        out.push(Object.assign({}, base, { n: 1, src: 'Outdoor' }));
+        return;
+      }
       if (shape === 'split') {
         var tot = numCell(raw, map.n), st = numCell(raw, map.cStore), vi = numCell(raw, map.cVisit);
         var missS = map.cStore < 0, missV = map.cVisit < 0;
@@ -339,6 +355,7 @@
       '</div>' +
       '<div class="note" style="margin-top:10px">' + A.T('fileHint') + '</div>' +
       '</div>' +
+      detCard() +
       '<div class="card" style="padding:13px;margin-top:10px">' +
       '<div class="readline"><b>' + t('شيت الـHC (اختياري)', 'HC sheet (optional)') + '</b></div>' +
       '<div class="readline" style="color:var(--muted);font-weight:600">' +
@@ -350,7 +367,7 @@
       '<label class="btn primary" style="flex:1;position:relative;overflow:hidden">' + t('ارفع شيت الـHC', 'Upload HC sheet') +
       '<input type="file" id="fHc" accept=".xlsx,.csv,.txt" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer"></label>' +
       (A.S.hc && A.S.hc.rows && A.S.hc.rows.length ? '<button class="btn ghost" id="btnHcClear">' + t('امسح', 'Remove') + '</button>' : '') +
-      '</div></div>';
+      '</div></div>' + namesCard();
 
     if (U.parsed) {
       var nRows = U.parsed.rows.length;
@@ -381,6 +398,45 @@
     }
     return '<div class="col">' + body + '</div>';
   };
+
+  function namesCard() {
+    if (!window.DET) return '';
+    var D = window.DET, ar = A.S.lang === 'ar';
+    var rows = ['requests', 'kpi', 'visits'].map(function (k) {
+      return '<div style="padding:7px 0;border-top:1px solid var(--line)">' +
+        '<div style="font-size:12.5px;font-weight:800;color:var(--head)">' + A.esc(D.label(k, A.S.lang)) + '</div>' +
+        '<div style="font-size:11px;font-weight:600;color:var(--muted);line-height:1.7;margin-top:1px">' +
+        (D.patterns[k] || []).map(function (x) { return '<div style="direction:ltr;unicode-bidi:plaintext;text-align:left">' + A.esc(x) + '</div>'; }).join('') + '</div></div>';
+    }).join('');
+    return '<div class="card" style="padding:12px;margin-top:10px">' +
+      '<div class="readline"><b>' + t('أسماء الملفات المتفق عليها', 'Agreed file names') + '</b></div>' +
+      '<div class="readline" style="color:var(--muted);font-weight:600;font-size:11.5px">' +
+      t('لو اسم الملف فيه الكلمة دي بيفتح الداشبورد بتاعها، ولو الاسم مش معروف بيقرا الأعمدة ويحدد لوحده.',
+        'If the file name carries that word it opens its dashboard; an unknown name falls back to reading the columns.') +
+      '</div>' + rows + '</div>';
+  }
+
+  function detCard() {
+    if (!U.det || !U.det.type || !window.DET) return '';
+    var D = window.DET, ar = A.S.lang === 'ar';
+    var how = U.det.by === 'name' ? t('اتعرف من اسم الملف', 'detected from the file name')
+      : U.det.by === 'headers' ? t('اتعرف من أعمدة الشيت', 'detected from the columns')
+        : t('متحدد يدوي', 'set by hand');
+    var chips = ['requests', 'kpi', 'visits'].map(function (k) {
+      return '<button class="chip' + (U.det.type === k ? ' on' : '') + '" data-type="' + k + '" style="font-size:11.5px">' +
+        A.esc(D.label(k, A.S.lang)) + '</button>';
+    }).join('');
+    var clash = U.det.by === 'name' && U.det.headerType && U.det.headerType !== U.det.type;
+    return '<div class="card" style="padding:12px;margin-top:10px">' +
+      '<div class="readline"><b>' + t('نوع الشيت', 'Sheet type') + '</b><span class="pill o">' + A.esc(D.label(U.det.type, A.S.lang)) + '</span></div>' +
+      '<div class="readline" style="color:var(--muted);font-weight:600;font-size:11.5px">' + A.esc(how) + (U.fileName ? ' · ' + A.esc(U.fileName) : '') + '</div>' +
+      '<div class="btnrow" style="gap:6px;margin-top:8px;flex-wrap:wrap">' + chips + '</div>' +
+      (clash ? '<div class="errbox" style="margin-top:8px;font-size:11.5px">' +
+        t('اسم الملف بيقول ', 'The file name says ') + A.esc(D.label(U.det.type, A.S.lang)) +
+        t(' والأعمدة بتقول ', ' but the columns say ') + A.esc(D.label(U.det.headerType, A.S.lang)) +
+        t('. لو مش صح غيّره من فوق.', '. Change it above if that is wrong.') + '</div>' : '') +
+      '</div>';
+  }
 
   function hcStatus() {
     var hc = A.S.hc;
@@ -473,11 +529,14 @@
         U.headers = res.headers || [];
         U.rows = res.rows || [];
         U.map = autoMap(U.headers);
+        U.det = window.DET ? window.DET.detect(file.name, U.headers) : null;
+        if (U.det && U.det.type === 'kpi') U.shape = 'rows';
+        if (U.det && U.det.type === 'visits') U.shape = 'request';
         if (REQUIRED.some(function (k) { return U.map[k] < 0; })) {
           var saved = fromSaved(U.headers);
           if (saved) U.map = saved;
         }
-        U.shape = detectShape();
+        U.shape = (U.det && U.det.type === 'kpi') ? 'rows' : (U.det && U.det.type === 'visits') ? 'request' : detectShape();
         U.teamMode = ''; U.teamName = '';
         normalize(); A.render();
       }).catch(function (err) {
@@ -531,6 +590,16 @@
     if (ds) ds.onchange = function () { U.defSrc = this.value; normalize(); A.render(); };
     var sm = document.getElementById('selMode');
     if (sm) sm.onchange = function () { U.mode = this.value; };
+    var ty = document.querySelectorAll('[data-type]');
+    for (var y = 0; y < ty.length; y++) {
+      ty[y].onclick = function () {
+        U.det = U.det || {};
+        U.det.type = this.getAttribute('data-type');
+        U.det.by = 'manual';
+        U.shape = U.det.type === 'kpi' ? 'rows' : U.det.type === 'visits' ? 'request' : 'rows';
+        normalize(); A.render();
+      };
+    }
     var bs = document.getElementById('btnSaveFile');
     if (bs) bs.onclick = saveFile;
     var br = document.getElementById('btnReset');
@@ -714,6 +783,9 @@
       saved[f[0]] = idx >= 0 ? String(U.headers[idx] || '').trim() : '';
     });
     S.mapping = saved;
+    S.sheetType = (U.det && U.det.type) || 'requests';
+    S.fileName = U.fileName || '';
+    S.detectedBy = (U.det && U.det.by) || '';
     if (plan.perDate.length) S.date = plan.perDate[plan.perDate.length - 1].d;
     A.save();
     U.parsed = null; U.rows = []; U.headers = []; U.teamMode = ''; U.teamName = '';
