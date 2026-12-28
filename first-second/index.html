@@ -177,6 +177,10 @@ details ol{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:var(-
 
   <section class="card hidden" id="cardImg">
     <h2><span data-t="imgTitle">4 · الصورة</span> <span class="tag" data-t="imgTag">جاهزة للواتس</span></h2>
+    <div class="chips" id="designChips" style="margin-bottom:10px">
+      <button class="chip" data-d="A" aria-pressed="true">Design A</button>
+      <button class="chip" data-d="B" aria-pressed="false">Design B</button>
+    </div>
     <canvas id="cv"></canvas>
     <div class="acts">
       <button class="btn p" id="btnPng" data-t="dlPng">تحميل الصورة</button>
@@ -248,6 +252,7 @@ function applyLang(){
 
 /* ---------------- state ---------------- */
 var S = { tx:null, hc:null, region:"ALL", area:"ALL", res:null };
+var design = "A";
 var HC_KEY = "fst_hc_v2";
 
 /* ---------------- helpers ---------------- */
@@ -556,6 +561,7 @@ function txt(ctx, str, x, y, align, dir){
   ctx.direction = "rtl";
 }
 function drawReport(res){
+  if(design === "B") return drawReportB(res);
   var cv = el("cv"), ctx = cv.getContext("2d");
   var W = 1080, P = 44;
   var nameRow = 104, areaRow = 88;
@@ -702,6 +708,112 @@ function drawReport(res){
   txt(ctx, stamp, P, y+40, "left", "rtl");
 }
 
+
+function buildGroups(res){
+  var map = {}, order = [];
+  res.byName.forEach(function(n){
+    var k = n.tl || L("بدون تيم ليدر","No team leader");
+    if(!map[k]){ map[k] = {tl:k, items:[], total:0, first:0, second:0, reps:0}; order.push(k); }
+    map[k].items.push(n); map[k].total += n.total; map[k].first += n.first; map[k].second += n.second; map[k].reps++;
+  });
+  var out = order.map(function(k){ return map[k]; });
+  out.forEach(function(g){ g.share = res.total? g.total/res.total*100 : 0; });
+  out.sort(function(a,b){ return b.total - a.total; });
+  return out;
+}
+function drawReportB(res){
+  var cv = el("cv"), ctx = cv.getContext("2d");
+  var W = 1080, P = 44;
+  var groups = buildGroups(res);
+  var headH = 258, cardH = 158, secHeadH = 116, itemH = 92, gapAfter = 36, footH = 132;
+  var bodyH = 0;
+  groups.forEach(function(g){ bodyH += secHeadH + g.items.length*itemH + gapAfter; });
+  var H = headH + cardH + 26 + bodyH + footH;
+  var scale = 2;
+  cv.width = W*scale; cv.height = H*scale;
+  ctx.setTransform(scale,0,0,scale,0,0);
+  ctx.direction = "rtl";
+
+  var g0 = ctx.createLinearGradient(0,0,W,H);
+  g0.addColorStop(0,"#0a1622"); g0.addColorStop(1,"#0b1a2b");
+  ctx.fillStyle = g0; ctx.fillRect(0,0,W,H);
+  var glow = ctx.createRadialGradient(W-80,0,0,W-80,0,620);
+  glow.addColorStop(0,"rgba(18,179,196,.18)"); glow.addColorStop(1,"rgba(18,179,196,0)");
+  ctx.fillStyle = glow; ctx.fillRect(0,0,W,700);
+
+  ctx.textAlign = "right"; ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#12b3c4"; ctx.font = "700 24px Readex, Cairo, sans-serif";
+  ctx.fillText("AMAN · OUTDOOR", W-P, 64);
+  ctx.fillStyle = "#e9f1f8"; ctx.font = "800 58px Readex, Cairo, sans-serif";
+  ctx.fillText(L("الترانزاكشن الأول والتاني", "FIRST & SECOND TRANSACTION"), W-P, 136);
+  ctx.fillStyle = "#93a8bd"; ctx.font = "600 27px Readex, Cairo, sans-serif";
+  var regionTxt = res.region==="ALL" ? t("allRegions") : res.region;
+  if(res.area!=="ALL") regionTxt += " · " + res.area;
+  var per = (S.tx.dmin && S.tx.dmax)? (dstr(S.tx.dmin)+" → "+dstr(S.tx.dmax)) : "";
+  ctx.fillText(regionTxt + (per? "   |   "+per : ""), W-P, 186);
+  ctx.fillStyle = "#f47920"; rr(ctx, W-P-150, 212, 150, 7, 3.5); ctx.fill();
+
+  var y = headH;
+  ctx.fillStyle = "#111f2f"; ctx.strokeStyle = "#21384d"; ctx.lineWidth = 1.5;
+  rr(ctx, P, y, W-P*2, cardH-16, 18); ctx.fill(); ctx.stroke();
+  ctx.textAlign = "right"; ctx.direction = "rtl";
+  ctx.fillStyle = "#93a8bd"; ctx.font = "700 22px Readex, Cairo, sans-serif";
+  ctx.fillText(L("إجمالي المبيعات · الترانزاكشن الأول والتاني", "TOTAL SALES · FIRST + SECOND TRANSACTION"), W-P-24, y+44);
+  ctx.fillStyle = "#e9f1f8"; ctx.font = "800 62px Readex, Cairo, sans-serif";
+  txt(ctx, fmt(res.total), W-P-24, y+108, "right", "ltr");
+  ctx.fillStyle = "#12b3c4"; ctx.font = "700 22px Readex, Cairo, sans-serif";
+  txt(ctx, "EGP", P+24, y+108, "left", "ltr");
+  ctx.fillStyle = "#93a8bd"; ctx.font = "700 21px Readex, Cairo, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(fmt(res.reps)+" "+L("موظف","employees")+"  ·  "+fmt(res.count)+" "+L("ترانزاكشن","transactions"), (P + (W-P))/2, y+108);
+  y = headH + cardH + 26;
+
+  groups.forEach(function(g){
+    var col = (g.tl.indexOf("No team")===0 || g.tl.indexOf("بدون")===0)? "#94A3B8" : tlColor(g.tl);
+    // section head
+    ctx.fillStyle = "#111f2f"; rr(ctx, P, y, W-P*2, secHeadH-14, 16); ctx.fill();
+    ctx.fillStyle = col; rr(ctx, W-P-8, y, 8, secHeadH-14, 4); ctx.fill();
+    ctx.textAlign = "right"; ctx.direction = "rtl";
+    ctx.fillStyle = col; ctx.font = "800 34px Readex, Cairo, sans-serif";
+    fitFont(ctx, g.tl, "800", 34, (W-P*2)-300, 16);
+    ctx.fillText(g.tl, W-P-28, y+50);
+    ctx.fillStyle = "#93a8bd"; ctx.font = "700 20px Readex, Cairo, sans-serif";
+    ctx.fillText(fmt(g.reps)+" "+L("موظف","reps")+"  ·  "+pct(g.share), W-P-28, y+82);
+    ctx.fillStyle = "#e9f1f8"; ctx.font = "800 40px Readex, Cairo, sans-serif";
+    txt(ctx, fmt(g.total), P+24, y+58, "left", "ltr");
+    ctx.fillStyle = "#93a8bd"; ctx.font = "700 18px Readex, Cairo, sans-serif";
+    txt(ctx, "EGP", P+24, y+84, "left", "ltr");
+    y += secHeadH;
+
+    g.items.forEach(function(n,i){
+      if(i%2===0){ ctx.fillStyle = "rgba(22,40,58,.45)"; rr(ctx, P, y, W-P*2, itemH-8, 12); ctx.fill(); }
+      ctx.textAlign = "right"; ctx.direction = "rtl";
+      ctx.fillStyle = "#93a8bd"; ctx.font = "800 21px Readex, Cairo, sans-serif";
+      ctx.fillText(String(i+1), W-P-14, y+40);
+      ctx.fillStyle = "#e9f1f8";
+      var availN = (W-P-58) - (P+230);
+      fitFont(ctx, n.name, "700", 26, availN, 14);
+      ctx.fillText(n.name, W-P-58, y+36);
+      if(n.gov){ ctx.fillStyle = "#8fa6bb"; ctx.font = "600 19px Readex, Cairo, sans-serif";
+        ctx.fillText(n.gov, W-P-58, y+64); }
+      ctx.fillStyle = "#e9f1f8"; ctx.font = "800 34px Readex, Cairo, sans-serif";
+      txt(ctx, fmt(n.total), P+16, y+40, "left", "ltr");
+      ctx.fillStyle = "#93a8bd"; ctx.font = "700 20px Readex, Cairo, sans-serif";
+      txt(ctx, pct(n.share), P+16, y+66, "left", "ltr");
+      y += itemH;
+    });
+    y += gapAfter;
+  });
+
+  ctx.fillStyle = "#21384d"; ctx.fillRect(P, y, W-P*2, 1.5);
+  ctx.textAlign = "right"; ctx.direction = "rtl";
+  ctx.fillStyle = "#93a8bd"; ctx.font = "600 21px Readex, Cairo, sans-serif";
+  ctx.fillText("Mohamed Abo Elyouser · Upper Egypt Outdoor", W-P, y+40);
+  ctx.font = "600 19px Readex, Cairo, sans-serif";
+  var stamp = L(t("upd"),"Generated")+" "+new Date().toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+  txt(ctx, stamp, P, y+40, "left", "rtl");
+}
+
 /* ---------------- uploads ---------------- */
 function setDropState(zoneId, fnId, fileName, err){
   var z = el(zoneId), f = el(fnId);
@@ -795,6 +907,13 @@ wireDrop("dzTx","inTx", handleTx);
 wireDrop("dzHc","inHc", handleHc);
 
 el("langBtn").onclick = function(){ lang = (lang==="ar")? "en":"ar"; applyLang(); };
+var dch = el("designChips");
+if(dch){ dch.addEventListener("click", function(ev){
+  var b = ev.target.closest("button[data-d]"); if(!b) return;
+  design = b.getAttribute("data-d");
+  [].forEach.call(dch.querySelectorAll("button"), function(x){ x.setAttribute("aria-pressed", x.getAttribute("data-d")===design? "true":"false"); });
+  if(S.res) drawReport(S.res);
+}); }
 el("btnPng").onclick = downloadPng;
 el("btnXls").onclick = downloadXls;
 el("btnClearHc").onclick = function(){
