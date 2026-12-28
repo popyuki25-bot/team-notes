@@ -120,6 +120,12 @@ details ol{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:var(-
         <div class="fn hidden" id="fnTx"></div>
         <input type="file" id="inTx" accept=".xlsx,.xls,.csv">
       </div>
+      <div class="drop" id="dzInc">
+        <b data-t="dzInc">شيت الإضافة (اختياري)</b>
+        <div class="hint" data-t="dzIncHint">First Trx after Increase · Total Sales without Admin Fees + Upg request by Hrid + Hrid</div>
+        <div class="fn hidden" id="fnInc"></div>
+        <input type="file" id="inInc" accept=".xlsx,.xls,.csv">
+      </div>
       <div class="drop" id="dzHc">
         <b data-t="dzHc">شيت الـ HC</b>
         <div class="hint" data-t="dzHcHint">الروستر: HRID · Name · Region · Area</div>
@@ -164,7 +170,7 @@ details ol{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:var(-
   <section class="card hidden" id="cardArea">
     <h2><span data-t="byArea">Pivot بالأريا</span> <span class="tag" id="tagAreaCount"></span></h2>
     <table><thead><tr>
-      <th data-t="thArea">الأريا</th><th class="n" data-t="thTotal">الإجمالي</th><th class="n" data-t="thReps">موظفين</th><th class="n" data-t="thShare">النصيب</th>
+      <th data-t="thArea">الأريا</th><th class="n" data-t="thTotal">الإجمالي</th><th class="n" data-t="thInc">الزيادة</th><th class="n" data-t="thReps">موظفين</th><th class="n" data-t="thShare">النصيب</th>
     </tr></thead><tbody id="tbArea"></tbody></table>
   </section>
 
@@ -204,6 +210,10 @@ var TXT = {
     title:"الترانزاكشن الأول والتاني", sub:"First & Second Card Transaction · Aman Outdoor",
     upTitle:"1 · ارفع الملفات", dzTx:"شيت الترانزاكشن", dzTxHint:"First & Second Card Transaction · xlsx / xls / csv",
     dzHc:"شيت الـ HC", dzHcHint:"الروستر: HRID · Name · Region · Area", clearHc:"مسح الـ HC المحفوظ",
+    dzInc:"شيت الإضافة (اختياري)", dzIncHint:"First Trx after Increase · Total Sales without Admin Fees + Upg request by Hrid + Hrid",
+    kInc:"الزيادة", kTrx:"عدد الترانزاكشن", thInc:"الزيادة", incOnly:"زيادة بس",
+    reconOk:"مجموع الموظفين مطابق للشيتين", reconBad:"فرق في الإجمالي: {v} — مجموع الموظفين {a} والمتوقع {b}",
+    incTag:"+ إضافة",
     how:"إيه اللي بيتعمل في الشيت؟", how1:"فلتر Row_Number = 1 و 2 (الترانزاكشن الأول والتاني على الكارت).",
     how2:"ناخد HRID + Total_Sales_without_AdminFees.", how3:"VLOOKUP للـ Name وللـ Region/Area من الـ HC على الـ HRID.",
     how4:"Pivot بالاسم، وPivot تاني بالأريا — وتطلع صورة + Excel.",
@@ -225,6 +235,10 @@ var TXT = {
     title:"First & Second Transaction", sub:"Card transactions · Aman Outdoor",
     upTitle:"1 · Upload the files", dzTx:"Transaction sheet", dzTxHint:"First & Second Card Transaction · xlsx / xls / csv",
     dzHc:"HC sheet", dzHcHint:"Roster: HRID · Name · Region · Area", clearHc:"Clear saved HC",
+    dzInc:"Increase sheet (optional)", dzIncHint:"First Trx after Increase · Total Sales without Admin Fees + Upg request by Hrid + Hrid",
+    kInc:"INCREASE", kTrx:"TRANSACTIONS", thInc:"Increase", incOnly:"increase only",
+    reconOk:"Employee total matches both sheets", reconBad:"Total mismatch: {v} — employees {a}, expected {b}",
+    incTag:"+ increase",
     how:"What the sheet does", how1:"Filter Row_Number = 1 and 2 (first and second transaction on the card).",
     how2:"Take HRID + Total_Sales_without_AdminFees.", how3:"VLOOKUP Name and Region/Area from the HC by HRID.",
     how4:"Pivot by name and by area — then an image and Excel.",
@@ -364,58 +378,108 @@ function parseHc(wb){
   return { map: map, list: list };
 }
 
+/* ---------------- parse increase sheet ---------------- */
+function parseInc(wb){
+  var ws = pickSheet(wb, "Sheet1");
+  var rows = sheetRows(ws);
+  if(!rows.length) throw new Error("empty");
+  var headers = Object.keys(rows[0]);
+  var cHr = findCol(headers, ["Hrid","HRID","HR ID","HR_ID"]);
+  var cTot = findCol(headers, ["Total Sales without Admin Fees","Total_Sales_without_AdminFees","Total_Sales_without_AdminFee"]);
+  var cUpg = findCol(headers, ["Upg request by Hrid","Upg_Request_by_Hrid","Upg request","Upg_Request","Upg"]);
+  if(!cHr) throw new Error(t("missCols").replace("{c}","Hrid"));
+  if(!cTot && !cUpg) throw new Error(t("missCols").replace("{c}","Total Sales without Admin Fees / Upg request by Hrid"));
+  var map = {}, total = 0, rowsUsed = 0;
+  for(var i=0;i<rows.length;i++){
+    var r = rows[i];
+    var k = hridKey(r[cHr]);
+    if(!k || k==="0") continue;
+    var t1 = cTot? num(r[cTot]) : 0;
+    var u1 = cUpg? num(r[cUpg]) : 0;
+    var sum = t1 + u1;
+    if(!map[k]) map[k] = {total:0, upg:0, sum:0};
+    map[k].total += t1; map[k].upg += u1; map[k].sum += sum;
+    total += sum; rowsUsed++;
+  }
+  return {map:map, total:total, rows:rowsUsed};
+}
+
 /* ---------------- compute ---------------- */
 function compute(){
   var tx = S.tx, hc = S.hc;
   if(!tx) return null;
   var map = hc ? hc.map : {};
-  var joined = [];
-  var unkIds = {}, unkTotal = 0, unkRows = 0;
+  var per = {}, unkIds = {}, unkTotal = 0;
+  function touch(hrid){
+    var e = per[hrid];
+    if(e) return e;
+    var p = map[hrid];
+    e = per[hrid] = {
+      hrid: hrid, name: p? p.name : (t("unk")+" · "+hrid),
+      region: p? (p.region||"") : "", area: p? (p.area||"") : "",
+      gov: p? (p.gov||"") : "", tl: p? tlOf(p) : "", known: !!p,
+      txTotal:0, first:0, second:0, count:0, inc:0, grand:0
+    };
+    return e;
+  }
   for(var i=0;i<tx.rows.length;i++){
     var r = tx.rows[i];
-    var p = map[r.hrid];
-    var rec = {
-      hrid: r.hrid, rn: r.rn, v: r.v, txn: r.txn,
-      name: p? p.name : (t("unk")+" · "+r.hrid),
-      region: p? (p.region||"") : "",
-      area: p? (p.area||"") : "",
-      gov: p? (p.gov||"") : "",
-      tl: p? tlOf(p) : "",
-      known: !!p
-    };
-    if(!p){ unkIds[r.hrid]=1; unkTotal += r.v; unkRows++; }
-    joined.push(rec);
+    var e = touch(r.hrid);
+    e.txTotal += r.v; e.count++;
+    if(r.rn===1) e.first += r.v; else e.second += r.v;
+    if(!e.known) unkTotal += r.v;
   }
-  var inRegion = joined.filter(function(x){
-    if(S.region==="ALL") return true;
-    return x.region === S.region;
+  if(S.inc){
+    Object.keys(S.inc.map).forEach(function(k){
+      var ee = touch(k);
+      var add = S.inc.map[k].sum;
+      ee.inc += add;
+      if(!ee.known) unkTotal += add;
+    });
+  }
+  Object.keys(per).forEach(function(k){
+    var e = per[k];
+    e.grand = e.txTotal + e.inc;
+    if(!e.known) unkIds[k] = 1;
   });
+
+  var all = Object.keys(per).map(function(k){ return per[k]; });
+  var inRegion = all.filter(function(x){ return S.region==="ALL" || x.region === S.region; });
   var filtered = inRegion.filter(function(x){ return S.area==="ALL" || x.area === S.area; });
 
-  var total=0, first=0, second=0, reps={}, cnt=filtered.length;
+  var total=0, first=0, second=0, incSum=0, txSum=0, cnt=0, reps=0, onlyIncCount=0;
   var byName = {}, byArea = {};
-  for(var j=0;j<filtered.length;j++){
-    var x = filtered[j];
-    total += x.v; if(x.rn===1) first += x.v; else second += x.v;
-    reps[x.hrid]=1;
+  filtered.forEach(function(x){
+    total += x.grand; first += x.first; second += x.second;
+    incSum += x.inc; txSum += x.txTotal; cnt += x.count; reps++;
+    var onlyInc = (x.count === 0 && x.inc > 0);
+    if(onlyInc) onlyIncCount++;
     var kn = x.name;
-    if(!byName[kn]) byName[kn] = {name:kn, hrid:x.hrid, total:0, first:0, second:0, count:0, area:x.area, gov:x.gov, tl:x.tl, known:x.known};
-    byName[kn].total += x.v; byName[kn].count++;
-    if(x.rn===1) byName[kn].first += x.v; else byName[kn].second += x.v;
+    if(!byName[kn]) byName[kn] = {name:kn, hrid:x.hrid, total:0, first:0, second:0, inc:0, count:0, area:x.area, gov:x.gov, tl:x.tl, known:x.known, onlyInc:onlyInc};
+    byName[kn].total += x.grand; byName[kn].first += x.first; byName[kn].second += x.second;
+    byName[kn].inc += x.inc; byName[kn].count += x.count;
+    if(onlyInc) byName[kn].onlyInc = true;
     var ka = normArea(x);
-    if(!byArea[ka]) byArea[ka] = {area:ka, total:0, reps:{}, count:0};
-    byArea[ka].total += x.v; byArea[ka].reps[x.hrid]=1; byArea[ka].count++;
-  }
+    if(!byArea[ka]) byArea[ka] = {area:ka, total:0, inc:0, reps:0, count:0};
+    byArea[ka].total += x.grand; byArea[ka].inc += x.inc; byArea[ka].reps++; byArea[ka].count += x.count;
+  });
   var names = Object.keys(byName).map(function(k){ return byName[k]; }).sort(function(a,b){ return b.total-a.total; });
   names.forEach(function(n){ n.share = total? n.total/total*100 : 0; });
-  var areas = Object.keys(byArea).map(function(k){ var a = byArea[k]; a.repCount = Object.keys(a.reps).length; a.share = total? a.total/total*100 : 0; return a; })
+  var areas = Object.keys(byArea).map(function(k){ var a = byArea[k]; a.share = total? a.total/total*100 : 0; return a; })
     .sort(function(a,b){ return b.total-a.total; });
 
+  var grandAll = 0;
+  all.forEach(function(x){ grandAll += x.grand; });
+  var expected = tx.totalAll + (S.inc? S.inc.total : 0);
+
   return {
-    total:total, first:first, second:second, count:cnt, reps:Object.keys(reps).length,
+    total:total, first:first, second:second, incTotal:incSum, txTotal:txSum,
+    count:cnt, reps:reps, onlyInc:onlyIncCount,
     byName:names, byArea:areas,
-    regions: uniqueRegions(joined), areas: uniqueAreas(inRegion),
-    unmatched:{ count:Object.keys(unkIds).length, ids:Object.keys(unkIds), total:unkTotal, rows:unkRows },
+    regions: uniqueRegions(all), areas: uniqueAreas(inRegion),
+    unmatched:{ count:Object.keys(unkIds).length, ids:Object.keys(unkIds), total:unkTotal },
+    recon:{ actual:grandAll, expected:expected, diff:grandAll-expected },
+    hasInc: !!S.inc,
     region:S.region, area:S.area
   };
 }
@@ -486,6 +550,10 @@ function render(){
       .replace("{v}", fmt(w.total) + " EGP");
   } else { show("cardWarn", false); }
   if(!S.hc){ show("cardWarn", true); el("warnBox").innerHTML = esc(t("noHc")); }
+  if(Math.abs(res.recon.diff) > 1){
+    show("cardWarn", true);
+    el("warnBox").innerHTML += (el("warnBox").innerHTML? "<br>":"") + esc(t("reconBad").replace("{v}", fmt(res.recon.diff)).replace("{a}", fmt(res.recon.actual)).replace("{b}", fmt(res.recon.expected)));
+  }
 
   /* KPIs */
   show("cardKpi", true);
@@ -499,7 +567,8 @@ function render(){
     {c:"", l:t("total"), v:fmt(res.total), s:"EGP"},
     {c:"te", l:t("first"), v:fmt(res.first), s:pct(res.total? res.first/res.total*100:0)},
     {c:"or", l:t("second"), v:fmt(res.second), s:pct(res.total? res.second/res.total*100:0)},
-    {c:"ok", l:t("reps"), v:fmt(res.reps), s:fmt(res.count) + " " + t("trxRows")}
+    {c:"ok", l:t("kInc"), v:fmt(res.incTotal), s:pct(res.total? res.incTotal/res.total*100:0)},
+    {c:"", l:t("reps"), v:fmt(res.reps), s:fmt(res.count) + " " + t("trxRows")}
   ];
   el("kpis").innerHTML = kp.map(function(k){
     return '<div class="kpi '+k.c+'"><div class="l">'+esc(k.l)+'</div><div class="v">'+k.v+'</div><div class="s">'+esc(k.s)+'</div></div>';
@@ -510,8 +579,8 @@ function render(){
   el("tagAreaCount").textContent = fmt(res.byArea.length);
   el("tbArea").innerHTML = res.byArea.map(function(a){
     return '<tr><td><div class="nm">'+esc(a.area)+'</div><div class="bar"><i style="width:'+Math.max(2,a.share)+'%"></i></div></td>'+
-      '<td class="n">'+fmt(a.total)+'</td><td class="n">'+fmt(a.repCount)+'</td><td class="n">'+pct(a.share)+'</td></tr>';
-  }).join("") || '<tr><td colspan="4" class="empty">'+esc(t("noData"))+'</td></tr>';
+      '<td class="n">'+fmt(a.total)+'</td><td class="n">'+fmt(a.inc)+'</td><td class="n">'+fmt(a.repCount)+'</td><td class="n">'+pct(a.share)+'</td></tr>';
+  }).join("") || '<tr><td colspan="5" class="empty">'+esc(t("noData"))+'</td></tr>';
 
   /* by name */
   show("cardName", res.byName.length>0);
@@ -520,7 +589,7 @@ function render(){
   el("tbName").innerHTML = res.byName.map(function(n,i){
     var bw = max? Math.max(2, n.total/max*100) : 0;
     return '<tr><td><div class="rk'+(i<3?" top":"")+'">'+(i+1)+'</div></td>'+
-      '<td><div class="nm">'+esc(n.name)+'<small>'+(n.tl? esc(n.tl)+' · ':'')+(n.gov? esc(n.gov)+' · ':'')+esc((n.area||t("unk")))+' · 1st '+fmt(n.first)+' · 2nd '+fmt(n.second)+' · '+fmt(n.count)+'</small></div>'+
+      '<td><div class="nm">'+esc(n.name)+(n.onlyInc? ' <span class="pill" style="background:var(--orb);color:var(--or);border-color:var(--or)">'+esc(t("incOnly"))+'</span>':'')+'<small>'+(n.tl? esc(n.tl)+' · ':'')+(n.gov? esc(n.gov)+' · ':'')+esc((n.area||t("unk")))+' · 1st '+fmt(n.first)+' · 2nd '+fmt(n.second)+' · '+esc(t("kInc"))+' '+fmt(n.inc)+' · '+fmt(n.count)+'</small></div>'+
       '<div class="bar"><i class="'+(i===0?"or":"")+'" style="width:'+bw+'%"></i></div></td>'+
       '<td class="n">'+fmt(n.total)+'</td><td class="n">'+pct(n.share)+'</td></tr>';
   }).join("") || '<tr><td colspan="4" class="empty">'+esc(t("noData"))+'</td></tr>';
@@ -601,7 +670,7 @@ function drawReport(res){
   var nameRow = 104, areaRow = 88;
   var legends = [];
   res.byName.forEach(function(n){ if(n.tl && legends.indexOf(n.tl)<0) legends.push(n.tl); });
-  var headerH = 272 + (legends.length? 58 : 0), kpiH = 250, secH = 70;
+  var headerH = 272 + (legends.length? 58 : 0), kpiH = 430, secH = 70;
   var H = headerH + kpiH + 30 + secH + res.byArea.length*areaRow + 34 + secH + res.byName.length*nameRow + 130;
   var scale = 2;
   cv.width = W*scale; cv.height = H*scale;
@@ -650,9 +719,11 @@ function drawReport(res){
     {l:L(t("total"),"TOTAL SALES"), v:fmt(res.total), s:"EGP", c:C.ink},
     {l:L(t("first")+" · 1st","1st TRANSACTION"), v:fmt(res.first), s:pct(res.total?res.first/res.total*100:0), c:C.teal},
     {l:L(t("second")+" · 2nd","2nd TRANSACTION"), v:fmt(res.second), s:pct(res.total?res.second/res.total*100:0), c:C.orange},
-    {l:L(t("reps"),"EMPLOYEES SOLD"), v:fmt(res.reps), s:fmt(res.count)+" "+L(t("trxRows"),"TRANSACTIONS"), c:C.green}
+    {l:L(t("kInc"),"INCREASE"), v:fmt(res.incTotal), s:pct(res.total?res.incTotal/res.total*100:0), c:C.green},
+    {l:L(t("reps"),"EMPLOYEES SOLD"), v:fmt(res.reps), s:fmt(res.onlyInc)+" "+L(t("incOnly"),"increase only"), c:C.ink},
+    {l:L(t("kTrx"),"TRANSACTIONS"), v:fmt(res.count), s:"1st + 2nd", c:C.teal}
   ];
-  for(var i=0;i<4;i++){
+  for(var i=0;i<cards.length;i++){
     var cx = (i%2===0)? (W-P-cw) : P;
     var cy = y + Math.floor(i/2)*(ch+gap);
     cardBox(ctx,cx,cy,cw,ch,16);
@@ -663,7 +734,7 @@ function drawReport(res){
     ctx.fillStyle = C.muted; ctx.font = "700 22px Readex, Cairo, sans-serif";
     txt(ctx, cards[i].s, cx+18, cy+100, "left", "ltr");
   }
-  y = headerH + 2*ch + gap + 34;
+  y = headerH + 3*ch + 2*gap + 34;
 
   /* section: by area */
   ctx.textAlign = "right"; ctx.fillStyle = C.ink; ctx.font = "800 32px Readex, Cairo, sans-serif";
@@ -701,13 +772,18 @@ function drawReport(res){
     ctx.textAlign = "right"; ctx.direction = "rtl";
     ctx.fillStyle = i<3? C.orange:C.muted; ctx.font = "800 24px Readex, Cairo, sans-serif";
     ctx.fillText(String(i+1), W-P-14, y+40);
-    var availName = (W-P-58) - (P+215);
+    var availName = (W-P-58) - (P+215) - (n.onlyInc? 150 : 0);
     ctx.fillStyle = C.ink;
     fitFont(ctx, n.name, "700", 27, availName, 14);
     ctx.fillText(n.name, W-P-58, y+38);
     var sub2 = [];
     if(n.tl) sub2.push(n.tl);
     if(n.gov) sub2.push(n.gov);
+    if(n.onlyInc){
+      ctx.fillStyle = C.green; ctx.font = "800 17px Readex, Cairo, sans-serif";
+      ctx.textAlign = "right"; ctx.direction = "rtl";
+      ctx.fillText(L("زيادة بس","INCREASE ONLY"), W-P-58, y+18);
+    }
     if(n.tl){
       ctx.textAlign = "right"; ctx.direction = "rtl";
       ctx.fillStyle = tlColor(n.tl); ctx.font = "700 21px Readex, Cairo, sans-serif";
@@ -727,6 +803,11 @@ function drawReport(res){
     txt(ctx, fmt(n.total), P+16, y+40, "left", "ltr");
     ctx.fillStyle = C.muted; ctx.font = "700 22px Readex, Cairo, sans-serif";
     txt(ctx, pct(n.share), P+16, y+70, "left", "ltr");
+    if(n.inc){
+      var wSh = ctx.measureText(pct(n.share)).width;
+      ctx.fillStyle = C.green; ctx.font = "700 20px Readex, Cairo, sans-serif";
+      txt(ctx, "+"+fmt(n.inc), P+16+wSh+14, y+70, "left", "ltr");
+    }
     var bw2 = maxName? (W-P*2-360) * (n.total/maxName) : 0;
     ctx.fillStyle = C.barTrack; rr(ctx,P+140,y+78,W-P*2-360,8,4); ctx.fill();
     ctx.fillStyle = i===0? C.orange:C.teal; rr(ctx, W-P-58-bw2, y+78, bw2, 8, 4); ctx.fill();
@@ -800,6 +881,8 @@ function drawReportB(res){
   ctx.fillStyle = C.muted; ctx.font = "700 21px Readex, Cairo, sans-serif";
   txt(ctx, fmt(res.reps)+" "+L("موظف","EMPLOYEES"), P+24, y+96, "left", "ltr");
   txt(ctx, fmt(res.count)+" "+L("ترانزاكشن","TRANSACTIONS"), P+24, y+124, "left", "ltr");
+  ctx.fillStyle = C.green; ctx.font = "700 21px Readex, Cairo, sans-serif";
+  txt(ctx, L("الزيادة","INCREASE")+" +"+fmt(res.incTotal), P+230, y+96, "left", "ltr");
   y = headH + cardH + 26;
 
   groups.forEach(function(g){
@@ -837,6 +920,11 @@ function drawReportB(res){
       txt(ctx, fmt(n.total), P+16, y+40, "left", "ltr");
       ctx.fillStyle = C.muted; ctx.font = "700 20px Readex, Cairo, sans-serif";
       txt(ctx, pct(n.share), P+16, y+66, "left", "ltr");
+      if(n.inc){
+        var wSh2 = ctx.measureText(pct(n.share)).width;
+        ctx.fillStyle = C.green; ctx.font = "700 19px Readex, Cairo, sans-serif";
+        txt(ctx, "+"+fmt(n.inc), P+16+wSh2+12, y+66, "left", "ltr");
+      }
       y += itemH;
     });
     y += gapAfter;
@@ -888,6 +976,16 @@ function handleHc(file){
     render();
   }).catch(function(e){
     setDropState("dzHc","fnHc", "", (e && e.message && e.message!=="empty" && e.message!=="read")? e.message : t("badFile"));
+  });
+}
+function handleInc(file){
+  readFile(file).then(function(wb){
+    var parsed = parseInc(wb);
+    S.inc = parsed; S.incFileName = file.name;
+    setDropState("dzInc","fnInc", file.name + " · " + fmt(parsed.rows) + " " + (lang==="ar"?"صف":"rows"));
+    render();
+  }).catch(function(e){
+    setDropState("dzInc","fnInc", "", (e && e.message && e.message!=="empty" && e.message!=="read")? e.message : t("badFile"));
   });
 }
 function loadSavedHc(){
@@ -942,6 +1040,7 @@ function wireDrop(zoneId, inputId, handler){
 }
 wireDrop("dzTx","inTx", handleTx);
 wireDrop("dzHc","inHc", handleHc);
+wireDrop("dzInc","inInc", handleInc);
 
 el("langBtn").onclick = function(){ lang = (lang==="ar")? "en":"ar"; applyLang(); };
 var dch = el("designChips");
