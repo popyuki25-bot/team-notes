@@ -90,9 +90,9 @@ details summary{cursor:pointer;font-weight:800;font-size:13.5px}
 details ol{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:var(--mut);line-height:1.8}
 .empty{color:var(--mut);font-size:13px;text-align:center;padding:18px 6px}
 .ch{margin:0 0 12px}
-.chl{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;font-weight:800;line-height:1.3}
-.chl i{font-style:normal;direction:ltr;color:var(--ink)}
-.chb{height:12px;background:var(--card2);border-radius:99px;overflow:hidden;margin-top:5px;border:1px solid var(--line)}
+.chl{display:flex;justify-content:space-between;gap:10px;font-size:16px;font-weight:800;line-height:1.35}
+.chl i{font-style:normal;direction:ltr;color:var(--ink);font-size:16px}
+.chb{height:14px;background:var(--card2);border-radius:99px;overflow:hidden;margin-top:5px;border:1px solid var(--line)}
 .chb i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--teal),#0b6d78)}
 .chh{font-size:12px;font-weight:800;color:var(--mut);margin:2px 0 8px}
 .pill{display:inline-flex;align-items:center;gap:5px;background:var(--okb);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:800}
@@ -187,14 +187,14 @@ details ol{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:var(-
   </section>
 
   <section class="card hidden" id="cardArea">
-    <h2><span data-t="byArea">Pivot بالأريا</span> <span class="tag" id="tagAreaCount"></span></h2>
+    <h2><span data-t="byArea">الأريا</span> <span class="tag" id="tagAreaCount"></span></h2>
     <table><thead><tr>
       <th data-t="thArea">الأريا</th><th class="n" data-t="thTotal">الإجمالي</th><th class="n" data-t="thInc">الزيادة</th><th class="n" data-t="thReps">موظفين</th><th class="n" data-t="thShare">النصيب</th>
     </tr></thead><tbody id="tbArea"></tbody></table>
   </section>
 
   <section class="card hidden" id="cardName">
-    <h2><span data-t="byName">Pivot بالاسم</span> <span class="tag" id="tagNameCount"></span></h2>
+    <h2><span data-t="byName">الاسم</span> <span class="tag" id="tagNameCount"></span></h2>
     <table><thead><tr>
       <th style="width:34px">#</th><th data-t="thName">الاسم</th><th class="n" data-t="thTotal2">الإجمالي</th><th class="n" data-t="thShare2">النصيب</th>
     </tr></thead><tbody id="tbName"></tbody></table>
@@ -241,7 +241,7 @@ var TXT = {
     fTitle:"2 · اختار المنطقة", areaLbl:"الأريا", allAreas:"كل الأريا", allRegions:"كل المناطق",
     kTitle:"3 · النتيجة", total:"إجمالي المبيعات", first:"الترانزاكشن الأول", second:"الترانزاكشن التاني",
     secondShare:"نسبة التاني", reps:"موظفين باعوا", trx:"عدد الترانزاكشن",
-    byArea:"Pivot بالأريا", byName:"Pivot بالاسم",
+    byArea:"الأريا", byName:"الاسم",
     thArea:"الأريا", thTotal:"الإجمالي", thReps:"موظفين", thShare:"النصيب", thName:"الاسم", thTotal2:"الإجمالي", thShare2:"النصيب",
     chartTitle:"الشارت", chartTag:"أعمدة", chartTL:"بالأريا / تيم ليدر", chartTop:"أفضل 10 موظفين",
     imgTitle:"4 · الصورة", imgTag:"جاهزة للواتس", dlPng:"تحميل الصورة", dlXls:"تحميل Excel",
@@ -269,7 +269,7 @@ var TXT = {
     fTitle:"2 · Pick the region", areaLbl:"Area", allAreas:"All areas", allRegions:"All regions",
     kTitle:"3 · Result", total:"Total sales", first:"First transaction", second:"Second transaction",
     secondShare:"2nd share", reps:"Reps who sold", trx:"Transactions",
-    byArea:"Pivot by area", byName:"Pivot by name",
+    byArea:"Area", byName:"Name",
     thArea:"Area", thTotal:"Total", thReps:"Reps", thShare:"Share", thName:"Name", thTotal2:"Total", thShare2:"Share",
     chartTitle:"Charts", chartTag:"bars", chartTL:"By team leader", chartTop:"Top 10 employees",
     imgTitle:"4 · Image", imgTag:"ready for WhatsApp", dlPng:"Download image", dlXls:"Download Excel",
@@ -737,7 +737,7 @@ function drawReport(res){
   var headerH = 272 + (legends.length? 58 : 0), kpiH = 430, secH = 70;
   var tlBars = res.byTL.map(function(g){ return {label:g.tl, v:g.total, color:tlColor(g.tl)}; });
   var topBars = res.byName.slice(0,10).map(function(n){ return {label:n.name, v:n.total}; });
-  var chartH = (56 + tlBars.length*52 + 24) + (56 + topBars.length*52 + 24);
+  var chartH = (56 + tlBars.length*70 + 24) + (56 + topBars.length*52 + 24);
   var H = headerH + kpiH + 30 + chartH + secH + res.byArea.length*areaRow + 34 + secH + res.byName.length*nameRow + 130;
   var scale = 2;
   cv.width = W*scale; cv.height = H*scale;
@@ -803,8 +803,8 @@ function drawReport(res){
   }
   y = headerH + 3*ch + 2*gap + 34;
 
-  y = drawChartBlock(ctx, L("بالأريا / تيم ليدر","By team leader"), tlBars, P, y, W-P*2, 52, tlBars.length? tlBars[0].v:0);
-  y = drawChartBlock(ctx, L("أفضل 10 موظفين","Top 10 employees"), topBars, P, y, W-P*2, 52, topBars.length? topBars[0].v:0);
+  y = drawChartBlock(ctx, L("بالأريا / تيم ليدر","By team leader"), tlBars, P, y, W-P*2, 70, tlBars.length? tlBars[0].v:0, 32);
+  y = drawChartBlock(ctx, L("أفضل 10 موظفين","Top 10 employees"), topBars, P, y, W-P*2, 52, topBars.length? topBars[0].v:0, 22);
 
   /* section: by area */
   ctx.textAlign = "right"; ctx.fillStyle = C.ink; ctx.font = "800 32px Readex, Cairo, sans-serif";
@@ -895,22 +895,25 @@ function drawReport(res){
 }
 
 
-function drawChartBlock(ctx, title, items, x, y, w, barH, maxV){
+function drawChartBlock(ctx, title, items, x, y, w, barH, maxV, labelSize){
+  var LS = labelSize || 22;
+  var valSize = Math.max(20, LS - 6);
   ctx.textAlign = "right"; ctx.direction = "rtl";
   ctx.fillStyle = C.ink; ctx.font = "800 30px Readex, Cairo, sans-serif";
   ctx.fillText(title, x+w, y+32);
   y += 56;
   items.forEach(function(it){
-    ctx.fillStyle = C.muted; ctx.font = "700 20px Readex, Cairo, sans-serif";
-    txt(ctx, fmt(it.v), x, y+22, "left", "ltr");
+    ctx.fillStyle = C.muted; ctx.font = "700 "+valSize+"px Readex, Cairo, sans-serif";
+    txt(ctx, fmt(it.v), x, y+LS+4, "left", "ltr");
     ctx.fillStyle = it.color || C.ink;
-    fitFont(ctx, it.label, "700", 22, w-230, 12);
+    fitFont(ctx, it.label, "800", LS, w - (valSize*4.6) - 40, 14);
     ctx.textAlign = "right"; ctx.direction = "rtl";
-    ctx.fillText(it.label, x+w, y+22);
-    ctx.fillStyle = C.barTrack; rr(ctx,x,y+30,w,10,5); ctx.fill();
+    ctx.fillText(it.label, x+w, y+LS+4);
+    var by = y + LS + 14;
+    ctx.fillStyle = C.barTrack; rr(ctx,x,by,w,12,6); ctx.fill();
     var bw = maxV? Math.max(2, w*(it.v/maxV)) : 0;
     ctx.fillStyle = it.color || C.teal;
-    rr(ctx,x+w-bw,y+30,bw,10,5); ctx.fill();
+    rr(ctx,x+w-bw,by,bw,12,6); ctx.fill();
     y += barH;
   });
   return y + 24;
@@ -936,7 +939,7 @@ function drawReportB(res){
   groups.forEach(function(g){ bodyH += secHeadH + g.items.length*itemH + gapAfter; });
   var tlBarsB = res.byTL.map(function(g){ return {label:g.tl, v:g.total, color:tlColor(g.tl)}; });
   var topBarsB = res.byName.slice(0,10).map(function(n){ return {label:n.name, v:n.total}; });
-  var chartHB = (56 + tlBarsB.length*52 + 24) + (56 + topBarsB.length*52 + 24);
+  var chartHB = (56 + tlBarsB.length*70 + 24) + (56 + topBarsB.length*52 + 24);
   var H = headH + cardH + 26 + chartHB + bodyH + footH;
   var scale = 2;
   cv.width = W*scale; cv.height = H*scale;
@@ -978,8 +981,8 @@ function drawReportB(res){
   txt(ctx, L("الزيادة","INCREASE")+" +"+fmt(res.incTotal), P+230, y+96, "left", "ltr");
   y = headH + cardH + 26;
 
-  y = drawChartBlock(ctx, L("بالأريا / تيم ليدر","By team leader"), tlBarsB, P, y, W-P*2, 52, tlBarsB.length? tlBarsB[0].v:0);
-  y = drawChartBlock(ctx, L("أفضل 10 موظفين","Top 10 employees"), topBarsB, P, y, W-P*2, 52, topBarsB.length? topBarsB[0].v:0);
+  y = drawChartBlock(ctx, L("بالأريا / تيم ليدر","By team leader"), tlBarsB, P, y, W-P*2, 70, tlBarsB.length? tlBarsB[0].v:0, 32);
+  y = drawChartBlock(ctx, L("أفضل 10 موظفين","Top 10 employees"), topBarsB, P, y, W-P*2, 52, topBarsB.length? topBarsB[0].v:0, 22);
 
   groups.forEach(function(g){
     var col = (g.tl.indexOf("No team")===0 || g.tl.indexOf("بدون")===0)? "#94A3B8" : tlColor(g.tl);
@@ -1117,10 +1120,10 @@ function downloadXls(){
   var wb = XLSX.utils.book_new();
   var s1 = [["Name","Area","Region","Total","First","Second","Transactions","Share %"]];
   res.byName.forEach(function(n){ var p = (S.hc&&S.hc.map[n.hrid])||null; s1.push([n.name, n.area, p?p.region:"", Math.round(n.total), Math.round(n.first), Math.round(n.second), n.count, Math.round(n.share*10)/10]); });
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s1), "By Name");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s1), "Name");
   var s2 = [["Area","Total","Reps","Transactions","Share %"]];
   res.byArea.forEach(function(a){ s2.push([a.area, Math.round(a.total), a.repCount, a.count, Math.round(a.share*10)/10]); });
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s2), "By Area");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s2), "Area");
   var s3 = [["KPI","Value"],["Region",res.region],["Area",res.area],["Total",Math.round(res.total)],
     ["First transaction",Math.round(res.first)],["Second transaction",Math.round(res.second)],
     ["Transactions",res.count],["Reps",res.reps]];
