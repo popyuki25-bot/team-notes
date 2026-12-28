@@ -885,7 +885,7 @@ function drawReportB(res){
   cardBox(ctx, P, y, W-P*2, cardH-16, 18);
   ctx.textAlign = "right"; ctx.direction = "rtl";
   ctx.fillStyle = C.muted; ctx.font = "700 22px Readex, Cairo, sans-serif";
-  ctx.fillText(L("إجمالي المبيعات · الترانزاكشن الأول والتاني", "TOTAL SALES · FIRST + SECOND TRANSACTION"), W-P-24, y+44);
+  ctx.fillText(L("إجمالي المبيعات · أول + تاني + زيادة", "TOTAL SALES · 1st + 2nd + INCREASE"), W-P-24, y+44);
   ctx.fillStyle = C.ink; ctx.font = "800 62px Readex, Cairo, sans-serif";
   txt(ctx, fmt(res.total), W-P-24, y+110, "right", "ltr");
   ctx.fillStyle = C.teal; ctx.font = "700 20px Readex, Cairo, sans-serif";
