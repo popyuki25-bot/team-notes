@@ -547,6 +547,17 @@ function tlColor(name){
   var h = 0; for(var i=0;i<name.length;i++) h = (h*31 + name.charCodeAt(i)) % 997;
   return TL_FALLBACK[h % TL_FALLBACK.length];
 }
+function drawSeq(ctx, parts, xRight, y){
+  var x = xRight;
+  parts.forEach(function(p){
+    ctx.font = p.f; ctx.fillStyle = p.c; ctx.textAlign = "right";
+    ctx.direction = p.ltr? "ltr" : "rtl";
+    ctx.fillText(p.t, x, y);
+    x -= ctx.measureText(p.t).width + (p.gap===undefined? 8 : p.gap);
+  });
+  ctx.direction = "rtl";
+  return x;
+}
 function fitFont(ctx, text, weight, size, avail, min){
   var fam = "Readex, Cairo, sans-serif";
   var fs = size;
@@ -600,10 +611,12 @@ function drawReport(res){
     var lx = W-P, ly = 262;
     ctx.font = "700 20px Readex, Cairo, sans-serif"; ctx.textAlign = "right";
     legends.forEach(function(tl){
-      var label = "\u25CF " + tl;
-      ctx.fillStyle = tlColor(tl);
-      ctx.fillText(label, lx, ly);
-      lx -= ctx.measureText(label).width + 26;
+      var col = tlColor(tl), w = ctx.measureText(tl).width;
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(lx-7, ly-7, 7, 0, 2*Math.PI); ctx.fill();
+      ctx.textAlign = "right"; ctx.direction = "rtl";
+      ctx.fillText(tl, lx-24, ly);
+      lx -= (24 + w + 28);
     });
   }
 
@@ -760,12 +773,12 @@ function drawReportB(res){
   ctx.fillStyle = "#93a8bd"; ctx.font = "700 22px Readex, Cairo, sans-serif";
   ctx.fillText(L("إجمالي المبيعات · الترانزاكشن الأول والتاني", "TOTAL SALES · FIRST + SECOND TRANSACTION"), W-P-24, y+44);
   ctx.fillStyle = "#e9f1f8"; ctx.font = "800 62px Readex, Cairo, sans-serif";
-  txt(ctx, fmt(res.total), W-P-24, y+108, "right", "ltr");
-  ctx.fillStyle = "#12b3c4"; ctx.font = "700 22px Readex, Cairo, sans-serif";
-  txt(ctx, "EGP", P+24, y+108, "left", "ltr");
+  txt(ctx, fmt(res.total), W-P-24, y+110, "right", "ltr");
+  ctx.fillStyle = "#12b3c4"; ctx.font = "700 20px Readex, Cairo, sans-serif";
+  txt(ctx, "EGP", P+24, y+64, "left", "ltr");
   ctx.fillStyle = "#93a8bd"; ctx.font = "700 21px Readex, Cairo, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText(fmt(res.reps)+" "+L("موظف","employees")+"  ·  "+fmt(res.count)+" "+L("ترانزاكشن","transactions"), (P + (W-P))/2, y+108);
+  txt(ctx, fmt(res.reps)+" "+L("موظف","EMPLOYEES"), P+24, y+96, "left", "ltr");
+  txt(ctx, fmt(res.count)+" "+L("ترانزاكشن","TRANSACTIONS"), P+24, y+124, "left", "ltr");
   y = headH + cardH + 26;
 
   groups.forEach(function(g){
@@ -777,8 +790,11 @@ function drawReportB(res){
     ctx.fillStyle = col; ctx.font = "800 34px Readex, Cairo, sans-serif";
     fitFont(ctx, g.tl, "800", 34, (W-P*2)-300, 16);
     ctx.fillText(g.tl, W-P-28, y+50);
-    ctx.fillStyle = "#93a8bd"; ctx.font = "700 20px Readex, Cairo, sans-serif";
-    ctx.fillText(fmt(g.reps)+" "+L("موظف","reps")+"  ·  "+pct(g.share), W-P-28, y+82);
+    drawSeq(ctx, [
+      {t: fmt(g.reps), c:"#e9f1f8", f:"800 22px Readex, Cairo, sans-serif", ltr:true, gap:6},
+      {t: L("موظف","reps"), c:"#93a8bd", f:"700 20px Readex, Cairo, sans-serif", gap:14},
+      {t: pct(g.share), c: col, f:"800 21px Readex, Cairo, sans-serif", ltr:true}
+    ], W-P-28, y+84);
     ctx.fillStyle = "#e9f1f8"; ctx.font = "800 40px Readex, Cairo, sans-serif";
     txt(ctx, fmt(g.total), P+24, y+58, "left", "ltr");
     ctx.fillStyle = "#93a8bd"; ctx.font = "700 18px Readex, Cairo, sans-serif";
