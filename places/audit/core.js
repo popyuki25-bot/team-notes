@@ -477,6 +477,11 @@
     var L = Math.max(a.length, b.length);
     return L ? 1 - lev(a, b) / L : 0;
   }
+  /* خلية التيم ليدر اللي فيها شرطة بس («-») معناها مفيش قيمة، مش اسم تيم ليدر */
+  function dashToEmpty(s) {
+    s = String(s == null ? '' : s).trim();
+    return /^[-–—_]+$/.test(s) ? '' : s;
+  }
   function nameKey(name) {
     var t = normText(name).split(' ').filter(Boolean);
     if (!t.length) return '';
@@ -515,7 +520,7 @@
         id: id, name: nm, title: title,
         area: clean(pick(r, HC_COLS.area)),
         region: clean(pick(r, HC_COLS.region)),
-        tlCol: clean(pick(r, HC_COLS.tl)),
+        tlCol: dashToEmpty(clean(pick(r, HC_COLS.tl))),
         isTL: /team\s*leader|تيم ليدر/i.test(title)
       });
     });
@@ -881,27 +886,34 @@
     function scopeAgg(field) {
       var map = {};
       function rowOf(k) {
-        if (!map[k]) map[k] = { key: k, people: {}, areas: {}, visits: 0, att: 0, complete: 0, open: 0, durs: [], match: 0, mismatch: 0, review: 0, missing: 0, ownVisits: 0, teamVisits: 0, ownAtt: 0, teamAtt: 0, teamPeople: {} };
+        if (!map[k]) map[k] = { key: k, people: {}, areas: {}, visits: 0, att: 0, complete: 0, open: 0, durs: [], match: 0, mismatch: 0, review: 0, missing: 0, ownVisits: 0, teamVisits: 0, ownAtt: 0, teamAtt: 0, teamPeople: {}, ownComplete: 0, ownDrafts: 0, teamComplete: 0, teamDrafts: 0, ownMatch: 0, ownMismatch: 0, teamMatch: 0, teamMismatch: 0, ownCheckouts: 0, teamCheckouts: 0, ownDurSum: 0, ownDurN: 0, teamDurSum: 0, teamDurN: 0 };
         return map[k];
       }
       V.forEach(function (v) {
         var o = rowOf(v[field] || 'غير محدد');
         o.visits++;
-        if (v._tlSelf) o.ownVisits++; else o.teamVisits++;
+        var selfV = !!v._tlSelf;
+        if (selfV) o.ownVisits++; else o.teamVisits++;
         if (v.empId) o.people['i' + normText(v.empId)] = 1; else if (v.name) o.people[nameKey(v.name)] = 1;
         if (v.area) o.areas[v.area] = 1;
         var c = v._cls ? v._cls.kind : 'missing';
         if (c === 'match') o.match++; else if (c === 'mismatch') o.mismatch++; else if (c === 'review') o.review++; else o.missing++;
+        if (c === 'match') { if (selfV) o.ownMatch++; else o.teamMatch++; }
+        else if (c === 'mismatch') { if (selfV) o.ownMismatch++; else o.teamMismatch++; }
+        if (/مكتمل/.test(v.status)) { if (selfV) o.ownComplete++; else o.teamComplete++; }
+        else if (/مسود/.test(v.status)) { if (selfV) o.ownDrafts++; else o.teamDrafts++; }
       });
       A.forEach(function (a) {
         var o = rowOf(a[field] || 'غير محدد');
         o.att++;
-        if (a._tlSelf) o.ownAtt++; else o.teamAtt++;
+        var selfA = !!a._tlSelf;
+        if (selfA) o.ownAtt++; else o.teamAtt++;
         if (a.empId) o.people['i' + normText(a.empId)] = 1; else if (a.name) o.people[nameKey(a.name)] = 1;
         if (a.outMin != null) {
           o.complete++;
+          if (selfA) o.ownCheckouts++; else o.teamCheckouts++;
           var d = a.outMin - a.inMin; if (d < 0) d += 1440;
-          if (d > 0) o.durs.push(d);
+          if (d > 0) { o.durs.push(d); if (selfA) { o.ownDurSum += d; o.ownDurN++; } else { o.teamDurSum += d; o.teamDurN++; } }
         } else o.open++;
       });
       return Object.keys(map).map(function (k) {
@@ -910,6 +922,12 @@
         o.teamCount = Math.max(0, o.peopleCount - (o.ownVisits || o.ownAtt ? 1 : 0));
         o.areasCount = Object.keys(o.areas).length;
         o.avgDur = o.durs.length ? o.durs.reduce(function (s3, x) { return s3 + x; }, 0) / o.durs.length : null;
+        o.ownMatchPct = (o.ownMatch + o.ownMismatch) ? Math.round(o.ownMatch / (o.ownMatch + o.ownMismatch) * 1000) / 10 : null;
+        o.teamMatchPct = (o.teamMatch + o.teamMismatch) ? Math.round(o.teamMatch / (o.teamMatch + o.teamMismatch) * 1000) / 10 : null;
+        o.ownAvgDur = o.ownDurN ? o.ownDurSum / o.ownDurN : null;
+        o.teamAvgDur = o.teamDurN ? o.teamDurSum / o.teamDurN : null;
+        o.teamPerRep = o.teamCount > 0 ? Math.round(o.teamVisits / o.teamCount * 10) / 10 : null;
+        o.ownVsTeam = (o.teamPerRep > 0) ? Math.round(o.ownVisits / o.teamPerRep * 100) / 100 : null;
         return o;
       }).sort(function (a, b) { return b.visits - a.visits || String(a.key).localeCompare(String(b.key), 'ar'); });
     }

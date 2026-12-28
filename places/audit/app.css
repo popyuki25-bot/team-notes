@@ -259,3 +259,21 @@ body.dark .cov-sub{color:#f7b877}
   #tlTbl,#areaTbl{width:100%;table-layout:auto;font-size:12px}
   #tlTbl td:first-child,#areaTbl td:first-child{min-width:0}
 }
+
+/* ===== كروت التيم ليدرز الشخصية ===== */
+.tl-cards{display:grid;grid-template-columns:1fr;gap:9px;margin:8px 0 10px}
+.tl-card{border:1px solid var(--line);border-radius:14px;padding:10px 11px;background:var(--card);cursor:pointer;transition:border-color .15s}
+.tl-card:hover,.tl-card:focus-within{border-color:var(--petrol-lt)}
+.tl-card-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline;border-bottom:1px dashed var(--line);padding-bottom:6px;margin-bottom:8px;flex-wrap:wrap}
+.tl-card-h b{font-size:13px;font-weight:600}
+.tl-card-h span{font-size:10.5px;color:var(--mut)}
+.tl-card-g{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.tl-kpi{background:var(--bg);border-radius:10px;padding:6px 8px}
+.tl-kpi span{display:block;font-size:10.5px;color:var(--mut);line-height:1.3}
+.tl-kpi b{display:block;font-size:17px;line-height:1.3;color:var(--ink)}
+.tl-kpi small{display:block;font-size:10px;color:var(--mut);line-height:1.45;margin-top:1px}
+.tl-note{font-size:11px;color:var(--mut);margin-top:8px;line-height:1.5}
+.tl-empty{background:var(--card);border:1px dashed var(--orange);border-radius:12px;padding:10px 12px;margin:8px 0 10px;color:var(--mut);font-size:11.5px}
+.tl-empty b{display:block;color:var(--ink);font-size:12.5px;margin-bottom:3px}
+.tl-empty span{display:block;line-height:1.6}
+@media(min-width:760px){.tl-cards{grid-template-columns:repeat(3,1fr)}}

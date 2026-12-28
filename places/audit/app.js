@@ -496,6 +496,42 @@
     });
     return tr;
   }
+  /* كارت شخصي لكل تيم ليدر: زياراته هو، التزامه، ومقارنته بفريقه */
+  function tlCard(o) {
+    var el = document.createElement('div');
+    el.className = 'tl-card';
+    var mp = o.ownMatchPct, tp = o.teamMatchPct, ratio = o.ownVsTeam;
+    var attOpen = Math.max(0, (o.ownAtt || 0) - (o.ownCheckouts || 0));
+    var h = '<div class="tl-card-h"><b>' + esc(o.key) + '</b><span>' + num(o.teamCount) + T(' مندوب', ' reps') + ' · ' + T('فريقه ', 'team ') + num(o.teamVisits) + T(' زيارة', ' visits') + ' · ' + T('إجمالي ', 'total ') + num(o.visits) + '</span></div>';
+    h += '<div class="tl-card-g">';
+    h += '<div class="tl-kpi"><span>' + T('زياراته هو', 'His own visits') + '</span><b>' + num(o.ownVisits) + '</b><small>' + T('مكتملة ', 'done ') + num(o.ownComplete) + T(' · مسودات ', ' · drafts ') + num(o.ownDrafts) + '</small></div>';
+    h += '<div class="tl-kpi"><span>' + T('التزام الموقع 150م', '150 m match') + '</span><b>' + (mp == null ? '—' : mp + '%') + '</b><small>' + T('مطابق ', 'match ') + num(o.ownMatch) + T(' · غير مطابق ', ' · mismatch ') + num(o.ownMismatch) + '</small></div>';
+    h += '<div class="tl-kpi"><span>' + T('حضوره هو', 'His attendance') + '</span><b>' + num(o.ownAtt) + '</b><small>' + T('بدون انصراف ', 'no checkout ') + num(attOpen) + (o.ownAvgDur == null ? '' : T(' · متوسط ', ' · avg ') + Core.fmtDuration(o.ownAvgDur)) + '</small></div>';
+    h += '<div class="tl-kpi"><span>' + T('مقارنة بفريقه', 'vs his team') + '</span><b>' + (ratio == null ? '—' : Math.round(ratio * 100) + '%') + '</b><small>' + T('من متوسط المندوب ', 'of rep average ') + (o.teamPerRep == null ? '—' : num(o.teamPerRep)) + T(' زيارة', ' visits') + (tp == null ? '' : T(' · التزام الفريق ', ' · team match ') + tp + '%') + '</small></div>';
+    h += '</div>';
+    if (!o.ownVisits && !o.ownAtt) h += '<p class="tl-note">' + T('مفيش زيارات أو حضور مسجل باسمه شخصياً في الفلتر الحالي.', 'No visits or attendance recorded under his own name in this filter.') + '</p>';
+    el.innerHTML = h;
+    el.addEventListener('click', function () {
+      state.tl = (state.tl === o.key ? 'all' : o.key);
+      renderScopeChips();
+      render();
+    });
+    return el;
+  }
+  function renderTLCards(m) {
+    var box = $('tlCards');
+    if (!box) return;
+    box.innerHTML = '';
+    var sc = m.scope || {};
+    var empty = $('tlEmpty');
+    if (empty) {
+      empty.hidden = !!sc.hc;
+      if (!sc.hc) empty.innerHTML = '<b>' + T('محتاج ملف الـHC عشان التحليل الشخصي يظهر', 'The HC file is needed for the personal breakdown') + '</b><span>' + T('من غير ملف الـHC مفيش ربط بين المندوبين والتيم ليدرز، فكل الزيارات بتطلع تحت «غير محدد» ومفيش كارت لكل تيم ليدر. ارفع الملف من زر «ارفع الـHC» فوق والتحليل هيكتمل لوحده.', 'Without the HC file nothing links reps to team leaders, so every visit shows as "not set" and no per-team-leader card can be built. Upload it with the "Upload HC" button above and the analysis completes itself.') + '</span>';
+    }
+    var list = (m.byTL || []).filter(function (o) { return o.key !== 'غير محدد'; });
+    list.forEach(function (o) { box.appendChild(tlCard(o)); });
+    box.hidden = !list.length;
+  }
   function renderScopeTables(m) {
     if (!$('tlTbl')) return;
     var tbody = $('tlTbl').querySelector('tbody');
@@ -516,6 +552,7 @@
     $('areaSub').textContent = sc.hc
       ? T('من ملف الـHC · ' + sc.areaCount + ' أريا · زيارات غير مربوطة: ' + num(sc.unknownArea), 'From the HC file · ' + sc.areaCount + ' areas · unmapped visits: ' + num(sc.unknownArea))
       : T('مفيش HC — كل الزيارات تحت «غير محدد» لحد ما ترفع الملف', 'No HC file — everything is under "not set" until you upload it');
+    renderTLCards(m);
   }
 
   /* ---------- تحليل الأريا الشخصي: باسورد ---------- */
