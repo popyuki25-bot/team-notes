@@ -535,6 +535,13 @@ function rr(ctx,x,y,w,h,r){
   ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
 }
 function L(ar, en){ return lang==="ar"? ar : en; }
+var TL_COLORS = {"Hamam Hassan":"#22D3EE","Al Mohtady Bealah":"#A78BFA","Omar Refaat":"#FBBF24"};
+var TL_FALLBACK = ["#F472B6","#60A5FA","#94A3B8","#F9A8D4"];
+function tlColor(name){
+  if(TL_COLORS[name]) return TL_COLORS[name];
+  var h = 0; for(var i=0;i<name.length;i++) h = (h*31 + name.charCodeAt(i)) % 997;
+  return TL_FALLBACK[h % TL_FALLBACK.length];
+}
 function fitFont(ctx, text, weight, size, avail, min){
   var fam = "Readex, Cairo, sans-serif";
   var fs = size;
@@ -552,7 +559,9 @@ function drawReport(res){
   var cv = el("cv"), ctx = cv.getContext("2d");
   var W = 1080, P = 44;
   var nameRow = 104, areaRow = 88;
-  var headerH = 272, kpiH = 236, secH = 70;
+  var legends = [];
+  res.byName.forEach(function(n){ if(n.tl && legends.indexOf(n.tl)<0) legends.push(n.tl); });
+  var headerH = 272 + (legends.length? 58 : 0), kpiH = 250, secH = 70;
   var H = headerH + kpiH + 30 + secH + res.byArea.length*areaRow + 34 + secH + res.byName.length*nameRow + 130;
   var scale = 2;
   cv.width = W*scale; cv.height = H*scale;
@@ -581,9 +590,20 @@ function drawReport(res){
   /* teal underline */
   ctx.fillStyle = "#f47920"; rr(ctx, W-P-150, 212, 150, 7, 3.5); ctx.fill();
 
+  if(legends.length){
+    var lx = W-P, ly = 262;
+    ctx.font = "700 20px Readex, Cairo, sans-serif"; ctx.textAlign = "right";
+    legends.forEach(function(tl){
+      var label = "\u25CF " + tl;
+      ctx.fillStyle = tlColor(tl);
+      ctx.fillText(label, lx, ly);
+      lx -= ctx.measureText(label).width + 26;
+    });
+  }
+
   /* KPI cards */
   y = headerH;
-  var cw = (W - P*2 - 18)/2, ch = 116, gap = 18;
+  var cw = (W - P*2 - 18)/2, ch = 128, gap = 18;
   var cards = [
     {l:L(t("total"),"TOTAL SALES"), v:fmt(res.total), s:"EGP", c:"#e9f1f8"},
     {l:L(t("first")+" · 1st","1st TRANSACTION"), v:fmt(res.first), s:pct(res.total?res.first/res.total*100:0), c:"#12b3c4"},
@@ -596,11 +616,11 @@ function drawReport(res){
     ctx.fillStyle = "#111f2f"; ctx.strokeStyle = "#21384d"; ctx.lineWidth = 1.5;
     rr(ctx,cx,cy,cw,ch,16); ctx.fill(); ctx.stroke();
     ctx.textAlign = "right"; ctx.direction = "rtl"; ctx.fillStyle = "#93a8bd"; ctx.font = "700 22px Readex, Cairo, sans-serif";
-    ctx.fillText(cards[i].l, cx+cw-18, cy+40);
-    ctx.fillStyle = cards[i].c; ctx.font = "800 42px Readex, Cairo, sans-serif";
-    txt(ctx, cards[i].v, cx+cw-18, cy+92, "right", "ltr");
-    ctx.fillStyle = "#93a8bd"; ctx.font = "700 20px Readex, Cairo, sans-serif";
-    txt(ctx, cards[i].s, cx+18, cy+92, "left", "ltr");
+    ctx.fillText(cards[i].l, cx+cw-18, cy+42);
+    ctx.fillStyle = cards[i].c; ctx.font = "800 54px Readex, Cairo, sans-serif";
+    txt(ctx, cards[i].v, cx+cw-18, cy+100, "right", "ltr");
+    ctx.fillStyle = "#93a8bd"; ctx.font = "700 22px Readex, Cairo, sans-serif";
+    txt(ctx, cards[i].s, cx+18, cy+100, "left", "ltr");
   }
   y = headerH + 2*ch + gap + 34;
 
@@ -614,14 +634,14 @@ function drawReport(res){
   res.byArea.forEach(function(a){
     ctx.fillStyle = "rgba(22,40,58,.75)"; rr(ctx,P,y,W-P*2,areaRow-10,14); ctx.fill();
     ctx.fillStyle = "#e9f1f8";
-    fitFont(ctx, a.area, "700", 28, (W-P-18)-(P+520), 14);
+    fitFont(ctx, a.area, "700", 28, (W-P-18)-(P+560), 14);
     txt(ctx, a.area, W-P-18, y+36, "right", "rtl");
-    ctx.fillStyle = "#e9f1f8"; ctx.font = "800 32px Readex, Cairo, sans-serif";
-    txt(ctx, fmt(a.total), P+18, y+37, "left", "ltr");
+    ctx.fillStyle = "#e9f1f8"; ctx.font = "800 40px Readex, Cairo, sans-serif";
+    txt(ctx, fmt(a.total), P+18, y+40, "left", "ltr");
     ctx.fillStyle = "#93a8bd"; ctx.font = "700 22px Readex, Cairo, sans-serif";
-    txt(ctx, pct(a.share), P+320, y+36, "right", "ltr");
-    txt(ctx, fmt(a.repCount), P+500, y+36, "right", "ltr");
-    txt(ctx, L(t("rep"), "reps"), P+452, y+36, "right", "rtl");
+    txt(ctx, pct(a.share), P+352, y+36, "right", "ltr");
+    txt(ctx, fmt(a.repCount), P+520, y+36, "right", "ltr");
+    txt(ctx, L(t("rep"), "reps"), P+472, y+36, "right", "rtl");
     var bw = maxArea? (W-P*2-36) * (a.total/maxArea) : 0;
     ctx.fillStyle = "#0e3a44"; rr(ctx,P+18,y+50,W-P*2-36,9,4.5); ctx.fill();
     ctx.fillStyle = "#12b3c4"; rr(ctx, W-P-18-bw, y+50, bw, 9, 4.5); ctx.fill();
@@ -647,14 +667,25 @@ function drawReport(res){
     var sub2 = [];
     if(n.tl) sub2.push(n.tl);
     if(n.gov) sub2.push(n.gov);
-    if(sub2.length){ ctx.fillStyle = "#8fa6bb";
-      var subTxt = sub2.join("  ·  ");
-      fitFont(ctx, subTxt, "600", 20, availName, 13);
-      ctx.fillText(subTxt, W-P-58, y+68); }
-    ctx.fillStyle = "#e9f1f8"; ctx.font = "800 30px Readex, Cairo, sans-serif";
-    txt(ctx, fmt(n.total), P+16, y+38, "left", "ltr");
-    ctx.fillStyle = "#93a8bd"; ctx.font = "700 21px Readex, Cairo, sans-serif";
-    txt(ctx, pct(n.share), P+16, y+68, "left", "ltr");
+    if(n.tl){
+      ctx.textAlign = "right"; ctx.direction = "rtl";
+      ctx.fillStyle = tlColor(n.tl); ctx.font = "700 21px Readex, Cairo, sans-serif";
+      var tlTxt = n.tl;
+      if(ctx.measureText(tlTxt).width > availName - 70) fitFont(ctx, tlTxt, "700", 21, availName - 70, 13);
+      ctx.fillText(tlTxt, W-P-58, y+70);
+      var wTL = ctx.measureText(tlTxt).width;
+      if(n.gov){
+        ctx.fillStyle = "#8fa6bb"; ctx.font = "600 19px Readex, Cairo, sans-serif";
+        ctx.fillText("\u00B7 " + n.gov, W-P-58-wTL-10, y+70);
+      }
+    } else if(n.gov){
+      ctx.fillStyle = "#8fa6bb"; ctx.font = "600 19px Readex, Cairo, sans-serif";
+      ctx.textAlign = "right"; ctx.fillText(n.gov, W-P-58, y+70);
+    }
+    ctx.fillStyle = "#e9f1f8"; ctx.font = "800 37px Readex, Cairo, sans-serif";
+    txt(ctx, fmt(n.total), P+16, y+40, "left", "ltr");
+    ctx.fillStyle = "#93a8bd"; ctx.font = "700 22px Readex, Cairo, sans-serif";
+    txt(ctx, pct(n.share), P+16, y+70, "left", "ltr");
     var bw2 = maxName? (W-P*2-360) * (n.total/maxName) : 0;
     ctx.fillStyle = "#16283a"; rr(ctx,P+140,y+78,W-P*2-360,8,4); ctx.fill();
     ctx.fillStyle = i===0? "#f47920":"#12b3c4"; rr(ctx, W-P-58-bw2, y+78, bw2, 8, 4); ctx.fill();
