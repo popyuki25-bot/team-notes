@@ -579,7 +579,7 @@ function render(){
   el("tagAreaCount").textContent = fmt(res.byArea.length);
   el("tbArea").innerHTML = res.byArea.map(function(a){
     return '<tr><td><div class="nm">'+esc(a.area)+'</div><div class="bar"><i style="width:'+Math.max(2,a.share)+'%"></i></div></td>'+
-      '<td class="n">'+fmt(a.total)+'</td><td class="n">'+fmt(a.inc)+'</td><td class="n">'+fmt(a.repCount)+'</td><td class="n">'+pct(a.share)+'</td></tr>';
+      '<td class="n">'+fmt(a.total)+'</td><td class="n">'+fmt(a.inc)+'</td><td class="n">'+fmt(a.reps)+'</td><td class="n">'+pct(a.share)+'</td></tr>';
   }).join("") || '<tr><td colspan="5" class="empty">'+esc(t("noData"))+'</td></tr>';
 
   /* by name */
