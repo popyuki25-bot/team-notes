@@ -133,6 +133,10 @@ details ol{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:var(-
         <input type="file" id="inHc" accept=".xlsx,.xls,.csv">
       </div>
     </div>
+    <div class="chips" style="margin-top:10px" id="incOpts">
+      <button class="chip or" id="btnRefund" aria-pressed="false" data-t="exRef">استثناء Refunded = 1</button>
+      <span class="small mut" id="incNote" style="font-size:12px"></span>
+    </div>
     <div class="chips" style="margin-top:10px">
       <span class="pill hidden" id="hcSaved">HC محفوظ على الجهاز</span>
       <button class="chip or hidden" id="btnClearHc" data-t="clearHc">مسح الـ HC المحفوظ</button>
@@ -210,7 +214,8 @@ var TXT = {
     title:"الترانزاكشن الأول والتاني", sub:"First & Second Card Transaction · Aman Outdoor",
     upTitle:"1 · ارفع الملفات", dzTx:"شيت الترانزاكشن", dzTxHint:"First & Second Card Transaction · xlsx / xls / csv",
     dzHc:"شيت الـ HC", dzHcHint:"الروستر: HRID · Name · Region · Area", clearHc:"مسح الـ HC المحفوظ",
-    dzInc:"شيت الإضافة (اختياري)", dzIncHint:"First Trx after Increase · Total Sales without Admin Fees + Upg request by Hrid + Hrid",
+    dzInc:"شيت الإضافة (اختياري)", dzIncHint:"First Trx after Increase · Total_sales_without_adminfees + hrid",
+    exRef:"استثناء Refunded = 1", incNote:"الكل: {a} · بدون المسترد: {b} ({r} صف مسترد = {s})",
     kInc:"الزيادة", kTrx:"عدد الترانزاكشن", thInc:"الزيادة", incOnly:"زيادة بس",
     reconOk:"مجموع الموظفين مطابق للشيتين", reconBad:"فرق في الإجمالي: {v} — مجموع الموظفين {a} والمتوقع {b}",
     incTag:"+ إضافة",
@@ -235,7 +240,8 @@ var TXT = {
     title:"First & Second Transaction", sub:"Card transactions · Aman Outdoor",
     upTitle:"1 · Upload the files", dzTx:"Transaction sheet", dzTxHint:"First & Second Card Transaction · xlsx / xls / csv",
     dzHc:"HC sheet", dzHcHint:"Roster: HRID · Name · Region · Area", clearHc:"Clear saved HC",
-    dzInc:"Increase sheet (optional)", dzIncHint:"First Trx after Increase · Total Sales without Admin Fees + Upg request by Hrid + Hrid",
+    dzInc:"Increase sheet (optional)", dzIncHint:"First Trx after Increase · Total_sales_without_adminfees + hrid",
+    exRef:"Exclude Refunded = 1", incNote:"All: {a} · without refunds: {b} ({r} refunded rows = {s})",
     kInc:"INCREASE", kTrx:"TRANSACTIONS", thInc:"Increase", incOnly:"increase only",
     reconOk:"Employee total matches both sheets", reconBad:"Total mismatch: {v} — employees {a}, expected {b}",
     incTag:"+ increase",
@@ -268,7 +274,7 @@ function applyLang(){
 }
 
 /* ---------------- state ---------------- */
-var S = { tx:null, hc:null, region:"ALL", area:"ALL", res:null };
+var S = { tx:null, hc:null, inc:null, incEx:false, region:"ALL", area:"ALL", res:null };
 var design = "A";
 var theme = "light";
 var HC_KEY = "fst_hc_v2";
@@ -385,23 +391,28 @@ function parseInc(wb){
   if(!rows.length) throw new Error("empty");
   var headers = Object.keys(rows[0]);
   var cHr = findCol(headers, ["Hrid","HRID","HR ID","HR_ID"]);
-  var cTot = findCol(headers, ["Total Sales without Admin Fees","Total_Sales_without_AdminFees","Total_Sales_without_AdminFee"]);
-  var cUpg = findCol(headers, ["Upg request by Hrid","Upg_Request_by_Hrid","Upg request","Upg_Request","Upg"]);
-  if(!cHr) throw new Error(t("missCols").replace("{c}","Hrid"));
-  if(!cTot && !cUpg) throw new Error(t("missCols").replace("{c}","Total Sales without Admin Fees / Upg request by Hrid"));
-  var map = {}, total = 0, rowsUsed = 0;
+  var cTot = findCol(headers, ["Total Sales without Admin Fees","Total_Sales_without_AdminFees","Total_sales_without_adminfees","Total_Sales_without_AdminFee"]);
+  var cRef = findCol(headers, ["Refunded","Refund"]);
+  if(!cHr) throw new Error(t("missCols").replace("{c}","hrid"));
+  if(!cTot) throw new Error(t("missCols").replace("{c}","Total_sales_without_adminfees"));
+  var mapAll = {}, mapEx = {}, total = 0, totalEx = 0, used = 0;
+  var refRows = 0, refSum = 0;
   for(var i=0;i<rows.length;i++){
     var r = rows[i];
     var k = hridKey(r[cHr]);
     if(!k || k==="0") continue;
-    var t1 = cTot? num(r[cTot]) : 0;
-    var u1 = cUpg? num(r[cUpg]) : 0;
-    var sum = t1 + u1;
-    if(!map[k]) map[k] = {total:0, upg:0, sum:0};
-    map[k].total += t1; map[k].upg += u1; map[k].sum += sum;
-    total += sum; rowsUsed++;
+    var v = num(r[cTot]);
+    var isRef = cRef? (Number(r[cRef])===1 || String(r[cRef]).trim().toLowerCase()==="1") : false;
+    if(!mapAll[k]) mapAll[k] = 0;
+    mapAll[k] += v; total += v; used++;
+    if(isRef){ refRows++; refSum += v; }
+    else {
+      if(!mapEx[k]) mapEx[k] = 0;
+      mapEx[k] += v; totalEx += v;
+    }
   }
-  return {map:map, total:total, rows:rowsUsed};
+  return {mapAll:mapAll, mapEx:mapEx, total:total, totalEx:totalEx, rows:used,
+          refundedRows:refRows, refundedSum:refSum, hrids:Object.keys(mapAll).length};
 }
 
 /* ---------------- compute ---------------- */
@@ -430,9 +441,10 @@ function compute(){
     if(!e.known) unkTotal += r.v;
   }
   if(S.inc){
-    Object.keys(S.inc.map).forEach(function(k){
+    var incMap = S.incEx? S.inc.mapEx : S.inc.mapAll;
+    Object.keys(incMap).forEach(function(k){
       var ee = touch(k);
-      var add = S.inc.map[k].sum;
+      var add = incMap[k];
       ee.inc += add;
       if(!ee.known) unkTotal += add;
     });
@@ -470,7 +482,7 @@ function compute(){
 
   var grandAll = 0;
   all.forEach(function(x){ grandAll += x.grand; });
-  var expected = tx.totalAll + (S.inc? S.inc.total : 0);
+  var expected = tx.totalAll + (S.inc? (S.incEx? S.inc.totalEx : S.inc.total) : 0);
 
   return {
     total:total, first:first, second:second, incTotal:incSum, txTotal:txSum,
@@ -982,7 +994,9 @@ function handleInc(file){
   readFile(file).then(function(wb){
     var parsed = parseInc(wb);
     S.inc = parsed; S.incFileName = file.name;
-    setDropState("dzInc","fnInc", file.name + " · " + fmt(parsed.rows) + " " + (lang==="ar"?"صف":"rows"));
+    setDropState("dzInc","fnInc", file.name + " · " + fmt(parsed.rows) + " " + (lang==="ar"?"صف":"rows") + " · " + fmt(parsed.hrids) + " HRID");
+    var n = el("incNote");
+    if(n) n.textContent = t("incNote").replace("{a}", fmt(parsed.total)).replace("{b}", fmt(parsed.totalEx)).replace("{r}", fmt(parsed.refundedRows)).replace("{s}", fmt(parsed.refundedSum));
     render();
   }).catch(function(e){
     setDropState("dzInc","fnInc", "", (e && e.message && e.message!=="empty" && e.message!=="read")? e.message : t("badFile"));
@@ -1054,6 +1068,12 @@ if(dch){ dch.addEventListener("click", function(ev){
     [].forEach.call(dch.querySelectorAll("button[data-t]"), function(x){ x.setAttribute("aria-pressed", x.getAttribute("data-t")===theme? "true":"false"); });
   } else { return; }
   if(S.res) drawReport(S.res);
+}); }
+var bref = el("btnRefund");
+if(bref){ bref.addEventListener("click", function(){
+  S.incEx = !S.incEx;
+  bref.setAttribute("aria-pressed", S.incEx? "true":"false");
+  if(S.res || S.tx) render();
 }); }
 el("btnPng").onclick = downloadPng;
 el("btnXls").onclick = downloadXls;
