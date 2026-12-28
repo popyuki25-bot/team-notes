@@ -535,6 +535,13 @@ function rr(ctx,x,y,w,h,r){
   ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
 }
 function L(ar, en){ return lang==="ar"? ar : en; }
+function fitFont(ctx, text, weight, size, avail, min){
+  var fam = "Readex, Cairo, sans-serif";
+  var fs = size;
+  ctx.font = weight+" "+fs+"px "+fam;
+  while(fs > min && ctx.measureText(text).width > avail){ fs -= 1; ctx.font = weight+" "+fs+"px "+fam; }
+  return fs;
+}
 function txt(ctx, str, x, y, align, dir){
   ctx.textAlign = align || "right";
   ctx.direction = dir || "rtl";
@@ -606,7 +613,8 @@ function drawReport(res){
   var maxArea = res.byArea.length? res.byArea[0].total : 0;
   res.byArea.forEach(function(a){
     ctx.fillStyle = "rgba(22,40,58,.75)"; rr(ctx,P,y,W-P*2,areaRow-10,14); ctx.fill();
-    ctx.fillStyle = "#e9f1f8"; ctx.font = "700 28px Readex, Cairo, sans-serif";
+    ctx.fillStyle = "#e9f1f8";
+    fitFont(ctx, a.area, "700", 28, (W-P-18)-(P+520), 14);
     txt(ctx, a.area, W-P-18, y+36, "right", "rtl");
     ctx.fillStyle = "#e9f1f8"; ctx.font = "800 32px Readex, Cairo, sans-serif";
     txt(ctx, fmt(a.total), P+18, y+37, "left", "ltr");
@@ -632,14 +640,17 @@ function drawReport(res){
     ctx.textAlign = "right"; ctx.direction = "rtl";
     ctx.fillStyle = i<3? "#f47920":"#93a8bd"; ctx.font = "800 24px Readex, Cairo, sans-serif";
     ctx.fillText(String(i+1), W-P-14, y+40);
-    ctx.fillStyle = "#e9f1f8"; ctx.font = "700 27px Readex, Cairo, sans-serif";
-    var nm = n.name.length>34? n.name.slice(0,33)+"…" : n.name;
-    ctx.fillText(nm, W-P-58, y+38);
+    var availName = (W-P-58) - (P+215);
+    ctx.fillStyle = "#e9f1f8";
+    fitFont(ctx, n.name, "700", 27, availName, 14);
+    ctx.fillText(n.name, W-P-58, y+38);
     var sub2 = [];
     if(n.tl) sub2.push(n.tl);
     if(n.gov) sub2.push(n.gov);
-    if(sub2.length){ ctx.fillStyle = "#8fa6bb"; ctx.font = "600 20px Readex, Cairo, sans-serif";
-      ctx.fillText(sub2.join("  ·  "), W-P-58, y+68); }
+    if(sub2.length){ ctx.fillStyle = "#8fa6bb";
+      var subTxt = sub2.join("  ·  ");
+      fitFont(ctx, subTxt, "600", 20, availName, 13);
+      ctx.fillText(subTxt, W-P-58, y+68); }
     ctx.fillStyle = "#e9f1f8"; ctx.font = "800 30px Readex, Cairo, sans-serif";
     txt(ctx, fmt(n.total), P+16, y+38, "left", "ltr");
     ctx.fillStyle = "#93a8bd"; ctx.font = "700 21px Readex, Cairo, sans-serif";
