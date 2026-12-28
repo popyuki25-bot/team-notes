@@ -248,7 +248,7 @@ function applyLang(){
 
 /* ---------------- state ---------------- */
 var S = { tx:null, hc:null, region:"ALL", area:"ALL", res:null };
-var HC_KEY = "fst_hc_v1";
+var HC_KEY = "fst_hc_v2";
 
 /* ---------------- helpers ---------------- */
 function normKey(s){ return String(s==null?"":s).toLowerCase().replace(/[\s_\-\/\.\(\)#:]+/g,""); }
@@ -613,7 +613,7 @@ function drawReport(res){
     ctx.fillStyle = "#93a8bd"; ctx.font = "700 22px Readex, Cairo, sans-serif";
     txt(ctx, pct(a.share), P+320, y+36, "right", "ltr");
     txt(ctx, fmt(a.repCount), P+500, y+36, "right", "ltr");
-    txt(ctx, L(t("rep"), "reps"), P+472, y+36, "right", "rtl");
+    txt(ctx, L(t("rep"), "reps"), P+452, y+36, "right", "rtl");
     var bw = maxArea? (W-P*2-36) * (a.total/maxArea) : 0;
     ctx.fillStyle = "#0e3a44"; rr(ctx,P+18,y+50,W-P*2-36,9,4.5); ctx.fill();
     ctx.fillStyle = "#12b3c4"; rr(ctx, W-P-18-bw, y+50, bw, 9, 4.5); ctx.fill();
@@ -705,6 +705,7 @@ function loadSavedHc(){
     if(!raw) return;
     var o = JSON.parse(raw);
     if(!o || !o.list || !o.list.length) return;
+    if(!o.list[0] || o.list[0].gov === undefined) return;
     var map = {}; o.list.forEach(function(r){ map[r.hrid]=r; });
     S.hc = {map:map, list:o.list};
     el("hcSaved").classList.remove("hidden"); el("btnClearHc").classList.remove("hidden");
