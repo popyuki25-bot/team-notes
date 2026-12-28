@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>الترانزاكشن الأول والتاني</title>
+<meta name="theme-color" content="#0a1622">
+<meta name="description" content="ارفع شيت الترانزاكشن والـ HC، اختار المنطقة، واطلع صورة احترافية بالـ pivot بالاسم وبالأريا.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312b3c4'/%3E%3Cpath d='M12 46V20h6l7 14 7-14h6v26h-6V31l-7 13-7-13v15z' fill='%23052229'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:'Readex';src:url('../readex-ar.woff2') format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF;}
+@font-face{font-family:'Readex';src:url('../readex-lat.woff2') format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F;}
+:root{
+  --bg:#0a1622; --bg2:#0b1a2b; --card:#111f2f; --card2:#16283a; --ink:#e9f1f8; --mut:#93a8bd;
+  --line:#21384d; --teal:#12b3c4; --tealb:#0e3a44; --or:#f47920; --orb:#3a2410; --navy:#0b2545;
+  --ok:#37c98a; --okb:#0f3325; --bad:#ff7a70; --badb:#3b1715;
+  --sh:0 10px 30px rgba(0,0,0,.28); --r:16px;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;padding:0}
+body{background:radial-gradient(1200px 600px at 100% -10%,rgba(18,179,196,.10),transparent 60%),var(--bg);
+  color:var(--ink);font:15px/1.6 Readex,Cairo,"Segoe UI",Tahoma,sans-serif;-webkit-text-size-adjust:100%;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.w{max-width:1100px;margin:0 auto;padding:0 14px}
+.hd{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hd .row{display:flex;align-items:center;gap:10px;padding:10px 0 8px}
+.logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(150deg,var(--teal),#0b6d78);display:grid;place-items:center;font-weight:800;color:#03222a;flex:0 0 auto;font-size:17px}
+.hd h1{font-size:16px;margin:0;font-weight:800;line-height:1.25}
+.hd .sub{font-size:11.5px;color:var(--mut);line-height:1.3}
+.sp{flex:1}
+.icb{min-width:44px;height:40px;border-radius:11px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;font-weight:800;font-size:13px;padding:0 10px}
+.icb:active{transform:scale(.97)}
+main{padding:12px 0 44px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--sh)}
+.card+.card{margin-top:10px}
+h2{font-size:15.5px;margin:0 0 10px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h2 .tag{font-size:11px;font-weight:700;color:var(--mut);background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.mut{color:var(--mut)}
+.sm{font-size:12.5px}
+.xs{font-size:11.5px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:16px 12px;text-align:center;cursor:pointer;background:var(--card2);transition:.15s}
+.drop:active,.drop.hot{border-color:var(--teal);background:var(--tealb)}
+.drop b{display:block;font-size:15px;margin-bottom:2px}
+.drop .hint{font-size:12px;color:var(--mut)}
+.drop.ok{border-style:solid;border-color:var(--ok);background:var(--okb)}
+.drop .fn{font-size:12.5px;font-weight:800;color:var(--ok);margin-top:6px;word-break:break-word}
+.drop .er{font-size:12.5px;font-weight:800;color:var(--bad);margin-top:6px}
+.grid2{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:680px){.grid2{grid-template-columns:1fr 1fr}}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:680px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:var(--card2);border:1px solid var(--line);border-radius:13px;padding:10px 11px}
+.kpi .l{font-size:11.5px;color:var(--mut);font-weight:700;line-height:1.3}
+.kpi .v{font-size:22px;font-weight:800;margin-top:2px;letter-spacing:-.5px;direction:ltr;text-align:right}
+.kpi .s{font-size:11.5px;color:var(--mut);margin-top:1px}
+.kpi.or .v{color:var(--or)} .kpi.te .v{color:var(--teal)} .kpi.ok .v{color:var(--ok)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{background:var(--tealb);color:var(--teal);border:1px solid color-mix(in srgb,var(--teal) 35%,transparent);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:800;cursor:pointer;min-height:38px}
+.chip[aria-pressed=true]{background:var(--teal);color:#04222a;border-color:var(--teal)}
+.chip.or{background:var(--orb);color:var(--or);border-color:color-mix(in srgb,var(--or) 35%,transparent)}
+.chip.or[aria-pressed=true]{background:var(--or);color:#2a1500;border-color:var(--or)}
+select,input[type=text]{min-height:44px;padding:6px 10px;border:1.5px solid var(--line);border-radius:11px;background:var(--card2);font-size:15px;width:100%}
+select:focus,input:focus{outline:2px solid var(--teal);outline-offset:1px}
+label.fl{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--mut);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{font-size:11px;color:var(--mut);text-align:right;font-weight:700;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 6px;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:left;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:800}
+.rk{width:26px;height:26px;border-radius:9px;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--mut)}
+.rk.top{background:var(--orb);border-color:color-mix(in srgb,var(--or) 45%,transparent);color:var(--or)}
+.nm{font-weight:700;line-height:1.25}
+.nm small{display:block;font-weight:600;color:var(--mut);font-size:11px;margin-top:2px;direction:ltr;text-align:right}
+.bar{height:6px;border-radius:99px;background:var(--card2);overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--teal),#0b6d78)}
+.bar i.or{background:linear-gradient(90deg,var(--or),#a8490a)}
+.btn{border:0;border-radius:13px;padding:13px 16px;font-weight:800;font-size:15px;cursor:pointer;min-height:48px;width:100%}
+.btn.p{background:linear-gradient(160deg,var(--teal),#0b6d78);color:#04222a}
+.btn.o{background:linear-gradient(160deg,var(--or),#c25a10);color:#2a1500}
+.btn.g{background:var(--card2);border:1px solid var(--line);color:var(--ink)}
+.btn:active{transform:scale(.99)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.warn{background:var(--orb);border:1px solid color-mix(in srgb,var(--or) 40%,transparent);color:#ffd9b8;border-radius:13px;padding:10px 12px;font-size:12.5px;line-height:1.5}
+.warn b{color:var(--or)}
+canvas{width:100%;height:auto;display:block;border-radius:14px;border:1px solid var(--line);background:#0a1622}
+details{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+details summary{cursor:pointer;font-weight:800;font-size:13.5px}
+details ol{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:var(--mut);line-height:1.8}
+.empty{color:var(--mut);font-size:13px;text-align:center;padding:18px 6px}
+.pill{display:inline-flex;align-items:center;gap:5px;background:var(--okb);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:800}
+.hidden{display:none!important}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<header class="hd">
+  <div class="w row">
+    <span class="logo">M</span>
+    <div style="flex:1">
+      <h1 data-t="title">الترانزاكشن الأول والتاني</h1>
+      <div class="sub" data-t="sub">First &amp; Second Card Transaction · Aman Outdoor</div>
+    </div>
+    <button class="icb" id="langBtn">EN</button>
+  </div>
+</header>
+
+<main class="w">
+
+  <section class="card">
+    <h2><span data-t="upTitle">1 · ارفع الملفات</span></h2>
+    <div class="grid2">
+      <div class="drop" id="dzTx">
+        <b data-t="dzTx">شيت الترانزاكشن</b>
+        <div class="hint" data-t="dzTxHint">First &amp; Second Card Transaction · xlsx / xls / csv</div>
+        <div class="fn hidden" id="fnTx"></div>
+        <input type="file" id="inTx" accept=".xlsx,.xls,.csv" class="hidden">
+      </div>
+      <div class="drop" id="dzHc">
+        <b data-t="dzHc">شيت الـ HC</b>
+        <div class="hint" data-t="dzHcHint">الروستر: HRID · Name · Region · Area</div>
+        <div class="fn hidden" id="fnHc"></div>
+        <input type="file" id="inHc" accept=".xlsx,.xls,.csv" class="hidden">
+      </div>
+    </div>
+    <div class="chips" style="margin-top:10px">
+      <span class="pill hidden" id="hcSaved">HC محفوظ على الجهاز</span>
+      <button class="chip or hidden" id="btnClearHc" data-t="clearHc">مسح الـ HC المحفوظ</button>
+    </div>
+    <details style="margin-top:10px">
+      <summary data-t="how">إيه اللي بيتعمل في الشيت؟</summary>
+      <ol>
+        <li data-t="how1">فلتر Row_Number = 1 و 2 (الترانزاكشن الأول والتاني على الكارت).</li>
+        <li data-t="how2">ناخد HRID + Total_Sales_without_AdminFees.</li>
+        <li data-t="how3">VLOOKUP للـ Name وللـ Region/Area من الـ HC على الـ HRID.</li>
+        <li data-t="how4">Pivot بالاسم، وPivot تاني بالأريا — وتطلع صورة + Excel.</li>
+      </ol>
+    </details>
+  </section>
+
+  <section class="card hidden" id="cardFilters">
+    <h2><span data-t="fTitle">2 · اختار المنطقة</span> <span class="tag" id="tagRows"></span></h2>
+    <div class="chips" id="regionChips"></div>
+    <div style="margin-top:10px">
+      <label class="fl"><span data-t="areaLbl">الأريا</span>
+        <select id="selArea"></select>
+      </label>
+    </div>
+  </section>
+
+  <section class="card hidden" id="cardWarn">
+    <div class="warn" id="warnBox"></div>
+  </section>
+
+  <section class="card hidden" id="cardKpi">
+    <h2><span data-t="kTitle">3 · النتيجة</span> <span class="tag" id="tagPeriod"></span></h2>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <section class="card hidden" id="cardArea">
+    <h2><span data-t="byArea">Pivot بالأريا</span> <span class="tag" id="tagAreaCount"></span></h2>
+    <table><thead><tr>
+      <th data-t="thArea">الأريا</th><th class="n" data-t="thTotal">الإجمالي</th><th class="n" data-t="thReps">موظفين</th><th class="n" data-t="thShare">النصيب</th>
+    </tr></thead><tbody id="tbArea"></tbody></table>
+  </section>
+
+  <section class="card hidden" id="cardName">
+    <h2><span data-t="byName">Pivot بالاسم</span> <span class="tag" id="tagNameCount"></span></h2>
+    <table><thead><tr>
+      <th style="width:34px">#</th><th data-t="thName">الاسم</th><th class="n" data-t="thTotal2">الإجمالي</th><th class="n" data-t="thShare2">النصيب</th>
+    </tr></thead><tbody id="tbName"></tbody></table>
+  </section>
+
+  <section class="card hidden" id="cardImg">
+    <h2><span data-t="imgTitle">4 · الصورة</span> <span class="tag" data-t="imgTag">جاهزة للواتس</span></h2>
+    <canvas id="cv"></canvas>
+    <div class="acts">
+      <button class="btn p" id="btnPng" data-t="dlPng">تحميل الصورة</button>
+      <button class="btn o" id="btnXls" data-t="dlXls">تحميل Excel</button>
+    </div>
+  </section>
+
+</main>
+
+<script src="../sales-dashboard/xlsx.full.min.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ---------------- i18n ---------------- */
+var TXT = {
+  ar:{
+    title:"الترانزاكشن الأول والتاني", sub:"First & Second Card Transaction · Aman Outdoor",
+    upTitle:"1 · ارفع الملفات", dzTx:"شيت الترانزاكشن", dzTxHint:"First & Second Card Transaction · xlsx / xls / csv",
+    dzHc:"شيت الـ HC", dzHcHint:"الروستر: HRID · Name · Region · Area", clearHc:"مسح الـ HC المحفوظ",
+    how:"إيه اللي بيتعمل في الشيت؟", how1:"فلتر Row_Number = 1 و 2 (الترانزاكشن الأول والتاني على الكارت).",
+    how2:"ناخد HRID + Total_Sales_without_AdminFees.", how3:"VLOOKUP للـ Name وللـ Region/Area من الـ HC على الـ HRID.",
+    how4:"Pivot بالاسم، وPivot تاني بالأريا — وتطلع صورة + Excel.",
+    fTitle:"2 · اختار المنطقة", areaLbl:"الأريا", allAreas:"كل الأريا", allRegions:"كل المناطق",
+    kTitle:"3 · النتيجة", total:"إجمالي المبيعات", first:"الترانزاكشن الأول", second:"الترانزاكشن التاني",
+    secondShare:"نسبة التاني", reps:"موظفين باعوا", trx:"عدد الترانزاكشن",
+    byArea:"Pivot بالأريا", byName:"Pivot بالاسم",
+    thArea:"الأريا", thTotal:"الإجمالي", thReps:"موظفين", thShare:"النصيب", thName:"الاسم", thTotal2:"الإجمالي", thShare2:"النصيب",
+    imgTitle:"4 · الصورة", imgTag:"جاهزة للواتس", dlPng:"تحميل الصورة", dlXls:"تحميل Excel",
+    rows:"صف", trxRows:"ترانزاكشن", noData:"مفيش بيانات للمنطقة دي.",
+    warnUnmatched:"<b>{n} موظف</b> في الشيت مش موجودين في الـ HC ({ids}) — مبيعاتهم ({v}) متحسبة تحت «غير معروف». راجع الـ HC أو الـ HRID.",
+    noHc:"مفيش HC — الأسماء والأريا مش هتظهر. ارفع شيت الـ HC.",
+    loadHc:"HC محفوظ على الجهاز", badFile:"الملف مش مقروء أو الأعمدة مش مفهومة.",
+    missCols:"ناقص عمود: {c}",
+    rep:"موظف", unk:"غير معروف", noArea:"بدون أريا", period:"الفترة", upd:"اتعملت",
+    inImage:"إجمالي مبيعات الترانزاكشن الأول والتاني", byAreaCap:"التوزيع بالأريا", byNameCap:"الترتيب بالاسم"
+  },
+  en:{
+    title:"First & Second Transaction", sub:"Card transactions · Aman Outdoor",
+    upTitle:"1 · Upload the files", dzTx:"Transaction sheet", dzTxHint:"First & Second Card Transaction · xlsx / xls / csv",
+    dzHc:"HC sheet", dzHcHint:"Roster: HRID · Name · Region · Area", clearHc:"Clear saved HC",
+    how:"What the sheet does", how1:"Filter Row_Number = 1 and 2 (first and second transaction on the card).",
+    how2:"Take HRID + Total_Sales_without_AdminFees.", how3:"VLOOKUP Name and Region/Area from the HC by HRID.",
+    how4:"Pivot by name and by area — then an image and Excel.",
+    fTitle:"2 · Pick the region", areaLbl:"Area", allAreas:"All areas", allRegions:"All regions",
+    kTitle:"3 · Result", total:"Total sales", first:"First transaction", second:"Second transaction",
+    secondShare:"2nd share", reps:"Reps who sold", trx:"Transactions",
+    byArea:"Pivot by area", byName:"Pivot by name",
+    thArea:"Area", thTotal:"Total", thReps:"Reps", thShare:"Share", thName:"Name", thTotal2:"Total", thShare2:"Share",
+    imgTitle:"4 · Image", imgTag:"ready for WhatsApp", dlPng:"Download image", dlXls:"Download Excel",
+    rows:"rows", trxRows:"transactions", noData:"No data for this region.",
+    warnUnmatched:"<b>{n} staff</b> in the sheet are not in the HC ({ids}) — their sales ({v}) sit under “Unknown”. Check the HC or the HRID.",
+    noHc:"No HC — names and areas will not show. Upload the HC sheet.",
+    loadHc:"HC saved on this device", badFile:"File not readable or columns not recognised.",
+    missCols:"Missing column: {c}",
+    rep:"reps", unk:"Unknown", noArea:"No area", period:"Period", upd:"Generated",
+    inImage:"Sales from first and second transactions", byAreaCap:"Split by area", byNameCap:"Ranking by name"
+  }
+};
+var lang = "ar";
+function t(k){ return (TXT[lang][k]!==undefined? TXT[lang][k] : k); }
+function applyLang(){
+  document.documentElement.lang = lang; document.documentElement.dir = lang==="ar" ? "rtl":"ltr";
+  document.getElementById("langBtn").textContent = lang==="ar" ? "EN":"AR";
+  var els = document.querySelectorAll("[data-t]");
+  for(var i=0;i<els.length;i++){ var k = els[i].getAttribute("data-t"); if(TXT[lang][k]!==undefined) els[i].textContent = TXT[lang][k]; }
+  if(S.tx) render();
+}
+
+/* ---------------- state ---------------- */
+var S = { tx:null, hc:null, region:"ALL", area:"ALL", res:null };
+var HC_KEY = "fst_hc_v1";
+
+/* ---------------- helpers ---------------- */
+function normKey(s){ return String(s==null?"":s).toLowerCase().replace(/[\s_\-\/\.\(\)#:]+/g,""); }
+function findCol(headers, cands){
+  var map = headers.map(function(h){ return [normKey(h), h]; });
+  var i,j;
+  for(i=0;i<cands.length;i++){ var n = normKey(cands[i]);
+    for(j=0;j<map.length;j++){ if(map[j][0]===n) return map[j][1]; } }
+  for(i=0;i<cands.length;i++){ var n2 = normKey(cands[i]);
+    for(j=0;j<map.length;j++){ if(map[j][0].indexOf(n2)>=0 && n2.length>3) return map[j][1]; } }
+  return null;
+}
+function num(v){ if(v==null||v==="") return 0; var n = Number(String(v).replace(/[,\s]/g,"")); return isFinite(n)? n : 0; }
+function fmt(n){ return Math.round(n).toLocaleString("en-US"); }
+function fmt2(n){ return (Math.round(n*100)/100).toLocaleString("en-US"); }
+function pct(n){ return (Math.round(n*10)/10).toFixed(1)+"%"; }
+function hridKey(v){ if(v==null) return ""; var s = String(v).trim(); if(/^\d+\.0+$/.test(s)) s = s.replace(/\.0+$/,""); return s.replace(/\s/g,""); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function el(id){ return document.getElementById(id); }
+function show(id,on){ el(id).classList.toggle("hidden", !on); }
+
+function readFile(file){
+  return new Promise(function(res, rej){
+    var fr = new FileReader();
+    fr.onload = function(e){
+      try{
+        var wb = XLSX.read(new Uint8Array(e.target.result), {type:"array", cellDates:true});
+        res(wb);
+      }catch(err){ rej(err); }
+    };
+    fr.onerror = function(){ rej(new Error("read")); };
+    fr.readAsArrayBuffer(file);
+  });
+}
+function pickSheet(wb, preferred){
+  var names = wb.SheetNames || [];
+  for(var i=0;i<names.length;i++){ if(normKey(names[i])===normKey(preferred)) return wb.Sheets[names[i]]; }
+  return wb.Sheets[names[0]];
+}
+function sheetRows(ws){
+  return XLSX.utils.sheet_to_json(ws, {defval:null, raw:true});
+}
+
+/* ---------------- parse transaction ---------------- */
+function parseTx(wb){
+  var ws = pickSheet(wb, "in");
+  var rows = sheetRows(ws);
+  if(!rows.length) throw new Error("empty");
+  var headers = Object.keys(rows[0]);
+  var cRow = findCol(headers, ["Row_Number","Row No","Row.no","RowNumber","Row #","Row"]);
+  var cHr  = findCol(headers, ["HRID","HR_ID","HR ID","EmployeeHRID"]);
+  var cTot = findCol(headers, ["Total_Sales_without_AdminFees","Total_Sales_without_AdminFee","Total Sales without Admin Fees","Total_Sales_Without_Admin_Fees"]);
+  var cDate= findCol(headers, ["id_createddate","CreatedDate","TransactionDate","Date"]);
+  var cTxn = findCol(headers, ["TransactionNumber","Transaction_Number","id_id"]);
+  var missing = [];
+  if(!cHr) missing.push("HRID");
+  if(!cTot) missing.push("Total_Sales_without_AdminFees");
+  if(missing.length) throw new Error(t("missCols").replace("{c}", missing.join(", ")));
+
+  var out = [], skipped = 0, dmin = null, dmax = null, totalAll = 0;
+  for(var i=0;i<rows.length;i++){
+    var r = rows[i];
+    var rn = cRow ? Number(r[cRow]) : 1;
+    if(cRow && rn!==1 && rn!==2){ skipped++; continue; }
+    var v = num(r[cTot]);
+    var hr = hridKey(r[cHr]);
+    if(!hr || hr==="0") continue;
+    var d = cDate ? r[cDate] : null;
+    if(d instanceof Date && !isNaN(d)){ if(!dmin||d<dmin) dmin=d; if(!dmax||d>dmax) dmax=d; }
+    out.push({ rn: rn===2?2:1, hrid: hr, v: v, txn: cTxn? String(r[cTxn]) : "" });
+    totalAll += v;
+  }
+  return { rows: out, skipped: skipped, totalAll: totalAll, dmin: dmin, dmax: dmax, count: rows.length };
+}
+
+/* ---------------- parse HC ---------------- */
+function parseHc(wb){
+  var ws = pickSheet(wb, "Sheet1");
+  var rows = sheetRows(ws);
+  if(!rows.length) throw new Error("empty");
+  var headers = Object.keys(rows[0]);
+  var cHr = findCol(headers, ["HRID","HR_ID","HR ID"]);
+  var cNm = findCol(headers, ["Name","Employee Name","Name (EN)","Employee"]);
+  var cRg = findCol(headers, ["Region"]);
+  var cAr = findCol(headers, ["Area"]);
+  var cTl = findCol(headers, ["Team Leader","TeamLeader","TL"]);
+  if(!cHr || !cNm) throw new Error(t("missCols").replace("{c}", !cHr? "HRID":"Name"));
+  var map = {}, list = [];
+  for(var i=0;i<rows.length;i++){
+    var r = rows[i];
+    var k = hridKey(r[cHr]);
+    if(!k) continue;
+    var rec = {
+      hrid: k,
+      name: String(r[cNm]==null? "" : r[cNm]).replace(/\s+/g," ").trim(),
+      region: cRg? String(r[cRg]==null? "": r[cRg]).trim() : "",
+      area: cAr? String(r[cAr]==null? "": r[cAr]).trim() : "",
+      tl: cTl? String(r[cTl]==null? "": r[cTl]).trim() : ""
+    };
+    map[k] = rec; list.push(rec);
+  }
+  return { map: map, list: list };
+}
+
+/* ---------------- compute ---------------- */
+function compute(){
+  var tx = S.tx, hc = S.hc;
+  if(!tx) return null;
+  var map = hc ? hc.map : {};
+  var joined = [];
+  var unkIds = {}, unkTotal = 0, unkRows = 0;
+  for(var i=0;i<tx.rows.length;i++){
+    var r = tx.rows[i];
+    var p = map[r.hrid];
+    var rec = {
+      hrid: r.hrid, rn: r.rn, v: r.v, txn: r.txn,
+      name: p? p.name : (t("unk")+" · "+r.hrid),
+      region: p? (p.region||"") : "",
+      area: p? (p.area||"") : "",
+      known: !!p
+    };
+    if(!p){ unkIds[r.hrid]=1; unkTotal += r.v; unkRows++; }
+    joined.push(rec);
+  }
+  var inRegion = joined.filter(function(x){
+    if(S.region==="ALL") return true;
+    return x.region === S.region;
+  });
+  var filtered = inRegion.filter(function(x){ return S.area==="ALL" || x.area === S.area; });
+
+  var total=0, first=0, second=0, reps={}, cnt=filtered.length;
+  var byName = {}, byArea = {};
+  for(var j=0;j<filtered.length;j++){
+    var x = filtered[j];
+    total += x.v; if(x.rn===1) first += x.v; else second += x.v;
+    reps[x.hrid]=1;
+    var kn = x.name;
+    if(!byName[kn]) byName[kn] = {name:kn, hrid:x.hrid, total:0, first:0, second:0, count:0, area:x.area, known:x.known};
+    byName[kn].total += x.v; byName[kn].count++;
+    if(x.rn===1) byName[kn].first += x.v; else byName[kn].second += x.v;
+    var ka = normArea(x);
+    if(!byArea[ka]) byArea[ka] = {area:ka, total:0, reps:{}, count:0};
+    byArea[ka].total += x.v; byArea[ka].reps[x.hrid]=1; byArea[ka].count++;
+  }
+  var names = Object.keys(byName).map(function(k){ return byName[k]; }).sort(function(a,b){ return b.total-a.total; });
+  names.forEach(function(n){ n.share = total? n.total/total*100 : 0; });
+  var areas = Object.keys(byArea).map(function(k){ var a = byArea[k]; a.repCount = Object.keys(a.reps).length; a.share = total? a.total/total*100 : 0; return a; })
+    .sort(function(a,b){ return b.total-a.total; });
+
+  return {
+    total:total, first:first, second:second, count:cnt, reps:Object.keys(reps).length,
+    byName:names, byArea:areas,
+    regions: uniqueRegions(joined), areas: uniqueAreas(inRegion),
+    unmatched:{ count:Object.keys(unkIds).length, ids:Object.keys(unkIds), total:unkTotal, rows:unkRows },
+    region:S.region, area:S.area
+  };
+}
+function normArea(x){
+  if(!x.known) return t("unk");
+  var a = String(x.area||"").trim();
+  if(!a || a==="-" || a==="—") return t("noArea");
+  return a;
+}
+function uniqueRegions(rows){
+  var seen={}, out=[];
+  rows.forEach(function(r){ if(r.region && !seen[r.region]){ seen[r.region]=1; out.push(r.region); } });
+  return out.sort();
+}
+function uniqueAreas(rows){
+  var seen={}, out=[];
+  rows.forEach(function(r){ var a=String(r.area||"").trim(); if(a && a!=="-" && a!=="—" && !seen[a]){ seen[a]=1; out.push(a); } });
+  return out.sort();
+}
+
+/* ---------------- render ---------------- */
+function render(){
+  if(!S.tx){ return; }
+  var res = compute(); S.res = res;
+
+  show("cardFilters", true);
+  el("tagRows").textContent = fmt(S.tx.rows.length) + " " + t("trxRows") + (S.tx.skipped? " · " + fmt(S.tx.skipped) + " " + (lang==="ar"?"مستبعد":"skipped") : "");
+
+  /* region chips */
+  var rc = el("regionChips"); rc.innerHTML = "";
+  var regions = res.regions.slice();
+  if(S.hc){ /* keep HC order */ }
+  var chips = [{k:"ALL", label:t("allRegions")}].concat(regions.map(function(r){ return {k:r, label:r}; }));
+  chips.forEach(function(c){
+    var b = document.createElement("button");
+    b.className = "chip"; b.type="button"; b.textContent = c.label;
+    b.setAttribute("aria-pressed", S.region===c.k ? "true":"false");
+    b.onclick = function(){ S.region = c.k; S.area = "ALL"; render(); };
+    rc.appendChild(b);
+  });
+
+  /* area select */
+  var sa = el("selArea"); sa.innerHTML = "";
+  var oAll = document.createElement("option"); oAll.value="ALL"; oAll.textContent = t("allAreas"); sa.appendChild(oAll);
+  res.areas.forEach(function(a){
+    var o = document.createElement("option"); o.value=a; o.textContent=a; sa.appendChild(o);
+  });
+  sa.value = S.area;
+  sa.onchange = function(){ S.area = sa.value; render(); };
+
+  /* warning */
+  var w = res.unmatched;
+  if(w.count){
+    show("cardWarn", true);
+    el("warnBox").innerHTML = t("warnUnmatched")
+      .replace("{n}", w.count).replace("{ids}", esc(w.ids.slice(0,8).join(", ")))
+      .replace("{v}", fmt(w.total) + " EGP");
+  } else { show("cardWarn", false); }
+  if(!S.hc){ show("cardWarn", true); el("warnBox").innerHTML = esc(t("noHc")); }
+
+  /* KPIs */
+  show("cardKpi", true);
+  var period = "";
+  if(S.tx.dmin && S.tx.dmax){
+    period = dstr(S.tx.dmin) + " → " + dstr(S.tx.dmax);
+  }
+  el("tagPeriod").textContent = period;
+  var kp = [
+    {c:"", l:t("total"), v:fmt(res.total), s:"EGP"},
+    {c:"te", l:t("first"), v:fmt(res.first), s:pct(res.total? res.first/res.total*100:0)},
+    {c:"or", l:t("second"), v:fmt(res.second), s:pct(res.total? res.second/res.total*100:0)},
+    {c:"ok", l:t("reps"), v:fmt(res.reps), s:fmt(res.count) + " " + t("trxRows")}
+  ];
+  el("kpis").innerHTML = kp.map(function(k){
+    return '<div class="kpi '+k.c+'"><div class="l">'+esc(k.l)+'</div><div class="v">'+k.v+'</div><div class="s">'+esc(k.s)+'</div></div>';
+  }).join("");
+
+  /* by area */
+  show("cardArea", res.byArea.length>0);
+  el("tagAreaCount").textContent = fmt(res.byArea.length);
+  el("tbArea").innerHTML = res.byArea.map(function(a){
+    return '<tr><td><div class="nm">'+esc(a.area)+'</div><div class="bar"><i style="width:'+Math.max(2,a.share)+'%"></i></div></td>'+
+      '<td class="n">'+fmt(a.total)+'</td><td class="n">'+fmt(a.repCount)+'</td><td class="n">'+pct(a.share)+'</td></tr>';
+  }).join("") || '<tr><td colspan="4" class="empty">'+esc(t("noData"))+'</td></tr>';
+
+  /* by name */
+  show("cardName", res.byName.length>0);
+  el("tagNameCount").textContent = fmt(res.byName.length);
+  var max = res.byName.length? res.byName[0].total : 0;
+  el("tbName").innerHTML = res.byName.map(function(n,i){
+    var bw = max? Math.max(2, n.total/max*100) : 0;
+    return '<tr><td><div class="rk'+(i<3?" top":"")+'">'+(i+1)+'</div></td>'+
+      '<td><div class="nm">'+esc(n.name)+'<small>'+esc((n.area||t("unk")))+' · 1st '+fmt(n.first)+' · 2nd '+fmt(n.second)+' · '+fmt(n.count)+'</small></div>'+
+      '<div class="bar"><i class="'+(i===0?"or":"")+'" style="width:'+bw+'%"></i></div></td>'+
+      '<td class="n">'+fmt(n.total)+'</td><td class="n">'+pct(n.share)+'</td></tr>';
+  }).join("") || '<tr><td colspan="4" class="empty">'+esc(t("noData"))+'</td></tr>';
+
+  show("cardImg", res.byName.length>0);
+  if(res.byName.length) drawReport(res);
+}
+function dstr(d){
+  try{
+    var dd = (d instanceof Date)? d : new Date(d);
+    return dd.toLocaleDateString("en-GB",{day:"2-digit",month:"short"});
+  }catch(e){ return ""; }
+}
+
+/* ---------------- canvas image ---------------- */
+function rr(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+}
+function drawReport(res){
+  var cv = el("cv"), ctx = cv.getContext("2d");
+  var W = 1080, P = 44;
+  var nameRow = 78, areaRow = 74;
+  var headerH = 250, kpiH = 220, secH = 62;
+  var H = headerH + kpiH + 30 + secH + res.byArea.length*areaRow + 34 + secH + res.byName.length*nameRow + 130;
+  var scale = 2;
+  cv.width = W*scale; cv.height = H*scale;
+  ctx.setTransform(scale,0,0,scale,0,0);
+  ctx.direction = "rtl";
+
+  var g = ctx.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,"#0a1622"); g.addColorStop(1,"#0b1a2b");
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  var glow = ctx.createRadialGradient(W-80,0,0,W-80,0,620);
+  glow.addColorStop(0,"rgba(18,179,196,.20)"); glow.addColorStop(1,"rgba(18,179,196,0)");
+  ctx.fillStyle = glow; ctx.fillRect(0,0,W,700);
+
+  var y = 0;
+  /* header */
+  ctx.textAlign = "right"; ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#12b3c4"; ctx.font = "700 22px Readex, Cairo, sans-serif";
+  ctx.fillText("AMAN · OUTDOOR", W-P, 62);
+  ctx.fillStyle = "#e9f1f8"; ctx.font = "800 52px Readex, Cairo, sans-serif";
+  ctx.fillText(lang==="ar" ? "الترانزاكشن الأول والتاني" : "First & Second Transaction", W-P, 128);
+  ctx.fillStyle = "#93a8bd"; ctx.font = "600 24px Readex, Cairo, sans-serif";
+  var regionTxt = res.region==="ALL" ? t("allRegions") : res.region;
+  if(res.area!=="ALL") regionTxt += " · " + res.area;
+  var per = (S.tx.dmin && S.tx.dmax)? (dstr(S.tx.dmin)+" → "+dstr(S.tx.dmax)) : "";
+  ctx.fillText(regionTxt + (per? "   |   "+per : ""), W-P, 172);
+  /* teal underline */
+  ctx.fillStyle = "#f47920"; rr(ctx, W-P-140, 196, 140, 6, 3); ctx.fill();
+
+  /* KPI cards */
+  y = headerH;
+  var cw = (W - P*2 - 16)/2, ch = 96, gap = 16;
+  var cards = [
+    {l:t("total"), v:fmt(res.total)+" EGP", c:"#e9f1f8"},
+    {l:t("first")+" · 1st", v:fmt(res.first)+"  ("+pct(res.total?res.first/res.total*100:0)+")", c:"#12b3c4"},
+    {l:t("second")+" · 2nd", v:fmt(res.second)+"  ("+pct(res.total?res.second/res.total*100:0)+")", c:"#f47920"},
+    {l:t("reps")+" · "+t("trx"), v:fmt(res.reps)+" / "+fmt(res.count), c:"#37c98a"}
+  ];
+  for(var i=0;i<4;i++){
+    var cx = (i%2===0)? (W-P-cw) : P;
+    var cy = y + Math.floor(i/2)*(ch+gap);
+    ctx.fillStyle = "#111f2f"; ctx.strokeStyle = "#21384d"; ctx.lineWidth = 1.5;
+    rr(ctx,cx,cy,cw,ch,16); ctx.fill(); ctx.stroke();
+    ctx.textAlign = "right"; ctx.fillStyle = "#93a8bd"; ctx.font = "700 19px Readex, Cairo, sans-serif";
+    ctx.fillText(cards[i].l, cx+cw-18, cy+34);
+    ctx.fillStyle = cards[i].c; ctx.font = "800 34px Readex, Cairo, sans-serif";
+    ctx.fillText(cards[i].v, cx+cw-18, cy+76);
+  }
+  y = headerH + 2*ch + gap + 34;
+
+  /* section: by area */
+  ctx.textAlign = "right"; ctx.fillStyle = "#e9f1f8"; ctx.font = "800 28px Readex, Cairo, sans-serif";
+  ctx.fillText(t("byArea"), W-P, y+30);
+  ctx.fillStyle = "#12b3c4"; rr(ctx, W-P-8, y+42, 8, 3, 2); ctx.fill();
+  y += secH;
+
+  var maxArea = res.byArea.length? res.byArea[0].total : 0;
+  res.byArea.forEach(function(a){
+    ctx.fillStyle = "rgba(22,40,58,.75)"; rr(ctx,P,y,W-P*2,areaRow-10,14); ctx.fill();
+    ctx.textAlign = "right"; ctx.fillStyle = "#e9f1f8"; ctx.font = "700 24px Readex, Cairo, sans-serif";
+    ctx.fillText(a.area, W-P-18, y+30);
+    ctx.textAlign = "left"; ctx.fillStyle = "#93a8bd"; ctx.font = "700 20px Readex, Cairo, sans-serif";
+    ctx.fillText(fmt(a.repCount)+" "+t("rep")+" · "+pct(a.share), P+18, y+30);
+    ctx.textAlign = "left"; ctx.fillStyle = "#e9f1f8"; ctx.font = "800 26px Readex, Cairo, sans-serif";
+    ctx.fillText(fmt(a.total), P+150, y+31);
+    var bw = maxArea? (W-P*2-36) * (a.total/maxArea) : 0;
+    ctx.fillStyle = "#0e3a44"; rr(ctx,P+18,y+40,W-P*2-36,8,4); ctx.fill();
+    ctx.fillStyle = "#12b3c4"; rr(ctx, W-P-18-bw, y+40, bw, 8, 4); ctx.fill();
+    y += areaRow;
+  });
+
+  /* section: by name */
+  y += 30;
+  ctx.textAlign = "right"; ctx.fillStyle = "#e9f1f8"; ctx.font = "800 28px Readex, Cairo, sans-serif";
+  ctx.fillText(t("byName"), W-P, y+30);
+  y += secH;
+
+  var maxName = res.byName.length? res.byName[0].total : 0;
+  res.byName.forEach(function(n,i){
+    if(i%2===0){ ctx.fillStyle = "rgba(22,40,58,.45)"; rr(ctx,P,y,W-P*2,nameRow-8,12); ctx.fill(); }
+    ctx.textAlign = "right"; ctx.fillStyle = i<3? "#f47920":"#93a8bd"; ctx.font = "800 22px Readex, Cairo, sans-serif";
+    ctx.fillText(String(i+1), W-P-14, y+32);
+    ctx.textAlign = "right"; ctx.fillStyle = "#e9f1f8"; ctx.font = "700 23px Readex, Cairo, sans-serif";
+    var nm = n.name.length>38? n.name.slice(0,37)+"…" : n.name;
+    ctx.fillText(nm, W-P-56, y+30);
+    ctx.textAlign = "left"; ctx.fillStyle = "#e9f1f8"; ctx.font = "800 25px Readex, Cairo, sans-serif";
+    ctx.fillText(fmt(n.total), P+16, y+30);
+    ctx.textAlign = "left"; ctx.fillStyle = "#93a8bd"; ctx.font = "700 18px Readex, Cairo, sans-serif";
+    ctx.fillText(pct(n.share), P+16, y+54);
+    var bw2 = maxName? (W-P*2-300) * (n.total/maxName) : 0;
+    ctx.fillStyle = "#16283a"; rr(ctx,P+110,y+44,W-P*2-300,7,3.5); ctx.fill();
+    ctx.fillStyle = i===0? "#f47920":"#12b3c4"; rr(ctx, W-P-56-bw2, y+44, bw2, 7, 3.5); ctx.fill();
+    y += nameRow;
+  });
+
+  /* footer */
+  y += 24;
+  ctx.fillStyle = "#21384d"; ctx.fillRect(P, y, W-P*2, 1.5);
+  ctx.textAlign = "right"; ctx.fillStyle = "#93a8bd"; ctx.font = "600 19px Readex, Cairo, sans-serif";
+  ctx.fillText("Mohamed Abo Elyouser · Upper Egypt Outdoor", W-P, y+38);
+  ctx.textAlign = "left"; ctx.font = "600 17px Readex, Cairo, sans-serif";
+  var stamp = t("upd")+" "+new Date().toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+  ctx.fillText(stamp, P, y+38);
+}
+
+/* ---------------- uploads ---------------- */
+function setDropState(zoneId, fnId, fileName, err){
+  var z = el(zoneId), f = el(fnId);
+  if(err){ z.classList.remove("ok"); z.classList.add("hot"); f.classList.remove("hidden"); f.className="er"; f.textContent = err; return; }
+  z.classList.add("ok"); z.classList.remove("hot"); f.classList.remove("hidden"); f.className="fn"; f.textContent = fileName;
+}
+function handleTx(file){
+  readFile(file).then(function(wb){
+    var parsed = parseTx(wb);
+    S.tx = parsed; S.txFileName = file.name;
+    S.region = "ALL"; S.area = "ALL";
+    setDropState("dzTx","fnTx", file.name + " · " + fmt(parsed.rows.length) + " " + t("trxRows"));
+    if(S.hc){
+      var hasUE = false;
+      S.tx.rows.forEach(function(r){ var p = S.hc.map[r.hrid]; if(p && p.region==="Upper Egypt") hasUE = true; });
+      if(hasUE){ S.region = "Upper Egypt"; }
+    }
+    render();
+  }).catch(function(e){
+    setDropState("dzTx","fnTx", "", (e && e.message && e.message!=="empty" && e.message!=="read")? e.message : t("badFile"));
+  });
+}
+function handleHc(file){
+  readFile(file).then(function(wb){
+    var parsed = parseHc(wb);
+    S.hc = parsed; S.hcFileName = file.name;
+    try{ localStorage.setItem(HC_KEY, JSON.stringify({name:file.name, list:parsed.list})); }catch(e){}
+    el("hcSaved").classList.remove("hidden"); el("btnClearHc").classList.remove("hidden");
+    setDropState("dzHc","fnHc", file.name + " · " + fmt(parsed.list.length) + " " + (lang==="ar"?"موظف":"staff"));
+    if(S.tx){
+      var hasUE = false;
+      S.tx.rows.forEach(function(r){ var p = S.hc.map[r.hrid]; if(p && p.region==="Upper Egypt") hasUE = true; });
+      S.region = hasUE? "Upper Egypt" : "ALL";
+    }
+    render();
+  }).catch(function(e){
+    setDropState("dzHc","fnHc", "", (e && e.message && e.message!=="empty" && e.message!=="read")? e.message : t("badFile"));
+  });
+}
+function loadSavedHc(){
+  try{
+    var raw = localStorage.getItem(HC_KEY);
+    if(!raw) return;
+    var o = JSON.parse(raw);
+    if(!o || !o.list || !o.list.length) return;
+    var map = {}; o.list.forEach(function(r){ map[r.hrid]=r; });
+    S.hc = {map:map, list:o.list};
+    el("hcSaved").classList.remove("hidden"); el("btnClearHc").classList.remove("hidden");
+    setDropState("dzHc","fnHc", (o.name||"HC") + " · " + fmt(o.list.length) + " " + (lang==="ar"?"موظف":"staff"));
+  }catch(e){}
+}
+
+/* ---------------- downloads ---------------- */
+function downloadPng(){
+  var cv = el("cv");
+  cv.toBlob(function(b){
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(b);
+    var reg = (S.res && S.res.region && S.res.region!=="ALL")? S.res.region : "All";
+    a.download = "First-Second-"+String(reg).replace(/\s+/g,"-")+"-"+new Date().toISOString().slice(0,10)+".png";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+  }, "image/png");
+}
+function downloadXls(){
+  var res = S.res; if(!res) return;
+  var wb = XLSX.utils.book_new();
+  var s1 = [["Name","Area","Region","Total","First","Second","Transactions","Share %"]];
+  res.byName.forEach(function(n){ var p = (S.hc&&S.hc.map[n.hrid])||null; s1.push([n.name, n.area, p?p.region:"", Math.round(n.total), Math.round(n.first), Math.round(n.second), n.count, Math.round(n.share*10)/10]); });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s1), "By Name");
+  var s2 = [["Area","Total","Reps","Transactions","Share %"]];
+  res.byArea.forEach(function(a){ s2.push([a.area, Math.round(a.total), a.repCount, a.count, Math.round(a.share*10)/10]); });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s2), "By Area");
+  var s3 = [["KPI","Value"],["Region",res.region],["Area",res.area],["Total",Math.round(res.total)],
+    ["First transaction",Math.round(res.first)],["Second transaction",Math.round(res.second)],
+    ["Transactions",res.count],["Reps",res.reps]];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s3), "Summary");
+  XLSX.writeFile(wb, "First-Second-"+(res.region==="ALL"?"All":res.region)+".xlsx");
+}
+
+/* ---------------- wiring ---------------- */
+function wireDrop(zoneId, inputId, handler){
+  var z = el(zoneId), inp = el(inputId);
+  z.addEventListener("click", function(){ inp.click(); });
+  inp.addEventListener("change", function(){ if(inp.files && inp.files[0]) handler(inp.files[0]); });
+  ["dragenter","dragover"].forEach(function(ev){ z.addEventListener(ev, function(e){ e.preventDefault(); z.classList.add("hot"); }); });
+  ["dragleave","drop"].forEach(function(ev){ z.addEventListener(ev, function(e){ e.preventDefault(); z.classList.remove("hot"); }); });
+  z.addEventListener("drop", function(e){ if(e.dataTransfer.files && e.dataTransfer.files[0]) handler(e.dataTransfer.files[0]); });
+}
+wireDrop("dzTx","inTx", handleTx);
+wireDrop("dzHc","inHc", handleHc);
+
+el("langBtn").onclick = function(){ lang = (lang==="ar")? "en":"ar"; applyLang(); };
+el("btnPng").onclick = downloadPng;
+el("btnXls").onclick = downloadXls;
+el("btnClearHc").onclick = function(){
+  try{ localStorage.removeItem(HC_KEY); }catch(e){}
+  S.hc = null; el("hcSaved").classList.add("hidden"); el("btnClearHc").classList.add("hidden");
+  el("fnHc").classList.add("hidden"); el("dzHc").classList.remove("ok");
+  if(S.tx) render();
+};
+
+loadSavedHc();
+applyLang();
+if(document.fonts && document.fonts.ready){
+  document.fonts.ready.then(function(){ if(S.res && S.res.byName.length) drawReport(S.res); });
+}
+})();
+</script>
+</body>
+</html>
