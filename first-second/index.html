@@ -630,9 +630,9 @@ function drawReport(res){
   ctx.fillStyle = "#21384d"; ctx.fillRect(P, y, W-P*2, 1.5);
   ctx.textAlign = "right"; ctx.fillStyle = "#93a8bd"; ctx.font = "600 19px Readex, Cairo, sans-serif";
   ctx.fillText("Mohamed Abo Elyouser · Upper Egypt Outdoor", W-P, y+38);
-  ctx.textAlign = "left"; ctx.font = "600 17px Readex, Cairo, sans-serif";
+  ctx.font = "600 17px Readex, Cairo, sans-serif";
   var stamp = t("upd")+" "+new Date().toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
-  ctx.fillText(stamp, P, y+38);
+  txt(ctx, stamp, P, y+38, "left", "rtl");
 }
 
 /* ---------------- uploads ---------------- */
