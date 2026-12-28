@@ -517,6 +517,12 @@ function rr(ctx,x,y,w,h,r){
   ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
   ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
 }
+function txt(ctx, str, x, y, align, dir){
+  ctx.textAlign = align || "right";
+  ctx.direction = dir || "rtl";
+  ctx.fillText(str, x, y);
+  ctx.direction = "rtl";
+}
 function drawReport(res){
   var cv = el("cv"), ctx = cv.getContext("2d");
   var W = 1080, P = 44;
@@ -554,20 +560,22 @@ function drawReport(res){
   y = headerH;
   var cw = (W - P*2 - 16)/2, ch = 96, gap = 16;
   var cards = [
-    {l:t("total"), v:fmt(res.total)+" EGP", c:"#e9f1f8"},
-    {l:t("first")+" · 1st", v:fmt(res.first)+"  ("+pct(res.total?res.first/res.total*100:0)+")", c:"#12b3c4"},
-    {l:t("second")+" · 2nd", v:fmt(res.second)+"  ("+pct(res.total?res.second/res.total*100:0)+")", c:"#f47920"},
-    {l:t("reps")+" · "+t("trx"), v:fmt(res.reps)+" / "+fmt(res.count), c:"#37c98a"}
+    {l:t("total"), v:fmt(res.total), s:"EGP", c:"#e9f1f8"},
+    {l:t("first")+" · 1st", v:fmt(res.first), s:pct(res.total?res.first/res.total*100:0), c:"#12b3c4"},
+    {l:t("second")+" · 2nd", v:fmt(res.second), s:pct(res.total?res.second/res.total*100:0), c:"#f47920"},
+    {l:t("reps"), v:fmt(res.reps), s:fmt(res.count)+" "+t("trxRows"), c:"#37c98a"}
   ];
   for(var i=0;i<4;i++){
     var cx = (i%2===0)? (W-P-cw) : P;
     var cy = y + Math.floor(i/2)*(ch+gap);
     ctx.fillStyle = "#111f2f"; ctx.strokeStyle = "#21384d"; ctx.lineWidth = 1.5;
     rr(ctx,cx,cy,cw,ch,16); ctx.fill(); ctx.stroke();
-    ctx.textAlign = "right"; ctx.fillStyle = "#93a8bd"; ctx.font = "700 19px Readex, Cairo, sans-serif";
+    ctx.textAlign = "right"; ctx.direction = "rtl"; ctx.fillStyle = "#93a8bd"; ctx.font = "700 19px Readex, Cairo, sans-serif";
     ctx.fillText(cards[i].l, cx+cw-18, cy+34);
     ctx.fillStyle = cards[i].c; ctx.font = "800 34px Readex, Cairo, sans-serif";
-    ctx.fillText(cards[i].v, cx+cw-18, cy+76);
+    txt(ctx, cards[i].v, cx+cw-18, cy+76, "right", "ltr");
+    ctx.fillStyle = "#93a8bd"; ctx.font = "700 17px Readex, Cairo, sans-serif";
+    txt(ctx, cards[i].s, cx+18, cy+76, "left", "ltr");
   }
   y = headerH + 2*ch + gap + 34;
 
@@ -580,12 +588,13 @@ function drawReport(res){
   var maxArea = res.byArea.length? res.byArea[0].total : 0;
   res.byArea.forEach(function(a){
     ctx.fillStyle = "rgba(22,40,58,.75)"; rr(ctx,P,y,W-P*2,areaRow-10,14); ctx.fill();
-    ctx.textAlign = "right"; ctx.fillStyle = "#e9f1f8"; ctx.font = "700 24px Readex, Cairo, sans-serif";
-    ctx.fillText(a.area, W-P-18, y+30);
-    ctx.textAlign = "left"; ctx.fillStyle = "#93a8bd"; ctx.font = "700 20px Readex, Cairo, sans-serif";
-    ctx.fillText(fmt(a.repCount)+" "+t("rep")+" · "+pct(a.share), P+18, y+30);
-    ctx.textAlign = "left"; ctx.fillStyle = "#e9f1f8"; ctx.font = "800 26px Readex, Cairo, sans-serif";
-    ctx.fillText(fmt(a.total), P+150, y+31);
+    ctx.fillStyle = "#e9f1f8"; ctx.font = "700 24px Readex, Cairo, sans-serif";
+    txt(ctx, a.area, W-P-18, y+30, "right", "rtl");
+    ctx.fillStyle = "#e9f1f8"; ctx.font = "800 26px Readex, Cairo, sans-serif";
+    txt(ctx, fmt(a.total), P+18, y+31, "left", "ltr");
+    ctx.fillStyle = "#93a8bd"; ctx.font = "700 19px Readex, Cairo, sans-serif";
+    txt(ctx, pct(a.share), P+300, y+30, "right", "ltr");
+    txt(ctx, fmt(a.repCount)+" "+t("rep"), P+470, y+30, "right", "rtl");
     var bw = maxArea? (W-P*2-36) * (a.total/maxArea) : 0;
     ctx.fillStyle = "#0e3a44"; rr(ctx,P+18,y+40,W-P*2-36,8,4); ctx.fill();
     ctx.fillStyle = "#12b3c4"; rr(ctx, W-P-18-bw, y+40, bw, 8, 4); ctx.fill();
@@ -606,10 +615,10 @@ function drawReport(res){
     ctx.textAlign = "right"; ctx.fillStyle = "#e9f1f8"; ctx.font = "700 23px Readex, Cairo, sans-serif";
     var nm = n.name.length>38? n.name.slice(0,37)+"…" : n.name;
     ctx.fillText(nm, W-P-56, y+30);
-    ctx.textAlign = "left"; ctx.fillStyle = "#e9f1f8"; ctx.font = "800 25px Readex, Cairo, sans-serif";
-    ctx.fillText(fmt(n.total), P+16, y+30);
-    ctx.textAlign = "left"; ctx.fillStyle = "#93a8bd"; ctx.font = "700 18px Readex, Cairo, sans-serif";
-    ctx.fillText(pct(n.share), P+16, y+54);
+    ctx.fillStyle = "#e9f1f8"; ctx.font = "800 25px Readex, Cairo, sans-serif";
+    txt(ctx, fmt(n.total), P+16, y+30, "left", "ltr");
+    ctx.fillStyle = "#93a8bd"; ctx.font = "700 18px Readex, Cairo, sans-serif";
+    txt(ctx, pct(n.share), P+16, y+54, "left", "ltr");
     var bw2 = maxName? (W-P*2-300) * (n.total/maxName) : 0;
     ctx.fillStyle = "#16283a"; rr(ctx,P+110,y+44,W-P*2-300,7,3.5); ctx.fill();
     ctx.fillStyle = i===0? "#f47920":"#12b3c4"; rr(ctx, W-P-56-bw2, y+44, bw2, 7, 3.5); ctx.fill();
