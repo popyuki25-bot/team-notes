@@ -232,7 +232,7 @@ var TXT = {
     noHc:"No HC — names and areas will not show. Upload the HC sheet.",
     loadHc:"HC saved on this device", badFile:"File not readable or columns not recognised.",
     missCols:"Missing column: {c}",
-    rep:"reps", unk:"Unknown", noArea:"No area", period:"Period", upd:"Generated",
+    rep:"reps", unk:"Unknown", noArea:"No area", period:"Period", upd:"Generated", trxRows:"transactions",
     inImage:"Sales from first and second transactions", byAreaCap:"Split by area", byNameCap:"Ranking by name"
   }
 };
@@ -519,6 +519,7 @@ function rr(ctx,x,y,w,h,r){
   ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
   ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
 }
+function L(ar, en){ return lang==="ar"? ar : en; }
 function txt(ctx, str, x, y, align, dir){
   ctx.textAlign = align || "right";
   ctx.direction = dir || "rtl";
@@ -549,7 +550,7 @@ function drawReport(res){
   ctx.fillStyle = "#12b3c4"; ctx.font = "700 22px Readex, Cairo, sans-serif";
   ctx.fillText("AMAN · OUTDOOR", W-P, 62);
   ctx.fillStyle = "#e9f1f8"; ctx.font = "800 52px Readex, Cairo, sans-serif";
-  ctx.fillText(lang==="ar" ? "الترانزاكشن الأول والتاني" : "First & Second Transaction", W-P, 128);
+  ctx.fillText(L("الترانزاكشن الأول والتاني", "FIRST & SECOND TRANSACTION"), W-P, 128);
   ctx.fillStyle = "#93a8bd"; ctx.font = "600 24px Readex, Cairo, sans-serif";
   var regionTxt = res.region==="ALL" ? t("allRegions") : res.region;
   if(res.area!=="ALL") regionTxt += " · " + res.area;
@@ -562,10 +563,10 @@ function drawReport(res){
   y = headerH;
   var cw = (W - P*2 - 16)/2, ch = 96, gap = 16;
   var cards = [
-    {l:t("total"), v:fmt(res.total), s:"EGP", c:"#e9f1f8"},
-    {l:t("first")+" · 1st", v:fmt(res.first), s:pct(res.total?res.first/res.total*100:0), c:"#12b3c4"},
-    {l:t("second")+" · 2nd", v:fmt(res.second), s:pct(res.total?res.second/res.total*100:0), c:"#f47920"},
-    {l:t("reps"), v:fmt(res.reps), s:fmt(res.count)+" "+t("trxRows"), c:"#37c98a"}
+    {l:L(t("total"),"TOTAL SALES"), v:fmt(res.total), s:"EGP", c:"#e9f1f8"},
+    {l:L(t("first")+" · 1st","1st TRANSACTION"), v:fmt(res.first), s:pct(res.total?res.first/res.total*100:0), c:"#12b3c4"},
+    {l:L(t("second")+" · 2nd","2nd TRANSACTION"), v:fmt(res.second), s:pct(res.total?res.second/res.total*100:0), c:"#f47920"},
+    {l:L(t("reps"),"EMPLOYEES SOLD"), v:fmt(res.reps), s:fmt(res.count)+" "+L(t("trxRows"),"TRANSACTIONS"), c:"#37c98a"}
   ];
   for(var i=0;i<4;i++){
     var cx = (i%2===0)? (W-P-cw) : P;
@@ -583,7 +584,7 @@ function drawReport(res){
 
   /* section: by area */
   ctx.textAlign = "right"; ctx.fillStyle = "#e9f1f8"; ctx.font = "800 28px Readex, Cairo, sans-serif";
-  ctx.fillText(t("byArea"), W-P, y+30);
+  ctx.fillText(L(t("byArea"), "Pivot by Area"), W-P, y+30);
   ctx.fillStyle = "#12b3c4"; rr(ctx, W-P-8, y+42, 8, 3, 2); ctx.fill();
   y += secH;
 
@@ -597,7 +598,7 @@ function drawReport(res){
     ctx.fillStyle = "#93a8bd"; ctx.font = "700 19px Readex, Cairo, sans-serif";
     txt(ctx, pct(a.share), P+300, y+30, "right", "ltr");
     txt(ctx, fmt(a.repCount), P+470, y+30, "right", "ltr");
-    txt(ctx, t("rep"), P+444, y+30, "right", "rtl");
+    txt(ctx, L(t("rep"), "reps"), P+444, y+30, "right", "rtl");
     var bw = maxArea? (W-P*2-36) * (a.total/maxArea) : 0;
     ctx.fillStyle = "#0e3a44"; rr(ctx,P+18,y+40,W-P*2-36,8,4); ctx.fill();
     ctx.fillStyle = "#12b3c4"; rr(ctx, W-P-18-bw, y+40, bw, 8, 4); ctx.fill();
@@ -607,7 +608,7 @@ function drawReport(res){
   /* section: by name */
   y += 30;
   ctx.textAlign = "right"; ctx.fillStyle = "#e9f1f8"; ctx.font = "800 28px Readex, Cairo, sans-serif";
-  ctx.fillText(t("byName"), W-P, y+30);
+  ctx.fillText(L(t("byName"), "Pivot by Name"), W-P, y+30);
   y += secH;
 
   var maxName = res.byName.length? res.byName[0].total : 0;
@@ -634,7 +635,7 @@ function drawReport(res){
   ctx.textAlign = "right"; ctx.fillStyle = "#93a8bd"; ctx.font = "600 19px Readex, Cairo, sans-serif";
   ctx.fillText("Mohamed Abo Elyouser · Upper Egypt Outdoor", W-P, y+38);
   ctx.font = "600 17px Readex, Cairo, sans-serif";
-  var stamp = t("upd")+" "+new Date().toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+  var stamp = L(t("upd"),"Generated")+" "+new Date().toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
   txt(ctx, stamp, P, y+38, "left", "rtl");
 }
 
