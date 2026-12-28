@@ -335,6 +335,7 @@ function parseHc(wb){
   var cRg = findCol(headers, ["Region"]);
   var cAr = findCol(headers, ["Area"]);
   var cTl = findCol(headers, ["Team Leader","TeamLeader","TL"]);
+  var cGv = findCol(headers, ["Address","Governorate","Gov","City"]);
   if(!cHr || !cNm) throw new Error(t("missCols").replace("{c}", !cHr? "HRID":"Name"));
   var map = {}, list = [];
   for(var i=0;i<rows.length;i++){
@@ -346,7 +347,8 @@ function parseHc(wb){
       name: String(r[cNm]==null? "" : r[cNm]).replace(/\s+/g," ").trim(),
       region: cRg? String(r[cRg]==null? "": r[cRg]).trim() : "",
       area: cAr? String(r[cAr]==null? "": r[cAr]).trim() : "",
-      tl: cTl? String(r[cTl]==null? "": r[cTl]).trim() : ""
+      tl: cTl? String(r[cTl]==null? "": r[cTl]).trim() : "",
+      gov: cGv? String(r[cGv]==null? "": r[cGv]).trim() : ""
     };
     map[k] = rec; list.push(rec);
   }
@@ -368,6 +370,8 @@ function compute(){
       name: p? p.name : (t("unk")+" · "+r.hrid),
       region: p? (p.region||"") : "",
       area: p? (p.area||"") : "",
+      gov: p? (p.gov||"") : "",
+      tl: p? tlOf(p) : "",
       known: !!p
     };
     if(!p){ unkIds[r.hrid]=1; unkTotal += r.v; unkRows++; }
@@ -386,7 +390,7 @@ function compute(){
     total += x.v; if(x.rn===1) first += x.v; else second += x.v;
     reps[x.hrid]=1;
     var kn = x.name;
-    if(!byName[kn]) byName[kn] = {name:kn, hrid:x.hrid, total:0, first:0, second:0, count:0, area:x.area, known:x.known};
+    if(!byName[kn]) byName[kn] = {name:kn, hrid:x.hrid, total:0, first:0, second:0, count:0, area:x.area, gov:x.gov, tl:x.tl, known:x.known};
     byName[kn].total += x.v; byName[kn].count++;
     if(x.rn===1) byName[kn].first += x.v; else byName[kn].second += x.v;
     var ka = normArea(x);
@@ -405,6 +409,17 @@ function compute(){
     unmatched:{ count:Object.keys(unkIds).length, ids:Object.keys(unkIds), total:unkTotal, rows:unkRows },
     region:S.region, area:S.area
   };
+}
+var TL_MAP = {
+  "aswan":"Al Mohtady Bealah","luxor":"Al Mohtady Bealah","qena":"Al Mohtady Bealah","hurghada":"Al Mohtady Bealah",
+  "souhag":"Hamam Hassan","sohag":"Hamam Hassan","assuit":"Hamam Hassan","assiut":"Hamam Hassan","new valley":"Hamam Hassan",
+  "minya":"Omar Refaat","menia":"Omar Refaat","bani sueif":"Omar Refaat","beni suef":"Omar Refaat","fayum":"Omar Refaat","fayoum":"Omar Refaat"
+};
+function tlOf(p){
+  var tl = String(p.tl||"").trim();
+  if(tl && tl!=="-" && tl!=="—") return tl;
+  var g = String(p.gov||"").trim().toLowerCase();
+  return TL_MAP[g] || "";
 }
 function normArea(x){
   if(!x.known) return t("unk");
@@ -496,7 +511,7 @@ function render(){
   el("tbName").innerHTML = res.byName.map(function(n,i){
     var bw = max? Math.max(2, n.total/max*100) : 0;
     return '<tr><td><div class="rk'+(i<3?" top":"")+'">'+(i+1)+'</div></td>'+
-      '<td><div class="nm">'+esc(n.name)+'<small>'+esc((n.area||t("unk")))+' · 1st '+fmt(n.first)+' · 2nd '+fmt(n.second)+' · '+fmt(n.count)+'</small></div>'+
+      '<td><div class="nm">'+esc(n.name)+'<small>'+(n.tl? esc(n.tl)+' · ':'')+(n.gov? esc(n.gov)+' · ':'')+esc((n.area||t("unk")))+' · 1st '+fmt(n.first)+' · 2nd '+fmt(n.second)+' · '+fmt(n.count)+'</small></div>'+
       '<div class="bar"><i class="'+(i===0?"or":"")+'" style="width:'+bw+'%"></i></div></td>'+
       '<td class="n">'+fmt(n.total)+'</td><td class="n">'+pct(n.share)+'</td></tr>';
   }).join("") || '<tr><td colspan="4" class="empty">'+esc(t("noData"))+'</td></tr>';
@@ -529,8 +544,8 @@ function txt(ctx, str, x, y, align, dir){
 function drawReport(res){
   var cv = el("cv"), ctx = cv.getContext("2d");
   var W = 1080, P = 44;
-  var nameRow = 78, areaRow = 74;
-  var headerH = 250, kpiH = 220, secH = 62;
+  var nameRow = 104, areaRow = 88;
+  var headerH = 272, kpiH = 236, secH = 70;
   var H = headerH + kpiH + 30 + secH + res.byArea.length*areaRow + 34 + secH + res.byName.length*nameRow + 130;
   var scale = 2;
   cv.width = W*scale; cv.height = H*scale;
@@ -547,21 +562,21 @@ function drawReport(res){
   var y = 0;
   /* header */
   ctx.textAlign = "right"; ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = "#12b3c4"; ctx.font = "700 22px Readex, Cairo, sans-serif";
-  ctx.fillText("AMAN · OUTDOOR", W-P, 62);
-  ctx.fillStyle = "#e9f1f8"; ctx.font = "800 52px Readex, Cairo, sans-serif";
+  ctx.fillStyle = "#12b3c4"; ctx.font = "700 24px Readex, Cairo, sans-serif";
+  ctx.fillText("AMAN · OUTDOOR", W-P, 64);
+  ctx.fillStyle = "#e9f1f8"; ctx.font = "800 58px Readex, Cairo, sans-serif";
   ctx.fillText(L("الترانزاكشن الأول والتاني", "FIRST & SECOND TRANSACTION"), W-P, 128);
-  ctx.fillStyle = "#93a8bd"; ctx.font = "600 24px Readex, Cairo, sans-serif";
+  ctx.fillStyle = "#93a8bd"; ctx.font = "600 27px Readex, Cairo, sans-serif";
   var regionTxt = res.region==="ALL" ? t("allRegions") : res.region;
   if(res.area!=="ALL") regionTxt += " · " + res.area;
   var per = (S.tx.dmin && S.tx.dmax)? (dstr(S.tx.dmin)+" → "+dstr(S.tx.dmax)) : "";
-  ctx.fillText(regionTxt + (per? "   |   "+per : ""), W-P, 172);
+  ctx.fillText(regionTxt + (per? "   |   "+per : ""), W-P, 186);
   /* teal underline */
-  ctx.fillStyle = "#f47920"; rr(ctx, W-P-140, 196, 140, 6, 3); ctx.fill();
+  ctx.fillStyle = "#f47920"; rr(ctx, W-P-150, 212, 150, 7, 3.5); ctx.fill();
 
   /* KPI cards */
   y = headerH;
-  var cw = (W - P*2 - 16)/2, ch = 96, gap = 16;
+  var cw = (W - P*2 - 18)/2, ch = 116, gap = 18;
   var cards = [
     {l:L(t("total"),"TOTAL SALES"), v:fmt(res.total), s:"EGP", c:"#e9f1f8"},
     {l:L(t("first")+" · 1st","1st TRANSACTION"), v:fmt(res.first), s:pct(res.total?res.first/res.total*100:0), c:"#12b3c4"},
@@ -573,70 +588,76 @@ function drawReport(res){
     var cy = y + Math.floor(i/2)*(ch+gap);
     ctx.fillStyle = "#111f2f"; ctx.strokeStyle = "#21384d"; ctx.lineWidth = 1.5;
     rr(ctx,cx,cy,cw,ch,16); ctx.fill(); ctx.stroke();
-    ctx.textAlign = "right"; ctx.direction = "rtl"; ctx.fillStyle = "#93a8bd"; ctx.font = "700 19px Readex, Cairo, sans-serif";
-    ctx.fillText(cards[i].l, cx+cw-18, cy+34);
-    ctx.fillStyle = cards[i].c; ctx.font = "800 34px Readex, Cairo, sans-serif";
-    txt(ctx, cards[i].v, cx+cw-18, cy+76, "right", "ltr");
-    ctx.fillStyle = "#93a8bd"; ctx.font = "700 17px Readex, Cairo, sans-serif";
-    txt(ctx, cards[i].s, cx+18, cy+76, "left", "ltr");
+    ctx.textAlign = "right"; ctx.direction = "rtl"; ctx.fillStyle = "#93a8bd"; ctx.font = "700 22px Readex, Cairo, sans-serif";
+    ctx.fillText(cards[i].l, cx+cw-18, cy+40);
+    ctx.fillStyle = cards[i].c; ctx.font = "800 42px Readex, Cairo, sans-serif";
+    txt(ctx, cards[i].v, cx+cw-18, cy+92, "right", "ltr");
+    ctx.fillStyle = "#93a8bd"; ctx.font = "700 20px Readex, Cairo, sans-serif";
+    txt(ctx, cards[i].s, cx+18, cy+92, "left", "ltr");
   }
   y = headerH + 2*ch + gap + 34;
 
   /* section: by area */
-  ctx.textAlign = "right"; ctx.fillStyle = "#e9f1f8"; ctx.font = "800 28px Readex, Cairo, sans-serif";
-  ctx.fillText(L(t("byArea"), "Pivot by Area"), W-P, y+30);
+  ctx.textAlign = "right"; ctx.fillStyle = "#e9f1f8"; ctx.font = "800 32px Readex, Cairo, sans-serif";
+  ctx.fillText(L(t("byArea"), "Pivot by Area"), W-P, y+34);
   ctx.fillStyle = "#12b3c4"; rr(ctx, W-P-8, y+42, 8, 3, 2); ctx.fill();
   y += secH;
 
   var maxArea = res.byArea.length? res.byArea[0].total : 0;
   res.byArea.forEach(function(a){
     ctx.fillStyle = "rgba(22,40,58,.75)"; rr(ctx,P,y,W-P*2,areaRow-10,14); ctx.fill();
-    ctx.fillStyle = "#e9f1f8"; ctx.font = "700 24px Readex, Cairo, sans-serif";
-    txt(ctx, a.area, W-P-18, y+30, "right", "rtl");
-    ctx.fillStyle = "#e9f1f8"; ctx.font = "800 26px Readex, Cairo, sans-serif";
-    txt(ctx, fmt(a.total), P+18, y+31, "left", "ltr");
-    ctx.fillStyle = "#93a8bd"; ctx.font = "700 19px Readex, Cairo, sans-serif";
-    txt(ctx, pct(a.share), P+300, y+30, "right", "ltr");
-    txt(ctx, fmt(a.repCount), P+470, y+30, "right", "ltr");
-    txt(ctx, L(t("rep"), "reps"), P+444, y+30, "right", "rtl");
+    ctx.fillStyle = "#e9f1f8"; ctx.font = "700 28px Readex, Cairo, sans-serif";
+    txt(ctx, a.area, W-P-18, y+36, "right", "rtl");
+    ctx.fillStyle = "#e9f1f8"; ctx.font = "800 32px Readex, Cairo, sans-serif";
+    txt(ctx, fmt(a.total), P+18, y+37, "left", "ltr");
+    ctx.fillStyle = "#93a8bd"; ctx.font = "700 22px Readex, Cairo, sans-serif";
+    txt(ctx, pct(a.share), P+320, y+36, "right", "ltr");
+    txt(ctx, fmt(a.repCount), P+500, y+36, "right", "ltr");
+    txt(ctx, L(t("rep"), "reps"), P+472, y+36, "right", "rtl");
     var bw = maxArea? (W-P*2-36) * (a.total/maxArea) : 0;
-    ctx.fillStyle = "#0e3a44"; rr(ctx,P+18,y+40,W-P*2-36,8,4); ctx.fill();
-    ctx.fillStyle = "#12b3c4"; rr(ctx, W-P-18-bw, y+40, bw, 8, 4); ctx.fill();
+    ctx.fillStyle = "#0e3a44"; rr(ctx,P+18,y+50,W-P*2-36,9,4.5); ctx.fill();
+    ctx.fillStyle = "#12b3c4"; rr(ctx, W-P-18-bw, y+50, bw, 9, 4.5); ctx.fill();
     y += areaRow;
   });
 
   /* section: by name */
   y += 30;
-  ctx.textAlign = "right"; ctx.fillStyle = "#e9f1f8"; ctx.font = "800 28px Readex, Cairo, sans-serif";
-  ctx.fillText(L(t("byName"), "Pivot by Name"), W-P, y+30);
+  ctx.textAlign = "right"; ctx.fillStyle = "#e9f1f8"; ctx.font = "800 32px Readex, Cairo, sans-serif";
+  ctx.fillText(L(t("byName"), "Pivot by Name"), W-P, y+34);
   y += secH;
 
   var maxName = res.byName.length? res.byName[0].total : 0;
   res.byName.forEach(function(n,i){
-    if(i%2===0){ ctx.fillStyle = "rgba(22,40,58,.45)"; rr(ctx,P,y,W-P*2,nameRow-8,12); ctx.fill(); }
-    ctx.textAlign = "right"; ctx.fillStyle = i<3? "#f47920":"#93a8bd"; ctx.font = "800 22px Readex, Cairo, sans-serif";
-    ctx.fillText(String(i+1), W-P-14, y+32);
-    ctx.textAlign = "right"; ctx.fillStyle = "#e9f1f8"; ctx.font = "700 23px Readex, Cairo, sans-serif";
-    var nm = n.name.length>38? n.name.slice(0,37)+"…" : n.name;
-    ctx.fillText(nm, W-P-56, y+30);
-    ctx.fillStyle = "#e9f1f8"; ctx.font = "800 25px Readex, Cairo, sans-serif";
-    txt(ctx, fmt(n.total), P+16, y+30, "left", "ltr");
-    ctx.fillStyle = "#93a8bd"; ctx.font = "700 18px Readex, Cairo, sans-serif";
-    txt(ctx, pct(n.share), P+16, y+54, "left", "ltr");
-    var bw2 = maxName? (W-P*2-300) * (n.total/maxName) : 0;
-    ctx.fillStyle = "#16283a"; rr(ctx,P+110,y+44,W-P*2-300,7,3.5); ctx.fill();
-    ctx.fillStyle = i===0? "#f47920":"#12b3c4"; rr(ctx, W-P-56-bw2, y+44, bw2, 7, 3.5); ctx.fill();
+    if(i%2===0){ ctx.fillStyle = "rgba(22,40,58,.45)"; rr(ctx,P,y,W-P*2,nameRow-10,14); ctx.fill(); }
+    ctx.textAlign = "right"; ctx.direction = "rtl";
+    ctx.fillStyle = i<3? "#f47920":"#93a8bd"; ctx.font = "800 24px Readex, Cairo, sans-serif";
+    ctx.fillText(String(i+1), W-P-14, y+40);
+    ctx.fillStyle = "#e9f1f8"; ctx.font = "700 27px Readex, Cairo, sans-serif";
+    var nm = n.name.length>34? n.name.slice(0,33)+"…" : n.name;
+    ctx.fillText(nm, W-P-58, y+38);
+    var sub2 = [];
+    if(n.tl) sub2.push(n.tl);
+    if(n.gov) sub2.push(n.gov);
+    if(sub2.length){ ctx.fillStyle = "#8fa6bb"; ctx.font = "600 20px Readex, Cairo, sans-serif";
+      ctx.fillText(sub2.join("  ·  "), W-P-58, y+68); }
+    ctx.fillStyle = "#e9f1f8"; ctx.font = "800 30px Readex, Cairo, sans-serif";
+    txt(ctx, fmt(n.total), P+16, y+38, "left", "ltr");
+    ctx.fillStyle = "#93a8bd"; ctx.font = "700 21px Readex, Cairo, sans-serif";
+    txt(ctx, pct(n.share), P+16, y+68, "left", "ltr");
+    var bw2 = maxName? (W-P*2-360) * (n.total/maxName) : 0;
+    ctx.fillStyle = "#16283a"; rr(ctx,P+140,y+78,W-P*2-360,8,4); ctx.fill();
+    ctx.fillStyle = i===0? "#f47920":"#12b3c4"; rr(ctx, W-P-58-bw2, y+78, bw2, 8, 4); ctx.fill();
     y += nameRow;
   });
 
   /* footer */
   y += 24;
   ctx.fillStyle = "#21384d"; ctx.fillRect(P, y, W-P*2, 1.5);
-  ctx.textAlign = "right"; ctx.fillStyle = "#93a8bd"; ctx.font = "600 19px Readex, Cairo, sans-serif";
-  ctx.fillText("Mohamed Abo Elyouser · Upper Egypt Outdoor", W-P, y+38);
-  ctx.font = "600 17px Readex, Cairo, sans-serif";
+  ctx.textAlign = "right"; ctx.fillStyle = "#93a8bd"; ctx.font = "600 21px Readex, Cairo, sans-serif";
+  ctx.fillText("Mohamed Abo Elyouser · Upper Egypt Outdoor", W-P, y+40);
+  ctx.font = "600 19px Readex, Cairo, sans-serif";
   var stamp = L(t("upd"),"Generated")+" "+new Date().toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
-  txt(ctx, stamp, P, y+38, "left", "rtl");
+  txt(ctx, stamp, P, y+40, "left", "rtl");
 }
 
 /* ---------------- uploads ---------------- */
