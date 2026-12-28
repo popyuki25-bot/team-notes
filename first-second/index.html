@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>الترانزاكشن الأول والتاني</title>
+<title>First Second</title>
 <meta name="theme-color" content="#0a1622">
 <meta name="description" content="ارفع شيت الترانزاكشن والـ HC، اختار المنطقة، واطلع صورة احترافية بالـ pivot بالاسم وبالأريا.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312b3c4'/%3E%3Cpath d='M12 46V20h6l7 14 7-14h6v26h-6V31l-7 13-7-13v15z' fill='%23052229'/%3E%3C/svg%3E">
@@ -89,6 +89,12 @@ details{background:var(--card2);border:1px solid var(--line);border-radius:12px;
 details summary{cursor:pointer;font-weight:800;font-size:13.5px}
 details ol{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:var(--mut);line-height:1.8}
 .empty{color:var(--mut);font-size:13px;text-align:center;padding:18px 6px}
+.ch{margin:0 0 12px}
+.chl{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;font-weight:800;line-height:1.3}
+.chl i{font-style:normal;direction:ltr;color:var(--ink)}
+.chb{height:12px;background:var(--card2);border-radius:99px;overflow:hidden;margin-top:5px;border:1px solid var(--line)}
+.chb i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--teal),#0b6d78)}
+.chh{font-size:12px;font-weight:800;color:var(--mut);margin:2px 0 8px}
 .pill{display:inline-flex;align-items:center;gap:5px;background:var(--okb);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:800}
 .hidden{display:none!important}
 </style>
@@ -102,7 +108,7 @@ details ol{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:var(-
   <div class="w row">
     <span class="logo">M</span>
     <div style="flex:1">
-      <h1 data-t="title">الترانزاكشن الأول والتاني</h1>
+      <h1 data-t="title">First Second</h1>
       <div class="sub" data-t="sub">First &amp; Second Card Transaction · Aman Outdoor</div>
     </div>
     <button class="icb" id="langBtn">EN</button>
@@ -171,6 +177,14 @@ details ol{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:var(-
     <div class="kpis" id="kpis"></div>
   </section>
 
+  <section class="card hidden" id="cardChart">
+    <h2><span data-t="chartTitle">الشارت</span> <span class="tag" data-t="chartTag">أعمدة</span></h2>
+    <div class="chh" data-t="chartTL">بالأريا / تيم ليدر</div>
+    <div id="chartTL"></div>
+    <div class="chh" data-t="chartTop" style="margin-top:14px">أفضل 10 موظفين</div>
+    <div id="chartTop"></div>
+  </section>
+
   <section class="card hidden" id="cardArea">
     <h2><span data-t="byArea">Pivot بالأريا</span> <span class="tag" id="tagAreaCount"></span></h2>
     <table><thead><tr>
@@ -211,7 +225,7 @@ details ol{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:var(-
 /* ---------------- i18n ---------------- */
 var TXT = {
   ar:{
-    title:"الترانزاكشن الأول والتاني", sub:"First & Second Card Transaction · Aman Outdoor",
+    title:"First Second", sub:"First & Second Card Transaction · Aman Outdoor",
     upTitle:"1 · ارفع الملفات", dzTx:"شيت الترانزاكشن", dzTxHint:"First & Second Card Transaction · xlsx / xls / csv",
     dzHc:"شيت الـ HC", dzHcHint:"الروستر: HRID · Name · Region · Area", clearHc:"مسح الـ HC المحفوظ",
     dzInc:"شيت الإضافة (اختياري)", dzIncHint:"First Trx after Increase · Total_sales_without_adminfees + hrid",
@@ -227,6 +241,7 @@ var TXT = {
     secondShare:"نسبة التاني", reps:"موظفين باعوا", trx:"عدد الترانزاكشن",
     byArea:"Pivot بالأريا", byName:"Pivot بالاسم",
     thArea:"الأريا", thTotal:"الإجمالي", thReps:"موظفين", thShare:"النصيب", thName:"الاسم", thTotal2:"الإجمالي", thShare2:"النصيب",
+    chartTitle:"الشارت", chartTag:"أعمدة", chartTL:"بالأريا / تيم ليدر", chartTop:"أفضل 10 موظفين",
     imgTitle:"4 · الصورة", imgTag:"جاهزة للواتس", dlPng:"تحميل الصورة", dlXls:"تحميل Excel",
     rows:"صف", trxRows:"ترانزاكشن", noData:"مفيش بيانات للمنطقة دي.",
     warnUnmatched:"<b>{n} موظف</b> في الشيت مش موجودين في الـ HC ({ids}) — مبيعاتهم ({v}) متحسبة تحت «غير معروف». راجع الـ HC أو الـ HRID.",
@@ -237,7 +252,7 @@ var TXT = {
     inImage:"إجمالي مبيعات الترانزاكشن الأول والتاني", byAreaCap:"التوزيع بالأريا", byNameCap:"الترتيب بالاسم"
   },
   en:{
-    title:"First & Second Transaction", sub:"Card transactions · Aman Outdoor",
+    title:"First Second", sub:"Card transactions · Aman Outdoor",
     upTitle:"1 · Upload the files", dzTx:"Transaction sheet", dzTxHint:"First & Second Card Transaction · xlsx / xls / csv",
     dzHc:"HC sheet", dzHcHint:"Roster: HRID · Name · Region · Area", clearHc:"Clear saved HC",
     dzInc:"Increase sheet (optional)", dzIncHint:"First Trx after Increase · Total_sales_without_adminfees + hrid",
@@ -253,6 +268,7 @@ var TXT = {
     secondShare:"2nd share", reps:"Reps who sold", trx:"Transactions",
     byArea:"Pivot by area", byName:"Pivot by name",
     thArea:"Area", thTotal:"Total", thReps:"Reps", thShare:"Share", thName:"Name", thTotal2:"Total", thShare2:"Share",
+    chartTitle:"Charts", chartTag:"bars", chartTL:"By team leader", chartTop:"Top 10 employees",
     imgTitle:"4 · Image", imgTag:"ready for WhatsApp", dlPng:"Download image", dlXls:"Download Excel",
     rows:"rows", trxRows:"transactions", noData:"No data for this region.",
     warnUnmatched:"<b>{n} staff</b> in the sheet are not in the HC ({ids}) — their sales ({v}) sit under “Unknown”. Check the HC or the HRID.",
@@ -460,7 +476,7 @@ function compute(){
   var filtered = inRegion.filter(function(x){ return S.area==="ALL" || x.area === S.area; });
 
   var total=0, first=0, second=0, incSum=0, txSum=0, cnt=0, reps=0, onlyIncCount=0;
-  var byName = {}, byArea = {};
+  var byName = {}, byArea = {}, byTL = {};
   filtered.forEach(function(x){
     total += x.grand; first += x.first; second += x.second;
     incSum += x.inc; txSum += x.txTotal; cnt += x.count; reps++;
@@ -471,6 +487,9 @@ function compute(){
     byName[kn].total += x.grand; byName[kn].first += x.first; byName[kn].second += x.second;
     byName[kn].inc += x.inc; byName[kn].count += x.count;
     if(onlyInc) byName[kn].onlyInc = true;
+    var ktl = x.tl || L("بدون تيم","No team");
+    if(!byTL[ktl]) byTL[ktl] = {tl:ktl, total:0, inc:0, reps:0};
+    byTL[ktl].total += x.grand; byTL[ktl].inc += x.inc; byTL[ktl].reps++;
     var ka = normArea(x);
     if(!byArea[ka]) byArea[ka] = {area:ka, total:0, inc:0, reps:0, count:0};
     byArea[ka].total += x.grand; byArea[ka].inc += x.inc; byArea[ka].reps++; byArea[ka].count += x.count;
@@ -478,6 +497,8 @@ function compute(){
   var names = Object.keys(byName).map(function(k){ return byName[k]; }).sort(function(a,b){ return b.total-a.total; });
   names.forEach(function(n){ n.share = total? n.total/total*100 : 0; });
   var areas = Object.keys(byArea).map(function(k){ var a = byArea[k]; a.share = total? a.total/total*100 : 0; return a; })
+    .sort(function(a,b){ return b.total-a.total; });
+  var tls = Object.keys(byTL).map(function(k){ var a = byTL[k]; a.share = total? a.total/total*100 : 0; return a; })
     .sort(function(a,b){ return b.total-a.total; });
 
   var grandAll = 0;
@@ -487,7 +508,7 @@ function compute(){
   return {
     total:total, first:first, second:second, incTotal:incSum, txTotal:txSum,
     count:cnt, reps:reps, onlyInc:onlyIncCount,
-    byName:names, byArea:areas,
+    byName:names, byArea:areas, byTL:tls,
     regions: uniqueRegions(all), areas: uniqueAreas(inRegion),
     unmatched:{ count:Object.keys(unkIds).length, ids:Object.keys(unkIds), total:unkTotal },
     recon:{ actual:grandAll, expected:expected, diff:grandAll-expected },
@@ -584,6 +605,21 @@ function render(){
   ];
   el("kpis").innerHTML = kp.map(function(k){
     return '<div class="kpi '+k.c+'"><div class="l">'+esc(k.l)+'</div><div class="v">'+k.v+'</div><div class="s">'+esc(k.s)+'</div></div>';
+  }).join("");
+
+  /* charts */
+  show("cardChart", res.byTL.length>0);
+  var maxTL = res.byTL.length? res.byTL[0].total : 0;
+  el("chartTL").innerHTML = res.byTL.map(function(g){
+    var w = maxTL? Math.max(2, g.total/maxTL*100) : 0;
+    return '<div class="ch"><div class="chl"><b>'+esc(g.tl)+'</b><i>'+fmt(g.total)+'</i></div>'+
+      '<div class="chb"><i style="width:'+w+'%;background:'+tlColor(g.tl)+'"></i></div></div>';
+  }).join("");
+  var top10 = res.byName.slice(0,10), maxTop = top10.length? top10[0].total : 0;
+  el("chartTop").innerHTML = top10.map(function(n){
+    var w = maxTop? Math.max(2, n.total/maxTop*100) : 0;
+    return '<div class="ch"><div class="chl"><b>'+esc(n.name)+'</b><i>'+fmt(n.total)+'</i></div>'+
+      '<div class="chb"><i style="width:'+w+'%"></i></div></div>';
   }).join("");
 
   /* by area */
@@ -683,7 +719,10 @@ function drawReport(res){
   var legends = [];
   res.byName.forEach(function(n){ if(n.tl && legends.indexOf(n.tl)<0) legends.push(n.tl); });
   var headerH = 272 + (legends.length? 58 : 0), kpiH = 430, secH = 70;
-  var H = headerH + kpiH + 30 + secH + res.byArea.length*areaRow + 34 + secH + res.byName.length*nameRow + 130;
+  var tlBars = res.byTL.map(function(g){ return {label:g.tl, v:g.total, color:tlColor(g.tl)}; });
+  var topBars = res.byName.slice(0,10).map(function(n){ return {label:n.name, v:n.total}; });
+  var chartH = (56 + tlBars.length*52 + 24) + (56 + topBars.length*52 + 24);
+  var H = headerH + kpiH + 30 + chartH + secH + res.byArea.length*areaRow + 34 + secH + res.byName.length*nameRow + 130;
   var scale = 2;
   cv.width = W*scale; cv.height = H*scale;
   ctx.setTransform(scale,0,0,scale,0,0);
@@ -747,6 +786,9 @@ function drawReport(res){
     txt(ctx, cards[i].s, cx+18, cy+100, "left", "ltr");
   }
   y = headerH + 3*ch + 2*gap + 34;
+
+  y = drawChartBlock(ctx, L("بالأريا / تيم ليدر","By team leader"), tlBars, P, y, W-P*2, 52, tlBars.length? tlBars[0].v:0);
+  y = drawChartBlock(ctx, L("أفضل 10 موظفين","Top 10 employees"), topBars, P, y, W-P*2, 52, topBars.length? topBars[0].v:0);
 
   /* section: by area */
   ctx.textAlign = "right"; ctx.fillStyle = C.ink; ctx.font = "800 32px Readex, Cairo, sans-serif";
@@ -837,6 +879,26 @@ function drawReport(res){
 }
 
 
+function drawChartBlock(ctx, title, items, x, y, w, barH, maxV){
+  ctx.textAlign = "right"; ctx.direction = "rtl";
+  ctx.fillStyle = C.ink; ctx.font = "800 30px Readex, Cairo, sans-serif";
+  ctx.fillText(title, x+w, y+32);
+  y += 56;
+  items.forEach(function(it){
+    ctx.fillStyle = C.muted; ctx.font = "700 20px Readex, Cairo, sans-serif";
+    txt(ctx, fmt(it.v), x, y+22, "left", "ltr");
+    ctx.fillStyle = it.color || C.ink;
+    fitFont(ctx, it.label, "700", 22, w-230, 12);
+    ctx.textAlign = "right"; ctx.direction = "rtl";
+    ctx.fillText(it.label, x+w, y+22);
+    ctx.fillStyle = C.barTrack; rr(ctx,x,y+30,w,10,5); ctx.fill();
+    var bw = maxV? Math.max(2, w*(it.v/maxV)) : 0;
+    ctx.fillStyle = it.color || C.teal;
+    rr(ctx,x+w-bw,y+30,bw,10,5); ctx.fill();
+    y += barH;
+  });
+  return y + 24;
+}
 function buildGroups(res){
   var map = {}, order = [];
   res.byName.forEach(function(n){
@@ -856,7 +918,10 @@ function drawReportB(res){
   var headH = 258, cardH = 158, secHeadH = 116, itemH = 92, gapAfter = 36, footH = 132;
   var bodyH = 0;
   groups.forEach(function(g){ bodyH += secHeadH + g.items.length*itemH + gapAfter; });
-  var H = headH + cardH + 26 + bodyH + footH;
+  var tlBarsB = res.byTL.map(function(g){ return {label:g.tl, v:g.total, color:tlColor(g.tl)}; });
+  var topBarsB = res.byName.slice(0,10).map(function(n){ return {label:n.name, v:n.total}; });
+  var chartHB = (56 + tlBarsB.length*52 + 24) + (56 + topBarsB.length*52 + 24);
+  var H = headH + cardH + 26 + chartHB + bodyH + footH;
   var scale = 2;
   cv.width = W*scale; cv.height = H*scale;
   ctx.setTransform(scale,0,0,scale,0,0);
@@ -896,6 +961,9 @@ function drawReportB(res){
   ctx.fillStyle = C.green; ctx.font = "700 21px Readex, Cairo, sans-serif";
   txt(ctx, L("الزيادة","INCREASE")+" +"+fmt(res.incTotal), P+230, y+96, "left", "ltr");
   y = headH + cardH + 26;
+
+  y = drawChartBlock(ctx, L("بالأريا / تيم ليدر","By team leader"), tlBarsB, P, y, W-P*2, 52, tlBarsB.length? tlBarsB[0].v:0);
+  y = drawChartBlock(ctx, L("أفضل 10 موظفين","Top 10 employees"), topBarsB, P, y, W-P*2, 52, topBarsB.length? topBarsB[0].v:0);
 
   groups.forEach(function(g){
     var col = (g.tl.indexOf("No team")===0 || g.tl.indexOf("بدون")===0)? "#94A3B8" : tlColor(g.tl);
