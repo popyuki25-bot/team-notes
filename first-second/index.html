@@ -596,7 +596,8 @@ function drawReport(res){
     txt(ctx, fmt(a.total), P+18, y+31, "left", "ltr");
     ctx.fillStyle = "#93a8bd"; ctx.font = "700 19px Readex, Cairo, sans-serif";
     txt(ctx, pct(a.share), P+300, y+30, "right", "ltr");
-    txt(ctx, fmt(a.repCount)+" "+t("rep"), P+470, y+30, "right", "rtl");
+    txt(ctx, fmt(a.repCount), P+470, y+30, "right", "ltr");
+    txt(ctx, t("rep"), P+444, y+30, "right", "rtl");
     var bw = maxArea? (W-P*2-36) * (a.total/maxArea) : 0;
     ctx.fillStyle = "#0e3a44"; rr(ctx,P+18,y+40,W-P*2-36,8,4); ctx.fill();
     ctx.fillStyle = "#12b3c4"; rr(ctx, W-P-18-bw, y+40, bw, 8, 4); ctx.fill();
