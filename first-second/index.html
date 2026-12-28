@@ -34,6 +34,7 @@ main{padding:12px 0 44px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--sh)}
 .card+.card{margin-top:10px}
 h2{font-size:15.5px;margin:0 0 10px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#tagPeriod{direction:ltr;text-align:right}
 h2 .tag{font-size:11px;font-weight:700;color:var(--mut);background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
 .mut{color:var(--mut)}
 .sm{font-size:12.5px}
@@ -468,6 +469,7 @@ function render(){
   if(S.tx.dmin && S.tx.dmax){
     period = dstr(S.tx.dmin) + " → " + dstr(S.tx.dmax);
   }
+  el("tagPeriod").style.direction = "ltr";
   el("tagPeriod").textContent = period;
   var kp = [
     {c:"", l:t("total"), v:fmt(res.total), s:"EGP"},
