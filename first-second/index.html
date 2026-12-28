@@ -667,7 +667,7 @@ function drawReport(res){
 
   /* section: by area */
   ctx.textAlign = "right"; ctx.fillStyle = C.ink; ctx.font = "800 32px Readex, Cairo, sans-serif";
-  ctx.fillText(L(t("byArea"), "Pivot by Area"), W-P, y+34);
+  ctx.fillText(L("الأريا", "Area"), W-P, y+34);
   ctx.fillStyle = C.teal; rr(ctx, W-P-8, y+42, 8, 3, 2); ctx.fill();
   y += secH;
 
@@ -692,7 +692,7 @@ function drawReport(res){
   /* section: by name */
   y += 30;
   ctx.textAlign = "right"; ctx.fillStyle = C.ink; ctx.font = "800 32px Readex, Cairo, sans-serif";
-  ctx.fillText(L(t("byName"), "Pivot by Name"), W-P, y+34);
+  ctx.fillText(L("الاسم", "Name"), W-P, y+34);
   y += secH;
 
   var maxName = res.byName.length? res.byName[0].total : 0;
