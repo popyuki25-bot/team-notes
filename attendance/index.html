@@ -713,7 +713,7 @@ function shareImg(){
 /* ---------- excel ---------- */
 function loadXLSX(cb){
   if(window.XLSX) return cb(true);
-  var s=document.createElement('script'); s.src='../requests/xlsx.full.min.js';
+  var s=document.createElement('script'); s.src='../sales-dashboard/xlsx.full.min.js';
   s.onload=function(){cb(true);}; s.onerror=function(){cb(false);};
   document.head.appendChild(s);
 }
