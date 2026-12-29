@@ -399,11 +399,14 @@ function parseHc(wb){
     var r = rows[i];
     var k = hridKey(r[cHr]);
     if(!k) continue;
+    var regionVal = cRg? String(r[cRg]==null? "": r[cRg]).trim() : "";
+    var areaVal = cAr? String(r[cAr]==null? "": r[cAr]).trim() : "";
+    if(!areaVal || areaVal==="-" || areaVal==="\u2014") areaVal = regionVal; /* HC without an Area column: the area is the region */
     var rec = {
       hrid: k,
       name: String(r[cNm]==null? "" : r[cNm]).replace(/\s+/g," ").trim(),
-      region: cRg? String(r[cRg]==null? "": r[cRg]).trim() : "",
-      area: cAr? String(r[cAr]==null? "": r[cAr]).trim() : "",
+      region: regionVal,
+      area: areaVal,
       tl: cTl? String(r[cTl]==null? "": r[cTl]).trim() : "",
       gov: cGv? String(r[cGv]==null? "": r[cGv]).trim() : ""
     };
