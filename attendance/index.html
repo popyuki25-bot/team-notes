@@ -295,7 +295,7 @@ var I={
   setData:'النسخة الاحتياطية',dataHint:'البيانات محفوظة على التليفون بس. خد نسخة واحتفظ بيها.',
   backup:'نسخة',restore:'استرجاع',clear:'مسح كل البيانات',close:'إغلاق',
   onTime:'في الميعاد',late:'تأخير',exc:'اكسبشن',noReason:'بدون سبب',all:'الكل',allTL:'كل التيمات',
-  min:'دقيقة',recs:'سجلات',pct:'نسبة الالتزام',totalExc:'إجمالي وقت الاكسبشن',saved:'اتسجل',deleted:'اتمسح',edit:'تعديل',del:'مسح',
+  min:'دقيقة',note:'ملاحظة',recs:'سجلات',pct:'نسبة الالتزام',totalExc:'إجمالي وقت الاكسبشن',saved:'اتسجل',deleted:'اتمسح',edit:'تعديل',del:'مسح',
   copy:'انسخ النسخة',paste:'الصق نسخة صحيحة',cleared:'اتمسح كله',restored:'اترجع',today:'اليوم',
   yesterday:'أمس',last7:'آخر 7 أيام',thisMonth:'الشهر ده',enterTime:'اكتب وقت الدخول',noEmp:'مفيش موظفين',
   delRec:'مسح السجل',sumTitle:'ملخص الاكسبشنات',days:'أيام',excCount:'اكسبشن',lateCount:'تأخير',download:'تنزيل'},
@@ -310,7 +310,7 @@ var I={
   rosterHint:'Team leaders and their employees. Add, edit or move anyone.',addEmp:'+ Employee',resetRoster:'Default names',
   setData:'Backup',dataHint:'Data lives on this phone only. Keep a backup.',backup:'Backup',restore:'Restore',
   clear:'Erase all data',close:'Close',onTime:'On time',late:'Late',exc:'Exception',noReason:'No reason',
-  all:'All',allTL:'All teams',min:'min',recs:'Records',pct:'On-time %',totalExc:'Exception time',saved:'Saved',deleted:'Deleted',edit:'Edit',
+  all:'All',allTL:'All teams',min:'min',note:'Note',recs:'Records',pct:'On-time %',totalExc:'Exception time',saved:'Saved',deleted:'Deleted',edit:'Edit',
   del:'Delete',copy:'Copy backup',paste:'Paste a valid backup',cleared:'All cleared',restored:'Restored',
   today:'Today',yesterday:'Yesterday',last7:'Last 7 days',thisMonth:'This month',enterTime:'Enter entry time',
   noEmp:'No employees',delRec:'Delete record',sumTitle:'Exception summary',days:'Days',excCount:'Exception',
@@ -469,9 +469,9 @@ function renderLog(){
     var st=stOf(r), em=findEmp(r.emp);
     return '<div class="rec" data-id="'+r.id+'">'+
       '<div style="flex:1"><div class="nm">'+esc(r.emp)+'</div>'+
-      '<div class="mt">'+esc(r.tl)+(em&&em.e.g?' · '+esc(em.e.g):'')+(r.late?' · '+dur(r.late):'')+'</div>'+
-      (r.late? '<div class="mt">'+(r.reason?esc(r.reason):'<span style="color:var(--bad)">'+t('noReason')+'</span>')+'</div>':'')+
-      (r.notes? '<div class="mt">📝 '+esc(r.notes)+'</div>':'')+
+      '<div class="mt">'+esc(r.tl)+(em&&em.e.g?' · '+esc(em.e.g):'')+'</div>'+
+      (r.late? '<div class="mt">\u200F'+dur(r.late)+' · '+(r.reason?esc(r.reason):'<span style="color:var(--bad)">'+t('noReason')+'</span>')+'</div>':'')+
+      (r.notes? '<div class="mt">'+t('note')+': '+esc(r.notes)+'</div>':'')+
       '</div><div class="right"><div class="tm">'+esc(r.t)+'</div>'+badge(st)+'</div></div>';
   }).join('');
   [].forEach.call($('logList').querySelectorAll('.rec'),function(el){
@@ -513,7 +513,7 @@ function renderReport(){
     '<div class="kpi or"><div class="l">'+t('exc')+'</div><div class="v">'+s.exc+'</div></div>'+
     '<div class="kpi bad"><div class="l">'+t('late')+'</div><div class="v">'+s.late+'</div></div>'+
     '<div class="kpi"><div class="l">'+t('pct')+'</div><div class="v">'+s.pct+'%</div></div>'+
-    '<div class="kpi"><div class="l">'+t('totalExc')+'</div><div class="v" style="font-size:17px;direction:rtl">'+dur(s.excMin)+'</div></div>';
+    '<div class="kpi"><div class="l">'+t('totalExc')+'</div><div class="v" style="font-size:15px;direction:rtl;line-height:1.35">'+dur(s.excMin)+'</div></div>';
   var html='', cur=null;
   list.forEach(function(r){
     if(r.d!==cur){
@@ -524,9 +524,9 @@ function renderReport(){
     var st=stOf(r), e2=findEmp(r.emp);
     html+='<div class="rec" data-id="'+r.id+'"><div style="flex:1">'+
       '<div class="nm">'+esc(r.emp)+'</div>'+
-      '<div class="mt">'+esc(r.tl)+(e2&&e2.e.g?' · '+esc(e2.e.g):'')+(r.late?' · '+dur(r.late):'')+'</div>'+
-      (r.late? '<div class="mt">'+(r.reason?esc(r.reason):'<span style="color:var(--bad)">'+t('noReason')+'</span>')+'</div>':'')+
-      (r.notes? '<div class="mt">📝 '+esc(r.notes)+'</div>':'')+
+      '<div class="mt">'+esc(r.tl)+(e2&&e2.e.g?' · '+esc(e2.e.g):'')+'</div>'+
+      (r.late? '<div class="mt">\u200F'+dur(r.late)+' · '+(r.reason?esc(r.reason):'<span style="color:var(--bad)">'+t('noReason')+'</span>')+'</div>':'')+
+      (r.notes? '<div class="mt">'+t('note')+': '+esc(r.notes)+'</div>':'')+
       '</div><div class="right"><div class="tm">'+esc(r.t)+'</div>'+badge(st)+'</div></div>';
   });
   if(cur!==null) html+='</div>';
