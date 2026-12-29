@@ -148,6 +148,7 @@ details ol{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:var(-
     <div class="chips" style="margin-top:10px">
       <span class="pill hidden" id="hcSaved">HC محفوظ على الجهاز</span>
       <button class="chip or hidden" id="btnClearHc" data-t="clearHc">مسح الـ HC المحفوظ</button>
+      <button class="chip or" id="btnClearData" data-t="clearData">مسح البيانات المرفوعة</button>
     </div>
     <details style="margin-top:10px">
       <summary data-t="how">إيه اللي بيتعمل في الشيت؟</summary>
@@ -167,6 +168,7 @@ details ol{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:var(-
       <label class="fl"><span data-t="areaLbl">الأريا</span>
         <select id="selArea"></select>
       </label>
+      <div class="small mut" id="srcLine" style="margin-top:8px;font-size:12px"></div>
     </div>
   </section>
 
@@ -250,6 +252,9 @@ var TXT = {
     warnUnmatched:"<b>{n} موظف</b> في الشيت مش موجودين في الـ HC ({ids}) — مبيعاتهم ({v}) متحسبة تحت «غير معروف». راجع الـ HC أو الـ HRID.",
     noHc:"مفيش HC — الأسماء والأريا مش هتظهر. ارفع شيت الـ HC.",
     loadHc:"HC محفوظ على الجهاز", badFile:"الملف مش مقروء أو الأعمدة مش مفهومة.",
+    clearData:"مسح البيانات المرفوعة", replaced:"تم استبدال الشيت السابق",
+    wrongInc:"الملف ده شيت ترانزاكشن مش شيت إضافة (فيه Row_Number / مفيش upg_requst_by_hrid) — ارفعه في خانة شيت الترانزاكشن.",
+    srcNote:"النتيجة من الشيت المرفوع بس: {f} — كل رفعة جديدة بتستبدل اللي قبلها، مفيش جمع.",
     missCols:"ناقص عمود: {c}",
     rep:"موظف", unk:"غير معروف", noArea:"بدون أريا", period:"الفترة", upd:"اتعملت",
     inImage:"إجمالي مبيعات الترانزاكشن الأول والتاني", byAreaCap:"التوزيع بالأريا", byNameCap:"الترتيب بالاسم"
@@ -278,6 +283,9 @@ var TXT = {
     warnUnmatched:"<b>{n} staff</b> in the sheet are not in the HC ({ids}) — their sales ({v}) sit under “Unknown”. Check the HC or the HRID.",
     noHc:"No HC — names and areas will not show. Upload the HC sheet.",
     loadHc:"HC saved on this device", badFile:"File not readable or columns not recognised.",
+    clearData:"Clear uploaded data", replaced:"Replaced the previous sheet",
+    wrongInc:"This is a transaction sheet, not an increase sheet (it has Row_Number / no upg_requst_by_hrid) — upload it in the transaction slot.",
+    srcNote:"Result from the uploaded sheet only: {f} — every new upload replaces the previous one, nothing is added.",
     missCols:"Missing column: {c}",
     rep:"reps", unk:"Unknown", noArea:"No area", period:"Period", upd:"Generated", trxRows:"transactions",
     inImage:"Sales from first and second transactions", byAreaCap:"Split by area", byNameCap:"Ranking by name"
@@ -414,8 +422,9 @@ function parseInc(wb){
   var cHr = findCol(headers, ["Hrid","HRID","HR ID","HR_ID"]);
   var cTot = findCol(headers, ["Total Sales without Admin Fees","Total_Sales_without_AdminFees","Total_sales_without_adminfees","Total_Sales_without_AdminFee"]);
   var cRef = findCol(headers, ["Refunded","Refund"]);
+  var cRow = findCol(headers, ["Row_Number","Row No","Row.no","RowNumber","Row #"]);
+  if(cRow || (!cUpg && !cHr)) throw new Error(t("wrongInc"));
   if(!cTot) throw new Error(t("missCols").replace("{c}","Total_sales_without_adminfees"));
-  if(!cUpg && !cHr) throw new Error(t("missCols").replace("{c}","upg_requst_by_hrid / hrid"));
   var byUpgAll = {}, byUpgEx = {}, byHridAll = {}, byHridEx = {};
   var tUpgAll = 0, tUpgEx = 0, tHridAll = 0, tHridEx = 0;
   var used = 0, refRows = 0, refSum = 0;
@@ -568,6 +577,8 @@ function render(){
 
   show("cardFilters", true);
   el("tagRows").textContent = fmt(S.tx.rows.length) + " " + t("trxRows") + (S.tx.skipped? " · " + fmt(S.tx.skipped) + " " + (lang==="ar"?"مستبعد":"skipped") : "");
+  var sl = el("srcLine");
+  if(sl) sl.textContent = t("srcNote").replace("{f}", (S.txFileName||"") + (S.incFileName? " · " + S.incFileName : ""));
 
   /* region chips */
   var rc = el("regionChips"); rc.innerHTML = "";
@@ -1048,9 +1059,10 @@ function setDropState(zoneId, fnId, fileName, err){
 function handleTx(file){
   readFile(file).then(function(wb){
     var parsed = parseTx(wb);
+    var hadTx = !!S.tx;
     S.tx = parsed; S.txFileName = file.name;
     S.region = "ALL"; S.area = "ALL";
-    setDropState("dzTx","fnTx", file.name + " · " + fmt(parsed.rows.length) + " " + t("trxRows"));
+    setDropState("dzTx","fnTx", file.name + " · " + fmt(parsed.rows.length) + " " + t("trxRows") + (hadTx? " · " + t("replaced") : ""));
     if(S.hc){
       var hasUE = false;
       S.tx.rows.forEach(function(r){ var p = S.hc.map[r.hrid]; if(p && p.region==="Upper Egypt") hasUE = true; });
@@ -1064,10 +1076,11 @@ function handleTx(file){
 function handleHc(file){
   readFile(file).then(function(wb){
     var parsed = parseHc(wb);
+    var hadHc = !!S.hc;
     S.hc = parsed; S.hcFileName = file.name;
     try{ localStorage.setItem(HC_KEY, JSON.stringify({name:file.name, list:parsed.list})); }catch(e){}
     el("hcSaved").classList.remove("hidden"); el("btnClearHc").classList.remove("hidden");
-    setDropState("dzHc","fnHc", file.name + " · " + fmt(parsed.list.length) + " " + (lang==="ar"?"موظف":"staff"));
+    setDropState("dzHc","fnHc", file.name + " · " + fmt(parsed.list.length) + " " + (lang==="ar"?"موظف":"staff") + (hadHc? " · " + t("replaced") : ""));
     if(S.tx){
       var hasUE = false;
       S.tx.rows.forEach(function(r){ var p = S.hc.map[r.hrid]; if(p && p.region==="Upper Egypt") hasUE = true; });
@@ -1081,8 +1094,9 @@ function handleHc(file){
 function handleInc(file){
   readFile(file).then(function(wb){
     var parsed = parseInc(wb);
+    var hadInc = !!S.inc;
     S.inc = parsed; S.incFileName = file.name;
-    setDropState("dzInc","fnInc", file.name + " · " + fmt(parsed.rows) + " " + (lang==="ar"?"صف":"rows") + " · " + fmt(parsed.hrids) + " HRID");
+    setDropState("dzInc","fnInc", file.name + " · " + fmt(parsed.rows) + " " + (lang==="ar"?"صف":"rows") + " · " + fmt(parsed.hrids) + " HRID" + (hadInc? " · " + t("replaced") : ""));
     var n = el("incNote");
     if(n) n.textContent = t("incNote").replace("{a}", fmt(parsed.tUpgAll)).replace("{b}", fmt(parsed.tUpgEx)).replace("{r}", fmt(parsed.refundedRows)).replace("{s}", fmt(parsed.refundedSum));
     render();
@@ -1135,7 +1149,7 @@ function downloadXls(){
 /* ---------------- wiring ---------------- */
 function wireDrop(zoneId, inputId, handler){
   var z = el(zoneId), inp = el(inputId);
-  inp.addEventListener("change", function(){ if(inp.files && inp.files[0]) handler(inp.files[0]); });
+  inp.addEventListener("change", function(){ if(inp.files && inp.files[0]){ handler(inp.files[0]); } inp.value = ""; });
   ["dragenter","dragover"].forEach(function(ev){ z.addEventListener(ev, function(e){ e.preventDefault(); z.classList.add("hot"); }); });
   ["dragleave","drop"].forEach(function(ev){ z.addEventListener(ev, function(e){ e.preventDefault(); z.classList.remove("hot"); }); });
   z.addEventListener("drop", function(e){ if(e.dataTransfer.files && e.dataTransfer.files[0]) handler(e.dataTransfer.files[0]); });
@@ -1172,6 +1186,17 @@ if(bref){ bref.addEventListener("click", function(){
 }); }
 el("btnPng").onclick = downloadPng;
 el("btnXls").onclick = downloadXls;
+var bcd = el("btnClearData");
+if(bcd){ bcd.onclick = function(){
+  S.tx = null; S.inc = null; S.res = null; S.txFileName = ""; S.incFileName = "";
+  S.region = "ALL"; S.area = "ALL";
+  ["fnTx","fnInc"].forEach(function(id){ var f=el(id); if(f){ f.classList.add("hidden"); f.textContent=""; f.className="fn hidden"; } });
+  ["dzTx","dzInc"].forEach(function(id){ var z=el(id); if(z){ z.classList.remove("ok"); z.classList.remove("hot"); } });
+  var n = el("incNote"); if(n) n.textContent = "";
+  ["cardFilters","cardWarn","cardKpi","cardChart","cardArea","cardName","cardImg"].forEach(function(id){ show(id, false); });
+  var sl = el("srcLine"); if(sl) sl.textContent = "";
+};
+}
 el("btnClearHc").onclick = function(){
   try{ localStorage.removeItem(HC_KEY); }catch(e){}
   S.hc = null; el("hcSaved").classList.add("hidden"); el("btnClearHc").classList.add("hidden");
