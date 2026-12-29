@@ -72,6 +72,11 @@ select:focus,input:focus,textarea:focus{outline:2px solid var(--teal);outline-of
 .b-ok{background:var(--okb);color:var(--ok);border:1.5px solid color-mix(in srgb,var(--ok) 45%,transparent)}
 .b-late{background:var(--badb);color:var(--bad);border:1.5px solid color-mix(in srgb,var(--bad) 45%,transparent)}
 .b-hour{background:var(--orb);color:var(--or);border:1.5px solid color-mix(in srgb,var(--or) 55%,transparent)}
+.sw2{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:13px;padding:11px 13px;background:var(--card2);cursor:pointer;margin-bottom:10px}
+.sw2 .tick{width:26px;height:26px;border-radius:8px;border:2px solid var(--mut);display:grid;place-items:center;font-weight:800;color:transparent;flex:0 0 auto}
+.sw2.on{border-color:var(--teal);background:var(--tealb)}
+.sw2.on .tick{background:var(--teal);border-color:var(--teal);color:#04222a}
+.sw2 .txt{flex:1;font-weight:800;font-size:13.5px;line-height:1.35}
 .hourbox{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:13px;padding:11px 13px;background:var(--card2);cursor:pointer;margin-bottom:10px}
 .hourbox.on{border-color:var(--or);background:var(--orb)}
 .hourbox .tick{width:26px;height:26px;border-radius:8px;border:2px solid var(--mut);display:grid;place-items:center;font-weight:800;color:transparent;flex:0 0 auto}
@@ -215,7 +220,11 @@ td.n{font-variant-numeric:tabular-nums;font-weight:800;direction:ltr;text-align:
       <div id="repList"></div>
       <div class="empty hide" id="repEmpty" data-i18n="noData">مفيش بيانات في الفترة دي</div>
 
-      <div class="btns" style="margin-top:12px">
+      <div class="sw2 on" id="expNotes">
+        <div class="tick">✓</div>
+        <div class="txt" data-i18n="showNotes">إظهار الأسباب والملاحظات في الصورة والإكسل</div>
+      </div>
+      <div class="btns">
         <button class="btn or" id="btnImg" data-i18n="img">صورة</button>
         <button class="btn primary" id="btnXls" data-i18n="xls">Excel</button>
       </div>
@@ -273,7 +282,7 @@ var VERSION='v1 · 2026-12-30';
 /* ---------- storage ---------- */
 function lsGet(k,d){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ toast('مش قادر أحفظ'); } }
-var DEF_CFG={std:'10:00',cOk:'#37c98a',cExc:'#f47920',cLate:'#ff5a5f',lang:'ar',theme:'dark'};
+var DEF_CFG={std:'10:00',cOk:'#37c98a',cExc:'#f47920',cLate:'#ff5a5f',showNotes:true,lang:'ar',theme:'dark'};
 var cfg=Object.assign({},DEF_CFG,lsGet('att.cfg',{}));
 if(cfg.hourMin!==undefined) delete cfg.hourMin;
 var recs=lsGet('att.recs',[]);
@@ -293,7 +302,7 @@ var I={
   setColors:'الألوان',cOk:'في الميعاد',cExc:'اكسبشن',cLate:'تأخير من غير اكسبشن',setRoster:'الفريق',
   rosterHint:'أسماء التيمات وموظفيهم. تقدر تضيف أو تعدّل أو تنقل موظف.',addEmp:'+ موظف',resetRoster:'أسماء أصلية',
   setData:'النسخة الاحتياطية',dataHint:'البيانات محفوظة على التليفون بس. خد نسخة واحتفظ بيها.',
-  backup:'نسخة',restore:'استرجاع',clear:'مسح كل البيانات',close:'إغلاق',
+  backup:'نسخة',restore:'استرجاع',clear:'مسح كل البيانات',close:'إغلاق',showNotes:'إظهار الأسباب والملاحظات في الصورة والإكسل',hideHint:'مخفي — الأسباب والملاحظات مش هتطلع في التصدير',
   onTime:'في الميعاد',late:'تأخير',exc:'اكسبشن',noReason:'بدون سبب',all:'الكل',allTL:'كل التيمات',
   min:'دقيقة',note:'ملاحظة',recs:'سجلات',pct:'نسبة الالتزام',totalExc:'إجمالي وقت الاكسبشن',saved:'اتسجل',deleted:'اتمسح',edit:'تعديل',del:'مسح',
   copy:'انسخ النسخة',paste:'الصق نسخة صحيحة',cleared:'اتمسح كله',restored:'اترجع',today:'اليوم',
@@ -309,7 +318,7 @@ var I={
   setColors:'Colors',cOk:'On time',cExc:'Exception',cLate:'Late without exception',setRoster:'Team',
   rosterHint:'Team leaders and their employees. Add, edit or move anyone.',addEmp:'+ Employee',resetRoster:'Default names',
   setData:'Backup',dataHint:'Data lives on this phone only. Keep a backup.',backup:'Backup',restore:'Restore',
-  clear:'Erase all data',close:'Close',onTime:'On time',late:'Late',exc:'Exception',noReason:'No reason',
+  clear:'Erase all data',close:'Close',showNotes:'Show reasons and notes in the image and Excel',hideHint:'Hidden — reasons and notes stay out of the export',onTime:'On time',late:'Late',exc:'Exception',noReason:'No reason',
   all:'All',allTL:'All teams',min:'min',note:'Note',recs:'Records',pct:'On-time %',totalExc:'Exception time',saved:'Saved',deleted:'Deleted',edit:'Edit',
   del:'Delete',copy:'Copy backup',paste:'Paste a valid backup',cleared:'All cleared',restored:'Restored',
   today:'Today',yesterday:'Yesterday',last7:'Last 7 days',thisMonth:'This month',enterTime:'Enter entry time',
@@ -642,8 +651,14 @@ function buildImages(){
       x.fillText(clip(x,r.tl+(em&&em.e.g?' · '+em.e.g:''), 440), W-PAD-14, y+78);
       x.textAlign='left'; x.fillStyle='#0b2545'; x.font='700 23px Readex, Cairo, sans-serif';
       x.fillText('حضر '+r.t+'   ·   المفروض '+cfg.std, PAD, y+78);
-      var reason = r.late ? ('تأخير '+dur(r.late)+' · '+(r.reason||'بدون سبب')) : '';
-      if(r.notes) reason += (reason?'   ·   ':'')+'ملاحظة: '+r.notes;
+      var showN = cfg.showNotes!==false;
+      var reason = '';
+      if(showN){
+        reason = r.late ? ('تأخير '+dur(r.late)+' · '+(r.reason||'بدون سبب')) : '';
+        if(r.notes) reason += (reason?'   ·   ':'')+'ملاحظة: '+r.notes;
+      } else if(r.late){
+        reason = 'تأخير '+dur(r.late);
+      }
       x.textAlign='right'; x.fillStyle = r.late ? btc : '#5b7288';
       x.font = r.late ? '700 22px Readex, Cairo, sans-serif' : '600 22px Readex, Cairo, sans-serif';
       if(reason) x.fillText(clip(x,reason,W-PAD*2-28), W-PAD-14, y+112);
@@ -720,12 +735,16 @@ function loadXLSX(cb){
 function exportXls(){
   var list=repFilter(); if(!list.length){ toast(t('noData')); return; }
   loadXLSX(function(ok){
-    var rows=[['التاريخ','التيم ليدر','الموظف','المنطقة','المفروض','الحضور','التأخير (دقيقة)','مدة التأخير','الحالة','اكسبشن','السبب','الملاحظات']];
+    var showN=cfg.showNotes!==false;
+    var head=['التاريخ','التيم ليدر','الموظف','المنطقة','المفروض','الحضور','التأخير (دقيقة)','مدة التأخير','الحالة','اكسبشن'];
+    if(showN) head=head.concat(['السبب','الملاحظات']);
+    var rows=[head];
     list.forEach(function(r){
       var st=stOf(r), em=findEmp(r.emp);
-      rows.push([fmtDate(r.d), r.tl, r.emp, em?em.e.g:'', cfg.std, r.t, r.late||0, dur(r.late),
-        st==='ok'?'في الميعاد':(st==='exc'?'اكسبشن':'تأخير'), st==='exc'?'نعم':'لا',
-        r.late? (r.reason||'بدون سبب') : '', r.notes||'']);
+      var row=[fmtDate(r.d), r.tl, r.emp, em?em.e.g:'', cfg.std, r.t, r.late||0, dur(r.late),
+        st==='ok'?'في الميعاد':(st==='exc'?'اكسبشن':'تأخير'), st==='exc'?'نعم':'لا'];
+      if(showN) row=row.concat([r.late? (r.reason||'بدون سبب') : '', r.notes||'']);
+      rows.push(row);
     });
     var sum=[['الموظف','التيم ليدر','أيام مسجلة','في الميعاد','عدد الاكسبشنات','إجمالي ساعات الاكسبشن','تأخير من غير اكسبشن (عدد)','إجمالي التأخير من غير اكسبشن','إجمالي التأخير (دقيقة)','نسبة الالتزام']];
     byEmp(list).forEach(function(o){
@@ -738,7 +757,7 @@ function exportXls(){
     if(ok){
       var wb=XLSX.utils.book_new();
       var ws1=XLSX.utils.aoa_to_sheet(rows);
-      ws1['!cols']=[{wch:12},{wch:16},{wch:30},{wch:12},{wch:10},{wch:10},{wch:14},{wch:14},{wch:12},{wch:9},{wch:34},{wch:34}];
+      ws1['!cols']=[{wch:12},{wch:16},{wch:30},{wch:12},{wch:10},{wch:10},{wch:14},{wch:14},{wch:12},{wch:9}].concat(showN?[{wch:34},{wch:34}]:[]);
       var ws2=XLSX.utils.aoa_to_sheet(sum);
       ws2['!cols']=[{wch:30},{wch:16},{wch:12},{wch:11},{wch:16},{wch:22},{wch:26},{wch:28},{wch:22},{wch:14}];
       var ws3=XLSX.utils.aoa_to_sheet(trows); ws3['!cols']=[{wch:28},{wch:18}];
@@ -812,6 +831,8 @@ function init(){
   $('repFrom').onchange=renderReport; $('repTo').onchange=renderReport;
   $('repTL').onchange=function(){ fillEmp($('repEmp'),this.value,true); renderReport(); };
   $('repEmp').onchange=renderReport; $('repSearch').oninput=renderReport;
+  $('expNotes').classList.toggle('on',cfg.showNotes!==false);
+  $('expNotes').onclick=function(){ cfg.showNotes=!this.classList.contains('on'); lsSet('att.cfg',cfg); this.classList.toggle('on',cfg.showNotes); };
   $('btnImg').onclick=exportImg; $('btnXls').onclick=exportXls; $('btnShare').onclick=shareImg;
   $('btnLang').onclick=function(){ cfg.lang=cfg.lang==='en'?'ar':'en'; lsSet('att.cfg',cfg); applyLang(); };
   $('btnTheme').onclick=function(){ cfg.theme=cfg.theme==='light'?'dark':'light'; lsSet('att.cfg',cfg); applyTheme(); };
