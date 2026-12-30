@@ -754,6 +754,15 @@ function txt(ctx, str, x, y, align, dir){
   ctx.fillText(str, x, y);
   ctx.direction = "rtl";
 }
+function drawStamp(ctx, x, y){
+  var d = new Date();
+  var dateStr = d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})+" \u00b7 "+
+                d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+  var lbl = L("\u062a\u0645\u062a \u0641\u064a","Generated");
+  var lw = ctx.measureText(lbl).width, dw = ctx.measureText(dateStr).width;
+  if(lang==="ar"){ txt(ctx, dateStr, x, y, "left", "ltr"); txt(ctx, lbl, x+dw+10, y, "left", "rtl"); }
+  else { txt(ctx, lbl, x, y, "left", "ltr"); txt(ctx, dateStr, x+lw+8, y, "left", "ltr"); }
+}
 function drawReport(res){
   C = (theme==="light")? P_L : P_D;
   if(design === "B") return drawReportB(res);
@@ -850,7 +859,7 @@ function drawReport(res){
     txt(ctx, fmt(a.total), P+18, y+40, "left", "ltr");
     ctx.fillStyle = C.muted; ctx.font = "700 22px Readex, Cairo, sans-serif";
     txt(ctx, pct(a.share), P+352, y+36, "right", "ltr");
-    txt(ctx, fmt(a.repCount), P+520, y+36, "right", "ltr");
+    txt(ctx, fmt(a.reps), P+520, y+36, "right", "ltr");
     txt(ctx, L(t("rep"), "reps"), P+472, y+36, "right", "rtl");
     var bw = maxArea? (W-P*2-36) * (a.total/maxArea) : 0;
     ctx.fillStyle = C.barTrack; rr(ctx,P+18,y+50,W-P*2-36,9,4.5); ctx.fill();
@@ -918,8 +927,7 @@ function drawReport(res){
   ctx.textAlign = "right"; ctx.fillStyle = C.muted; ctx.font = "600 21px Readex, Cairo, sans-serif";
   ctx.fillText("Mohamed Abo Elyouser · Upper Egypt Outdoor", W-P, y+40);
   ctx.font = "600 19px Readex, Cairo, sans-serif";
-  var stamp = L(t("upd"),"Generated")+" "+new Date().toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
-  txt(ctx, stamp, P, y+40, "left", "rtl");
+  drawStamp(ctx, P, y+40);
 }
 
 
@@ -1062,8 +1070,7 @@ function drawReportB(res){
   ctx.fillStyle = C.muted; ctx.font = "600 21px Readex, Cairo, sans-serif";
   ctx.fillText("Mohamed Abo Elyouser · Upper Egypt Outdoor", W-P, y+40);
   ctx.font = "600 19px Readex, Cairo, sans-serif";
-  var stamp = L(t("upd"),"Generated")+" "+new Date().toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
-  txt(ctx, stamp, P, y+40, "left", "rtl");
+  drawStamp(ctx, P, y+40);
 }
 
 /* ---------------- uploads ---------------- */
@@ -1177,7 +1184,7 @@ function exportImage(sellersOnly){
   res.byName.forEach(function(n){ var p = (S.hc&&S.hc.map[n.hrid])||null; s1.push([n.name, n.area, p?p.region:"", Math.round(n.total), Math.round(n.first), Math.round(n.second), n.count, Math.round(n.share*10)/10]); });
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s1), "Name");
   var s2 = [["Area","Total","Reps","Transactions","Share %"]];
-  res.byArea.forEach(function(a){ s2.push([a.area, Math.round(a.total), a.repCount, a.count, Math.round(a.share*10)/10]); });
+  res.byArea.forEach(function(a){ s2.push([a.area, Math.round(a.total), a.reps, a.count, Math.round(a.share*10)/10]); });
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s2), "Area");
   var s3 = [["KPI","Value"],["Region",res.region],["Area",res.area],["Total",Math.round(res.total)],
     ["First transaction",Math.round(res.first)],["Second transaction",Math.round(res.second)],
