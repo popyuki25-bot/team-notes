@@ -249,7 +249,7 @@ var TXT = {
     chartTitle:"الشارت", chartTag:"أعمدة", chartTL:"بالأريا / تيم ليدر", chartTop:"أفضل 10 موظفين",
     imgTitle:"4 · الصورة", imgTag:"جاهزة للواتس", dlPng:"تحميل الصورة", dlXls:"تحميل Excel",
     rows:"صف", trxRows:"ترانزاكشن", noData:"مفيش بيانات للمنطقة دي.",
-    warnUnmatched:"<b>{n} موظف</b> في الشيت مش موجودين في الـ HC ({ids}) — مبيعاتهم ({v}) متحسبة تحت «غير معروف». راجع الـ HC أو الـ HRID.",
+    warnUnmatched:"<b>{n} موظف</b> في الشيت مش موجودين في الـ HC ({ids}) — مبيعاتهم ({v}) محسوبة في الإجمالي تحت «بدون تيم ليدر». راجع الـ HC أو الـ HRID.",
     noHc:"مفيش HC — الأسماء والأريا مش هتظهر. ارفع شيت الـ HC.",
     loadHc:"HC محفوظ على الجهاز", badFile:"الملف مش مقروء أو الأعمدة مش مفهومة.",
     clearData:"مسح البيانات المرفوعة", replaced:"تم استبدال الشيت السابق",
@@ -280,7 +280,7 @@ var TXT = {
     chartTitle:"Charts", chartTag:"bars", chartTL:"By team leader", chartTop:"Top 10 employees",
     imgTitle:"4 · Image", imgTag:"ready for WhatsApp", dlPng:"Download image", dlXls:"Download Excel",
     rows:"rows", trxRows:"transactions", noData:"No data for this region.",
-    warnUnmatched:"<b>{n} staff</b> in the sheet are not in the HC ({ids}) — their sales ({v}) sit under “Unknown”. Check the HC or the HRID.",
+    warnUnmatched:"<b>{n} staff</b> in the sheet are not in the HC ({ids}) — their sales ({v}) are counted in the total under “No team leader”. Check the HC or the HRID.",
     noHc:"No HC — names and areas will not show. Upload the HC sheet.",
     loadHc:"HC saved on this device", badFile:"File not readable or columns not recognised.",
     clearData:"Clear uploaded data", replaced:"Replaced the previous sheet",
@@ -498,15 +498,24 @@ function compute(){
     if(!e.known) unkIds[k] = 1;
   });
 
+  if(hc && (S.region!=="ALL" || S.area!=="ALL")){
+    (hc.list||[]).forEach(function(p){
+      var kk2=p.hrid; if(!kk2||per[kk2]) return;
+      var rr=p.region||"", aa=p.area||"";
+      if(S.region!=="ALL" && rr!==S.region) return;
+      if(S.area!=="ALL" && aa!==S.area) return;
+      per[kk2]={hrid:kk2,name:p.name,region:rr,area:aa,gov:p.gov||"",tl:tlOf(p),known:true,txTotal:0,first:0,second:0,count:0,inc:0,grand:0};
+    });
+  }
   var all = Object.keys(per).map(function(k){ return per[k]; });
-  var inRegion = all.filter(function(x){ return S.region==="ALL" || x.region === S.region; });
-  var filtered = inRegion.filter(function(x){ return S.area==="ALL" || x.area === S.area; });
+  var inRegion = all.filter(function(x){ return !x.known || S.region==="ALL" || x.region === S.region; });
+  var filtered = inRegion.filter(function(x){ return !x.known || S.area==="ALL" || x.area === S.area; });
 
   var total=0, first=0, second=0, incSum=0, txSum=0, cnt=0, reps=0, onlyIncCount=0;
   var byName = {}, byArea = {}, byTL = {};
   filtered.forEach(function(x){
     total += x.grand; first += x.first; second += x.second;
-    incSum += x.inc; txSum += x.txTotal; cnt += x.count; reps++;
+    incSum += x.inc; txSum += x.txTotal; cnt += x.count; if(x.count>0||x.inc>0) reps++;
     var onlyInc = (x.count === 0 && x.inc > 0);
     if(onlyInc) onlyIncCount++;
     var kn = x.name;
@@ -514,7 +523,7 @@ function compute(){
     byName[kn].total += x.grand; byName[kn].first += x.first; byName[kn].second += x.second;
     byName[kn].inc += x.inc; byName[kn].count += x.count;
     if(onlyInc) byName[kn].onlyInc = true;
-    var ktl = x.tl || L("بدون تيم","No team");
+    var ktl = x.tl || L("بدون تيم ليدر","No team leader");
     if(!byTL[ktl]) byTL[ktl] = {tl:ktl, total:0, inc:0, reps:0};
     byTL[ktl].total += x.grand; byTL[ktl].inc += x.inc; byTL[ktl].reps++;
     var ka = normArea(x);
@@ -525,8 +534,9 @@ function compute(){
   names.forEach(function(n){ n.share = total? n.total/total*100 : 0; });
   var areas = Object.keys(byArea).map(function(k){ var a = byArea[k]; a.share = total? a.total/total*100 : 0; return a; })
     .sort(function(a,b){ return b.total-a.total; });
+  var noTLlab = L("بدون تيم ليدر","No team leader");
   var tls = Object.keys(byTL).map(function(k){ var a = byTL[k]; a.share = total? a.total/total*100 : 0; return a; })
-    .sort(function(a,b){ return b.total-a.total; });
+    .sort(function(a,b){ if(a.tl===noTLlab) return 1; if(b.tl===noTLlab) return -1; return b.total-a.total; });
 
   var grandAll = 0;
   all.forEach(function(x){ grandAll += x.grand; });
@@ -536,7 +546,7 @@ function compute(){
 
   return {
     total:total, first:first, second:second, incTotal:incSum, txTotal:txSum,
-    count:cnt, reps:reps, onlyInc:onlyIncCount,
+    count:cnt, reps:reps, nAll:filtered.length, sumTL:tls.reduce(function(s2,a){return s2+a.total},0), onlyInc:onlyIncCount,
     byName:names, byArea:areas, byTL:tls,
     regions: uniqueRegions(all), areas: uniqueAreas(inRegion),
     unmatched:{ count:Object.keys(unkIds).length, ids:Object.keys(unkIds), total:unkTotal },
@@ -632,7 +642,7 @@ function render(){
     {c:"te", l:t("first"), v:fmt(res.first), s:pct(res.total? res.first/res.total*100:0)},
     {c:"or", l:t("second"), v:fmt(res.second), s:pct(res.total? res.second/res.total*100:0)},
     {c:"ok", l:t("kInc"), v:fmt(res.incTotal), s:pct(res.total? res.incTotal/res.total*100:0)},
-    {c:"", l:t("reps"), v:fmt(res.reps), s:fmt(res.count) + " " + t("trxRows")}
+    {c:"", l:t("reps"), v:fmt(res.reps)+" / "+fmt(res.nAll), s:fmt(res.count) + " " + t("trxRows")}
   ];
   el("kpis").innerHTML = kp.map(function(k){
     return '<div class="kpi '+k.c+'"><div class="l">'+esc(k.l)+'</div><div class="v">'+k.v+'</div><div class="s">'+esc(k.s)+'</div></div>';
@@ -646,6 +656,8 @@ function render(){
     return '<div class="ch"><div class="chl"><b>'+esc(g.tl)+'</b><i>'+fmt(g.total)+'</i></div>'+
       '<div class="chb"><i style="width:'+w+'%;background:'+tlColor(g.tl)+'"></i></div></div>';
   }).join("");
+  var tlSum = res.sumTL||0, tlGap = Math.round((tlSum - res.total)*100)/100;
+  el("chartTL").innerHTML += '<div class="ch" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><div class="chl"><b>'+esc(L("مجموع البلوكات","Blocks total"))+'</b><i>'+fmt(tlSum)+'</i></div><div class="chl"><b>'+esc(L("الإجمالي","Total"))+'</b><i>'+fmt(res.total)+(tlGap? ' ⚠ '+fmt(tlGap):' ✓')+'</i></div></div>';
   var top10 = res.byName.slice(0,10), maxTop = top10.length? top10[0].total : 0;
   el("chartTop").innerHTML = top10.map(function(n){
     var w = maxTop? Math.max(2, n.total/maxTop*100) : 0;
@@ -802,7 +814,7 @@ function drawReport(res){
     {l:L(t("first")+" · 1st","1st TRANSACTION"), v:fmt(res.first), s:pct(res.total?res.first/res.total*100:0), c:C.teal},
     {l:L(t("second")+" · 2nd","2nd TRANSACTION"), v:fmt(res.second), s:pct(res.total?res.second/res.total*100:0), c:C.orange},
     {l:L(t("kInc"),"INCREASE"), v:fmt(res.incTotal), s:pct(res.total?res.incTotal/res.total*100:0), c:C.green},
-    {l:L(t("reps"),"EMPLOYEES SOLD"), v:fmt(res.reps), s:fmt(res.onlyInc)+" "+L(t("incOnly"),"increase only"), c:C.ink},
+    {l:L(t("reps"),"EMPLOYEES SOLD"), v:fmt(res.reps)+" / "+fmt(res.nAll), s:fmt(res.onlyInc)+" "+L(t("incOnly"),"increase only"), c:C.ink},
     {l:L(t("kTrx"),"TRANSACTIONS"), v:fmt(res.count), s:"1st + 2nd", c:C.teal}
   ];
   for(var i=0;i<cards.length;i++){
@@ -990,7 +1002,7 @@ function drawReportB(res){
   ctx.fillStyle = C.teal; ctx.font = "700 20px Readex, Cairo, sans-serif";
   txt(ctx, "EGP", P+24, y+64, "left", "ltr");
   ctx.fillStyle = C.muted; ctx.font = "700 21px Readex, Cairo, sans-serif";
-  txt(ctx, fmt(res.reps)+" "+L("موظف","EMPLOYEES"), P+24, y+96, "left", "ltr");
+  txt(ctx, fmt(res.reps)+" / "+fmt(res.nAll)+" "+L("موظف","EMPLOYEES"), P+24, y+96, "left", "ltr");
   txt(ctx, fmt(res.count)+" "+L("ترانزاكشن","TRANSACTIONS"), P+24, y+124, "left", "ltr");
   ctx.fillStyle = C.green; ctx.font = "700 21px Readex, Cairo, sans-serif";
   txt(ctx, L("الزيادة","INCREASE")+" +"+fmt(res.incTotal), P+230, y+96, "left", "ltr");
