@@ -215,6 +215,7 @@ details ol{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:var(-
     <canvas id="cv"></canvas>
     <div class="acts">
       <button class="btn p" id="btnPng" data-t="dlPng">تحميل الصورة</button>
+      <button class="btn p" id="btnPng2" data-t="dlPngSellers">تحميل صورة — مبيعات فقط</button>
       <button class="btn o" id="btnXls" data-t="dlXls">تحميل Excel</button>
     </div>
   </section>
@@ -247,7 +248,7 @@ var TXT = {
     byArea:"الأريا", byName:"الاسم",
     thArea:"الأريا", thTotal:"الإجمالي", thReps:"موظفين", thShare:"النصيب", thName:"الاسم", thTotal2:"الإجمالي", thShare2:"النصيب",
     chartTitle:"الشارت", chartTag:"أعمدة", chartTL:"بالأريا / تيم ليدر", chartTop:"أفضل 10 موظفين",
-    imgTitle:"4 · الصورة", imgTag:"جاهزة للواتس", dlPng:"تحميل الصورة", dlXls:"تحميل Excel",
+    imgTitle:"4 · الصورة", imgTag:"جاهزة للواتس", dlPng:"تحميل الصورة", dlPngSellers:"تحميل صورة — مبيعات فقط", dlXls:"تحميل Excel",
     rows:"صف", trxRows:"ترانزاكشن", noData:"مفيش بيانات للمنطقة دي.",
     warnUnmatched:"<b>{n} موظف</b> في الشيت مش موجودين في الـ HC ({ids}) — مبيعاتهم ({v}) محسوبة في الإجمالي تحت «بدون تيم ليدر». راجع الـ HC أو الـ HRID.",
     noHc:"مفيش HC — الأسماء والأريا مش هتظهر. ارفع شيت الـ HC.",
@@ -278,7 +279,7 @@ var TXT = {
     byArea:"Area", byName:"Name",
     thArea:"Area", thTotal:"Total", thReps:"Reps", thShare:"Share", thName:"Name", thTotal2:"Total", thShare2:"Share",
     chartTitle:"Charts", chartTag:"bars", chartTL:"By team leader", chartTop:"Top 10 employees",
-    imgTitle:"4 · Image", imgTag:"ready for WhatsApp", dlPng:"Download image", dlXls:"Download Excel",
+    imgTitle:"4 · Image", imgTag:"ready for WhatsApp", dlPng:"Download image", dlPngSellers:"Download image — sellers only", dlXls:"Download Excel",
     rows:"rows", trxRows:"transactions", noData:"No data for this region.",
     warnUnmatched:"<b>{n} staff</b> in the sheet are not in the HC ({ids}) — their sales ({v}) are counted in the total under “No team leader”. Check the HC or the HRID.",
     noHc:"No HC — names and areas will not show. Upload the HC sheet.",
@@ -756,7 +757,7 @@ function txt(ctx, str, x, y, align, dir){
 function drawReport(res){
   C = (theme==="light")? P_L : P_D;
   if(design === "B") return drawReportB(res);
-  var cv = el("cv"), ctx = cv.getContext("2d");
+  var cv = (window.__EXP&&window.__EXP.canvas)||el("cv"), ctx = cv.getContext("2d");
   var W = 1080, P = 44;
   var nameRow = 104, areaRow = 88;
   var legends = [];
@@ -766,7 +767,7 @@ function drawReport(res){
   var topBars = res.byName.slice(0,10).map(function(n){ return {label:n.name, v:n.total}; });
   var chartH = (56 + tlBars.length*70 + 24) + (56 + topBars.length*52 + 24);
   var H = headerH + kpiH + 30 + chartH + secH + res.byArea.length*areaRow + 34 + secH + res.byName.length*nameRow + 130;
-  var scale = 2;
+  var scale = (window.__EXP&&window.__EXP.scale)||2;
   cv.width = W*scale; cv.height = H*scale;
   ctx.setTransform(scale,0,0,scale,0,0);
   ctx.direction = "rtl";
@@ -958,7 +959,7 @@ function buildGroups(res){
   return out;
 }
 function drawReportB(res){
-  var cv = el("cv"), ctx = cv.getContext("2d");
+  var cv = (window.__EXP&&window.__EXP.canvas)||el("cv"), ctx = cv.getContext("2d");
   var W = 1080, P = 44;
   var groups = buildGroups(res);
   var headH = 258, cardH = 158, secHeadH = 116, itemH = 92, gapAfter = 36, footH = 132;
@@ -968,7 +969,7 @@ function drawReportB(res){
   var topBarsB = res.byName.slice(0,10).map(function(n){ return {label:n.name, v:n.total}; });
   var chartHB = (56 + tlBarsB.length*70 + 24) + (56 + topBarsB.length*52 + 24);
   var H = headH + cardH + 26 + chartHB + bodyH + footH;
-  var scale = 2;
+  var scale = (window.__EXP&&window.__EXP.scale)||2;
   cv.width = W*scale; cv.height = H*scale;
   ctx.setTransform(scale,0,0,scale,0,0);
   ctx.direction = "rtl";
@@ -1134,18 +1135,42 @@ function loadSavedHc(){
 }
 
 /* ---------------- downloads ---------------- */
-function downloadPng(){
-  var cv = el("cv");
-  cv.toBlob(function(b){
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(b);
-    var reg = (S.res && S.res.region && S.res.region!=="ALL")? S.res.region : "All";
-    a.download = "First-Second-"+String(reg).replace(/\s+/g,"-")+"-"+new Date().toISOString().slice(0,10)+".png";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
-  }, "image/png");
+function sellersRes(res){
+  var o={}, k; for(k in res){ if(Object.prototype.hasOwnProperty.call(res,k)) o[k]=res[k]; }
+  o.byName = (res.byName||[]).filter(function(n){ return (Number(n.total)||0) > 0; });
+  o.byTL = (res.byTL||[]).filter(function(g){ return (Number(g.total)||0) > 0; });
+  o.byArea = (res.byArea||[]).filter(function(a){ return (Number(a.total)||0) > 0; });
+  return o;
 }
-function downloadXls(){
+function exportImage(sellersOnly){
+  var res = S.res; if(!res || !res.byName || !res.byName.length){ toast(t("noData")); return; }
+  var data = sellersOnly? sellersRes(res) : res;
+  if(!data.byName.length){ toast(t("noData")); return; }
+  var widths=[1440,1296,1152];
+  function attempt(i){
+    var W = widths[i]||1080;
+    var cv = document.createElement("canvas");
+    window.__EXP = {canvas:cv, scale: W/1080};
+    try{ drawReport(data); } finally { window.__EXP = null; }
+    cv.toBlob(function(b){
+      if(!b){ toast("فشل التصدير"); return; }
+      if(b.size > 4.2*1024*1024 && i+1 < widths.length){ attempt(i+1); return; }
+      var url = URL.createObjectURL(b);
+      var img = new Image();
+      img.onload = function(){ window.__lastExport = {bytes:b.size, w:cv.width, h:cv.height, type:b.type, decode:img.naturalWidth+"x"+img.naturalHeight, sellersOnly:!!sellersOnly}; };
+      img.onerror = function(){ window.__lastExport = {bytes:b.size, w:cv.width, h:cv.height, type:b.type, decode:"FAIL", sellersOnly:!!sellersOnly}; };
+      img.src = url;
+      var a = document.createElement("a");
+      a.href = url;
+      var reg = (S.res && S.res.region && S.res.region!=="ALL")? S.res.region : "All";
+      a.download = "First-Second-"+(sellersOnly? "Sales-Only-" : "")+String(reg).replace(/\s+/g,"-")+"-"+new Date().toISOString().slice(0,10)+".jpg";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 20000);
+      toast((sellersOnly? "مبيعات فقط · " : "الصورة · ")+Math.round(b.size/1024)+" KB · "+cv.width+"x"+cv.height);
+    }, "image/jpeg", 0.92);
+  }
+  attempt(0);
+}function downloadXls(){
   var res = S.res; if(!res) return;
   var wb = XLSX.utils.book_new();
   var s1 = [["Name","Area","Region","Total","First","Second","Transactions","Share %"]];
@@ -1199,7 +1224,8 @@ if(bref){ bref.addEventListener("click", function(){
   bref.setAttribute("aria-pressed", S.incEx? "true":"false");
   if(S.res || S.tx) render();
 }); }
-el("btnPng").onclick = downloadPng;
+el("btnPng").onclick = function(){ exportImage(false); };
+var _b2 = el("btnPng2"); if(_b2) _b2.onclick = function(){ exportImage(true); };
 el("btnXls").onclick = downloadXls;
 var bcd = el("btnClearData");
 if(bcd){ bcd.onclick = function(){
