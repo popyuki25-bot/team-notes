@@ -98,6 +98,14 @@ details ol{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:var(-
 .chh{font-size:12px;font-weight:800;color:var(--mut);margin:2px 0 8px}
 .pill{display:inline-flex;align-items:center;gap:5px;background:var(--okb);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:800}
 .hidden{display:none!important}
+.banner{margin:10px 0 0;padding:12px 14px;border-radius:14px;font-size:13px;line-height:1.7;font-weight:600;border:1px solid}
+.banner.ok{background:rgba(16,185,129,.10);border-color:rgba(16,185,129,.45);color:#065f46}
+.banner.er{background:rgba(220,38,38,.10);border-color:rgba(220,38,38,.45);color:#991b1b}
+.vf{margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:8px 12px;background:var(--card2,rgba(0,0,0,.02))}
+.vfr{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.vfr:last-child{border-bottom:0}
+.vfk{color:var(--muted,#64748b)}
+.vfv{font-weight:700;direction:ltr;text-align:left;word-break:break-all}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -117,6 +125,8 @@ details ol{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:var(-
 </header>
 
 <main class="w">
+
+  <div class="banner hidden" id="banner"></div>
 
   <section class="card">
     <h2><span data-t="upTitle">1 · ارفع الملفات</span></h2>
@@ -140,6 +150,7 @@ details ol{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:var(-
         <input type="file" id="inHc" accept=".xlsx,.xls,.csv">
       </div>
     </div>
+    <div class="vf hidden" id="verify"></div>
     <div class="chips" style="margin-top:10px" id="incOpts">
       <button class="chip" id="btnBasis" aria-pressed="true" data-t="basisUpg">الإضافة لصاحب الزيادة (upg_requst_by_hrid)</button>
       <button class="chip or" id="btnRefund" aria-pressed="false" data-t="exRef">استثناء Refunded = 1</button>
@@ -303,7 +314,7 @@ function applyLang(){
 }
 
 /* ---------------- state ---------------- */
-var S = { tx:null, hc:null, inc:null, incEx:false, incBasis:"upg", region:"ALL", area:"ALL", res:null };
+var S = { tx:null, hc:null, inc:null, incEx:false, incBasis:"upg", region:"ALL", area:"ALL", res:null, txFileName:"", txUploadedAt:"", stale:"" };
 var design = "A";
 var theme = "light";
 var HC_KEY = "fst_hc_v2";
@@ -625,6 +636,9 @@ function render(){
       .replace("{v}", fmt(w.total) + " EGP");
   } else { show("cardWarn", false); }
   if(!S.hc){ show("cardWarn", true); el("warnBox").innerHTML = esc(t("noHc")); }
+  if(S.stale){ show("cardWarn", true);
+    el("warnBox").innerHTML = '<b style="color:#dc2626">'+esc(S.stale)+'</b>' + (el("warnBox").innerHTML? "<br>"+el("warnBox").innerHTML : "");
+  }
   if(Math.abs(res.recon.diff) > 1){
     show("cardWarn", true);
     el("warnBox").innerHTML += (el("warnBox").innerHTML? "<br>":"") + esc(t("reconBad").replace("{v}", fmt(res.recon.diff)).replace("{a}", fmt(res.recon.actual)).replace("{b}", fmt(res.recon.expected)));
@@ -688,6 +702,7 @@ function render(){
 
   show("cardImg", res.byName.length>0);
   if(res.byName.length) drawReport(res);
+  renderVerify();
 }
 function dstr(d){
   try{
@@ -754,6 +769,64 @@ function txt(ctx, str, x, y, align, dir){
   ctx.fillText(str, x, y);
   ctx.direction = "rtl";
 }
+function fmtDT(d){
+  try{ var x=(d instanceof Date)? d : new Date(d);
+    return x.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})+" \u00b7 "+x.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+  }catch(e){ return ""; }
+}
+function bannerSet(kind, msg){
+  var b = el("banner"); if(!b) return;
+  if(!msg){ b.className="banner hidden"; b.textContent=""; return; }
+  b.className = "banner "+(kind==="ok"?"ok":"er");
+  b.textContent = msg;
+}
+function looksLikeTx(wb){
+  try{
+    var rows = sheetRows(pickSheet(wb,"in")); if(!rows.length) return false;
+    var h = Object.keys(rows[0]);
+    return !!findCol(h,["HRID","HR_ID","HR ID"]) && !!findCol(h,["Total_Sales_without_AdminFees"]) && !!findCol(h,["Row_Number"]);
+  }catch(e){ return false; }
+}
+function renderVerify(){
+  var v = el("verify"); if(!v) return;
+  if(!S.tx || !S.tx.rows){ v.className = "vf hidden"; return; }
+  v.className = "vf";
+  var per = (S.tx.dmin && S.tx.dmax)? (dstr(S.tx.dmin)+" \u2192 "+dstr(S.tx.dmax)) : "\u2014";
+  var rows = [];
+  rows.push([L("الملف","File"), S.txFileName || "\u2014"]);
+  rows.push([L("الفترة","Period"), per]);
+  rows.push([L("صفوف في الشيت","Rows in sheet"), fmt(S.tx.count)]);
+  rows.push([L("محسوب (Row_Number 1+2)","Counted (Row_Number 1+2)"), fmt(S.tx.rows.length)]);
+  rows.push([L("مرفوض (Row_Number 3+)","Dropped (Row_Number 3+)"), fmt(S.tx.skipped)]);
+  if(S.hc){
+    var inHc = {}, nRowsHc = 0, nRowsOut = 0, vOut = 0;
+    (S.hc.list||[]).forEach(function(p){ inHc[p.hrid] = 1; });
+    (S.tx.rows||[]).forEach(function(r){ if(inHc[r.hrid]) nRowsHc++; else { nRowsOut++; vOut += (Number(r.v)||0); } });
+    rows.push([L("موظفين في الـHC","Staff in the HC"), fmt((S.hc.list||[]).length)]);
+    rows.push([L("صفوف مطابقة للـHC","Rows matched to the HC"), fmt(nRowsHc)]);
+    rows.push([L("صفوف مش من التيم (مش محسوبة)","Rows not in the team (excluded)"), fmt(nRowsOut)+(nRowsOut? " · "+fmt(vOut)+" EGP" : "")]);
+    if(S.res){
+      rows.push([L("اتفلتر على","Filtered to"), fmt(S.res.nAll)+" "+L("موظف","staff")+(S.region!=="ALL"? " · "+S.region : "")+(S.area!=="ALL"? " · "+S.area : "")]);
+    }
+  }
+  if(S.res){
+    rows.push([L("الإجمالي","Total"), fmt(S.res.total)+" EGP"]);
+    rows.push([L("موظفين باعوا","Staff who sold"), fmt(S.res.reps)+" / "+fmt(S.res.nAll)]);
+    rows.push([L("المعاملات","Transactions"), fmt(S.res.count)]);
+  }
+  rows.push([L("وقت الرفع","Uploaded at"), S.txUploadedAt? fmtDT(S.txUploadedAt) : "\u2014"]);
+  v.innerHTML = rows.map(function(r){ return '<div class="vfr"><span class="vfk">'+esc(r[0])+'</span><span class="vfv">'+esc(r[1])+'</span></div>'; }).join("");
+}
+function drawFileLine(ctx, x, y){
+  var dateStr = S.txUploadedAt? fmtDT(S.txUploadedAt) : "";
+  var name = S.txFileName || "\u2014"; if(name.length>40) name = name.slice(0,38)+"\u2026";
+  var lbl = L("ملف الترانزاكشن","Transactions file");
+  var x2 = x;
+  if(dateStr){ txt(ctx, dateStr, x, y, "left", "ltr"); x2 = x + ctx.measureText(dateStr).width + 12; }
+  var nw = ctx.measureText(name).width;
+  txt(ctx, name, x2, y, "left", "ltr");
+  txt(ctx, lbl, x2 + nw + 10, y, "left", "rtl");
+}
 function drawStamp(ctx, x, y){
   var d = new Date();
   var dateStr = d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})+" \u00b7 "+
@@ -775,7 +848,7 @@ function drawReport(res){
   var tlBars = res.byTL.map(function(g){ return {label:g.tl, v:g.total, color:tlColor(g.tl)}; });
   var topBars = res.byName.slice(0,10).map(function(n){ return {label:n.name, v:n.total}; });
   var chartH = (56 + tlBars.length*70 + 24) + (56 + topBars.length*52 + 24);
-  var H = headerH + kpiH + 30 + chartH + secH + res.byArea.length*areaRow + 34 + secH + res.byName.length*nameRow + 130;
+  var H = headerH + kpiH + 30 + chartH + secH + res.byArea.length*areaRow + 34 + secH + res.byName.length*nameRow + 170;
   var scale = (window.__EXP&&window.__EXP.scale)||2;
   cv.width = W*scale; cv.height = H*scale;
   ctx.setTransform(scale,0,0,scale,0,0);
@@ -928,6 +1001,8 @@ function drawReport(res){
   ctx.fillText("Mohamed Abo Elyouser · Upper Egypt Outdoor", W-P, y+40);
   ctx.font = "600 19px Readex, Cairo, sans-serif";
   drawStamp(ctx, P, y+40);
+  ctx.font = "600 17px Readex, Cairo, sans-serif"; ctx.fillStyle = C.muted2 || C.muted;
+  drawFileLine(ctx, P, y+72);
 }
 
 
@@ -970,7 +1045,7 @@ function drawReportB(res){
   var cv = (window.__EXP&&window.__EXP.canvas)||el("cv"), ctx = cv.getContext("2d");
   var W = 1080, P = 44;
   var groups = buildGroups(res);
-  var headH = 258, cardH = 158, secHeadH = 116, itemH = 92, gapAfter = 36, footH = 132;
+  var headH = 258, cardH = 158, secHeadH = 116, itemH = 92, gapAfter = 36, footH = 172;
   var bodyH = 0;
   groups.forEach(function(g){ bodyH += secHeadH + g.items.length*itemH + gapAfter; });
   var tlBarsB = res.byTL.map(function(g){ return {label:g.tl, v:g.total, color:tlColor(g.tl)}; });
@@ -1071,6 +1146,8 @@ function drawReportB(res){
   ctx.fillText("Mohamed Abo Elyouser · Upper Egypt Outdoor", W-P, y+40);
   ctx.font = "600 19px Readex, Cairo, sans-serif";
   drawStamp(ctx, P, y+40);
+  ctx.font = "600 17px Readex, Cairo, sans-serif"; ctx.fillStyle = C.muted2 || C.muted;
+  drawFileLine(ctx, P, y+72);
 }
 
 /* ---------------- uploads ---------------- */
@@ -1082,8 +1159,8 @@ function setDropState(zoneId, fnId, fileName, err){
 function handleTx(file){
   readFile(file).then(function(wb){
     var parsed = parseTx(wb);
-    var hadTx = !!S.tx;
-    S.tx = parsed; S.txFileName = file.name;
+    var hadTx = !!S.tx, oldName = S.txFileName || "";
+    S.tx = parsed; S.txFileName = file.name; S.txUploadedAt = new Date().toISOString(); S.stale = "";
     S.region = "ALL"; S.area = "ALL";
     setDropState("dzTx","fnTx", file.name + " · " + fmt(parsed.rows.length) + " " + t("trxRows") + (hadTx? " · " + t("replaced") : ""));
     if(S.hc){
@@ -1092,12 +1169,23 @@ function handleTx(file){
       if(hasUE){ S.region = "Upper Egypt"; }
     }
     render();
+    bannerSet("ok", L("تم تحميل ملف الترانزاكشن: ","Transactions file loaded: ")+file.name+" · "+fmt(parsed.count)+" "+L("صف في الشيت","rows in sheet")+" · "+fmt(parsed.rows.length)+" "+L("محسوب","counted")+(hadTx? " · "+L("استبدل الملف القديم: ","replaced the old file: ")+(oldName||"\u2014") : ""));
+    renderVerify();
   }).catch(function(e){
-    setDropState("dzTx","fnTx", "", (e && e.message && e.message!=="empty" && e.message!=="read")? e.message : t("badFile"));
+    var msg = (e && e.message && e.message!=="empty" && e.message!=="read")? e.message : t("badFile");
+    setDropState("dzTx","fnTx", "", msg);
+    bannerSet("er", L("فشل رفع ","Upload failed: ")+file.name+" \u2014 "+msg+(S.tx? " \u00b7 "+L("الأرقام المعروضة تحت من الملف القديم: ","the numbers below are from the old file: ")+(S.txFileName||"\u2014") : ""));
+    S.stale = L("آخر رفع فشل: ","Last upload failed: ")+file.name+" \u2014 "+msg;
+    if(S.tx){ render(); }
+    renderVerify();
   });
 }
 function handleHc(file){
   readFile(file).then(function(wb){
+    if(looksLikeTx(wb)){
+      var m = L("الملف ده شيت ترانزاكشن — ارفعه في خانة «شيت الترانزاكشن»","This is a transaction sheet \u2014 upload it in the Transactions box");
+      setDropState("dzHc","fnHc","",m); bannerSet("er", m+" · "+file.name); return;
+    }
     var parsed = parseHc(wb);
     var hadHc = !!S.hc;
     S.hc = parsed; S.hcFileName = file.name;
@@ -1116,6 +1204,10 @@ function handleHc(file){
 }
 function handleInc(file){
   readFile(file).then(function(wb){
+    if(looksLikeTx(wb)){
+      var m = L("الملف ده شيت ترانزاكشن — ارفعه في خانة «شيت الترانزاكشن»","This is a transaction sheet \u2014 upload it in the Transactions box");
+      setDropState("dzInc","fnInc","",m); bannerSet("er", m+" · "+file.name); return;
+    }
     var parsed = parseInc(wb);
     var hadInc = !!S.inc;
     S.inc = parsed; S.incFileName = file.name;
