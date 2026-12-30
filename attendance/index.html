@@ -151,14 +151,15 @@ td.n{font-variant-numeric:tabular-nums;font-weight:800;direction:ltr;text-align:
       <label class="fl"><span data-i18n="lblEmp">الموظف</span>
         <select id="selEmp"></select>
       </label>
-      <div class="xs mut" id="empGov" style="margin:-6px 0 10px"></div>
+      <div class="xs mut" id="empGov" style="margin:-6px 0 4px"></div>
+      <div class="xs mut" id="stdHint" style="margin:-6px 0 10px"></div>
 
       <div class="row2">
         <label class="fl"><span data-i18n="lblDate">التاريخ</span>
           <input type="date" id="inDate" lang="en-GB">
         </label>
         <label class="fl"><span data-i18n="lblStd">المفروض يحضر</span>
-          <input type="text" id="inStd" readonly>
+          <input type="text" id="inStd" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="10:15" style="text-align:center;direction:ltr;font-weight:800">
         </label>
       </div>
 
@@ -250,6 +251,9 @@ td.n{font-variant-numeric:tabular-nums;font-weight:800;direction:ltr;text-align:
     <div class="card">
       <h2 data-i18n="setRules">القواعد</h2>
       <label class="fl"><span data-i18n="lblStd">المفروض يحضر</span><input type="text" id="setStd" inputmode="numeric" maxlength="5" placeholder="10:00" style="text-align:center;direction:ltr;font-size:22px;font-weight:800"></label>
+      <label class="fl"><span data-i18n="lblGrace">سماحية دخول (دقايق)</span><select id="setGrace" style="text-align:center;font-size:18px;font-weight:700"><option value="0">0 — بدون سماحية</option><option value="5">5 دقايق</option><option value="10">10 دقايق</option><option value="15">15 دقيقة</option></select></label>
+      <div class="sm mut" data-i18n="stdHint" style="margin-bottom:6px">المفروض يحضر بيتحدد لكل موظف ولكل يوم. الرقم اللي فوق ده الافتراضي، وبيتطبق على أي سجل من غير رقم خاص.</div>
+      <div class="sm mut" data-i18n="graceHint" style="margin-bottom:6px">لو سماحية الدخول 5 دقايق، اللي يدخل 10:05 يتحسب في الميعاد، والتأخير يبدأ بعد كده.</div>
       <div class="sm mut" data-i18n="rulesHint" style="margin-bottom:6px">التأخير بيتحسب لوحده من وقت الدخول. لو محمد وافق على اكسبشن، فعّل زر الاكسبشن في التسجيل — ساعتها يطلع أورنج بدل الأحمر.</div>
       <h2 style="margin-top:14px" data-i18n="setColors">الألوان</h2>
       <div class="setrow"><div class="k" data-i18n="cOk">في الميعاد</div><div class="sw"><input type="color" id="cOk"></div></div>
@@ -296,7 +300,7 @@ var VERSION='v1 · 2026-12-30';
 /* ---------- storage ---------- */
 function lsGet(k,d){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ toast('مش قادر أحفظ'); } }
-var DEF_CFG={std:'10:00',cOk:'#37c98a',cExc:'#f47920',cLate:'#ff5a5f',cLeave:'#3aa0d8',showNotes:true,lang:'ar',theme:'dark'};
+var DEF_CFG={std:'10:15',grace:0,cOk:'#37c98a',cExc:'#f47920',cLate:'#ff5a5f',cLeave:'#3aa0d8',showNotes:true,lang:'ar',theme:'dark'};
 var cfg=Object.assign({},DEF_CFG,lsGet('att.cfg',{}));
 if(cfg.hourMin!==undefined) delete cfg.hourMin;
 var recs=lsGet('att.recs',[]);
@@ -309,7 +313,7 @@ var I={
  ar:{title:'الحضور والتأخير',tabEntry:'تسجيل',tabLog:'السجل',tabReport:'التقرير',tabSet:'الإعدادات',
   newRec:'تسجيل حضور',lblTL:'التيم ليدر',lblEmp:'الموظف',lblDate:'التاريخ',lblStd:'المفروض يحضر',lblIn:'وقت الدخول',
   resTitle:'النتيجة',resLateL:'تأخير (دقيقة)',resDurL:'مدة التأخير',excBox:'اكسبشن',leaveBox:'إجازة',lblLeave:'نوع الإجازة / ملاحظتها',cLeave:'إجازة',dayType:'نوع اليوم',leaveNote:'ملاحظة الإجازة',
-  lblReason:'سبب التأخير',lblReasonExc:'سبب الاكسبشن',lblNotes:'ملاحظات على الموظف',save:'حفظ',reset:'تفريغ',
+  lblGrace:'سماحية دخول (دقايق)',stdHint:'المفروض يحضر بيتحدد لكل موظف ولكل يوم. الرقم اللي فوق ده الافتراضي، وبيتطبق على أي سجل من غير رقم خاص.',graceHint:'لو سماحية الدخول 5 دقايق، اللي يدخل 10:05 يتحسب في الميعاد، والتأخير يبدأ بعد كده.',lblReason:'سبب التأخير',lblReasonExc:'سبب الاكسبشن',lblNotes:'ملاحظات على الموظف',save:'حفظ',reset:'تفريغ',
   logTitle:'سجل اليوم',repTitle:'التقرير من فترة لفترة',from:'من تاريخ',to:'إلى تاريخ',search:'بحث',
   noData:'مفيش بيانات في الفترة دي',img:'صورة',xls:'Excel',share:'مشاركة الصورة',
   setRules:'القواعد',rulesHint:'التأخير بيتحسب لوحده من وقت الدخول. لو محمد وافق على اكسبشن، فعّل زر الاكسبشن في التسجيل — ساعتها يطلع أورنج بدل الأحمر.',
@@ -332,7 +336,7 @@ var I={
   setColors:'Colors',cOk:'On time',cExc:'Exception',cLate:'Late without exception',setRoster:'Team',
   rosterHint:'Team leaders and their employees. Add, edit or move anyone.',addEmp:'+ Employee',resetRoster:'Default names',
   setData:'Backup',dataHint:'Data lives on this phone only. Keep a backup.',backup:'Backup',restore:'Restore',
-  clear:'Erase all data',close:'Close',showNotes:'Show reasons and notes in the image and Excel',hideHint:'Hidden — reasons and notes stay out of the export',onTime:'On time',late:'Late',exc:'Exception',leave:'Leave',noReason:'No reason',
+  lblGrace:'Grace period (minutes)',stdHint:'Should-arrive is set per employee and per day. The value above is the default, used for any record without its own.',graceHint:'With a 5-minute grace, 10:05 counts as on time; lateness starts after that.',clear:'Erase all data',close:'Close',showNotes:'Show reasons and notes in the image and Excel',hideHint:'Hidden — reasons and notes stay out of the export',onTime:'On time',late:'Late',exc:'Exception',leave:'Leave',noReason:'No reason',
   all:'All',allTL:'All teams',min:'min',note:'Note',recs:'Records',pct:'On-time %',totalExc:'Exception time',saved:'Saved',deleted:'Deleted',edit:'Edit',
   del:'Delete',copy:'Copy backup',paste:'Paste a valid backup',cleared:'All cleared',restored:'Restored',
   today:'Today',yesterday:'Yesterday',last7:'Last 7 days',thisMonth:'This month',enterTime:'Enter entry time',
@@ -356,7 +360,10 @@ function validTime(v){ var p=String(v||'').split(':'); if(p.length!==2) return f
   var h=parseInt(p[0],10), m=parseInt(p[1],10);
   return h>=0&&h<=23&&!isNaN(m)&&m>=0&&m<=59; }
 function minOf(hhmm){ if(!hhmm||!validTime(hhmm)) return null; var p=hhmm.split(':'); return (+p[0])*60+(+p[1]); }
-function lateOf(tm){ var a=minOf(tm),b=minOf(cfg.std); if(a==null||b==null) return 0; return Math.max(0,a-b); }
+function lateOf(tm,std){ var a=minOf(tm),b=minOf(validTime(std)?std:cfg.std); if(a==null||b==null) return 0; return Math.max(0,a-b-(+cfg.grace||0)); }
+function recStd(r){ return validTime(r&&r.std)? r.std : cfg.std; }
+function recIsDefault(r){ return !validTime(r&&r.std); }
+function applyGrace(){ recs.forEach(function(r){ if(r.leave){ r.late=0; return; } r.late = r.t? lateOf(r.t, recStd(r)) : 0; }); lsSet('att.recs',recs); }
 function stOf(r){ if(r.leave) return 'leave'; var l=r.late||0; if(!l) return 'ok'; return r.exc?'exc':'late'; }
 function pctOf(list){ var d=list.filter(function(r){return stOf(r)!=='leave';}); if(!d.length) return 0; var ok=d.filter(function(r){return stOf(r)==='ok';}).length; return Math.round(ok/d.length*100); }
 function dur(min){
@@ -409,6 +416,11 @@ function fillEmp(sel,tl,all){
     var o=document.createElement('option'); o.value=e.n; o.textContent=e.n; sel.appendChild(o); }); });
   if(cur && [].some.call(sel.options,function(x){return x.value===cur;})) sel.value=cur;
 }
+function empStd(n){
+  var mine=recs.filter(function(r){ return r.emp===n && validTime(r.std); });
+  if(mine.length){ mine.sort(function(a,b){ return (a.d<b.d?1:(a.d>b.d?-1:(b.ts||0)-(a.ts||0))); }); return mine[0].std; }
+  return cfg.std;
+}
 function findEmp(n){ for(var i=0;i<roster.length;i++){ var g=roster[i]; for(var j=0;j<g.emps.length;j++){ if(g.emps[j].n===n) return {tl:g.tl,e:g.emps[j]}; } } return null; }
 function showGov(){ var em=findEmp($('selEmp').value);
   $('empGov').innerHTML = em? ('<b style="color:var(--ink)">'+esc(em.e.n)+'</b> · '+esc(em.e.g||'')+' · '+esc(em.tl)) : ''; }
@@ -419,7 +431,8 @@ function updateRes(){
   var raw=$('inTime').value, tm=validTime(raw)?raw:'';
   var leave=$('leaveBox').classList.contains('on');
   var exc=$('excBox').classList.contains('on');
-  var late=tm?lateOf(tm):0;
+  var stdv=validTime($('inStd').value)?$('inStd').value:cfg.std;
+  var late=tm?lateOf(tm,stdv):0;
   if(leave) late=0;
   var st = leave? 'leave' : (!tm? null : (late? (exc?'exc':'late') : 'ok'));
   $('resLate').textContent = leave? 0 : (tm? late : '—');
@@ -428,7 +441,8 @@ function updateRes(){
   $('inTime').style.color = raw && !tm ? 'var(--bad)' : '';
   var col = !st? '' : (st==='ok'?cfg.cOk:(st==='exc'?cfg.cExc:(st==='leave'?cfg.cLeave:cfg.cLate)));
   $('resLate').style.color=col; $('resDur').style.color=col;
-  $('inStd').value = cfg.std;
+  if($('stdHint').textContent !== (stdv===cfg.std? 'افتراضي '+cfg.std : 'مخصص · '+stdv))
+    $('stdHint').textContent = (stdv===cfg.std? 'افتراضي '+cfg.std : 'مخصص · '+stdv);
   $('excWhy').textContent = leave? '' : (tm? (late? (exc? t('exc') : t('late')) : t('onTime')) : '');
   $('reasonWrap').classList.toggle('hide',leave);
   $('leaveWrap').classList.toggle('hide',!leave);
@@ -436,7 +450,8 @@ function updateRes(){
 }
 function resetForm(keepSel){
   editId=null;
-  $('inTime').value=cfg.std; $('inReason').value=''; $('inNotes').value=''; $('inLeaveNote').value='';
+  $('inStd').value=empStd($('selEmp').value);
+  $('inTime').value=$('inStd').value; $('inReason').value=''; $('inNotes').value=''; $('inLeaveNote').value='';
   $('excBox').classList.remove('on'); $('leaveBox').classList.remove('on');
   $('editTag').textContent=''; $('btnDel').classList.add('hide');
   if(!keepSel) $('inDate').value=todayStr();
@@ -450,8 +465,9 @@ function saveRec(){
   if(leave && !validTime(tm)) tm='';
   if(!d){ toast(t('lblDate')); return; }
   var exc=leave?false:$('excBox').classList.contains('on');
-  var late=leave?0:(tm?lateOf(tm):0);
-  var obj={id:editId||('r'+Date.now()+Math.floor(Math.random()*999)),d:d,tl:tl,emp:emp,t:tm,late:late,exc:!!exc,leave:!!leave,
+  var stdv=validTime($('inStd').value)?$('inStd').value:cfg.std;
+  var late=leave?0:(tm?lateOf(tm,stdv):0);
+  var obj={id:editId||('r'+Date.now()+Math.floor(Math.random()*999)),d:d,tl:tl,emp:emp,t:tm,std:stdv,late:late,exc:!!exc,leave:!!leave,
     reason:leave?'':$('inReason').value.trim(),lreason:leave?$('inLeaveNote').value.trim():'',
     notes:$('inNotes').value.trim(),ts:Date.now()};
   if(!editId){
@@ -468,7 +484,7 @@ function editRec(id){
   var r=recs.filter(function(x){return x.id===id;})[0]; if(!r) return;
   editId=r.id;
   $('selTL').value=r.tl; fillEmp($('selEmp'),r.tl,false); $('selEmp').value=r.emp; showGov();
-  $('inDate').value=r.d; $('inTime').value=r.t||cfg.std; $('inReason').value=r.reason||''; $('inNotes').value=r.notes||'';
+  $('inDate').value=r.d; $('inStd').value=recStd(r); $('inTime').value=r.t||recStd(r); $('inReason').value=r.reason||''; $('inNotes').value=r.notes||'';
   $('inLeaveNote').value=r.lreason||'';
   $('excBox').classList.toggle('on',!!r.exc); $('leaveBox').classList.toggle('on',!!r.leave);
   $('editTag').textContent=t('edit'); $('btnDel').classList.remove('hide');
@@ -502,7 +518,7 @@ function renderLog(){
     var st=stOf(r), em=findEmp(r.emp);
     return '<div class="rec" data-id="'+r.id+'">'+
       '<div style="flex:1"><div class="nm">'+esc(r.emp)+'</div>'+
-      '<div class="mt">'+esc(r.tl)+(em&&em.e.g?' · '+esc(em.e.g):'')+'</div>'+
+      '<div class="mt">'+esc(r.tl)+(em&&em.e.g?' · '+esc(em.e.g):'')+' · المفروض '+esc(recStd(r))+'</div>'+
       (r.leave? (r.lreason? '<div class="mt" style="color:var(--lv)">'+esc(r.lreason)+'</div>':'')
         : (r.late? '<div class="mt">\u200F'+dur(r.late)+' · '+(r.reason?esc(r.reason):'<span style="color:var(--bad)">'+t('noReason')+'</span>')+'</div>':''))+
       (r.notes? '<div class="mt">'+t('note')+': '+esc(r.notes)+'</div>':'')+
@@ -559,7 +575,7 @@ function renderReport(){
     var st=stOf(r), e2=findEmp(r.emp);
     html+='<div class="rec" data-id="'+r.id+'"><div style="flex:1">'+
       '<div class="nm">'+esc(r.emp)+'</div>'+
-      '<div class="mt">'+esc(r.tl)+(e2&&e2.e.g?' · '+esc(e2.e.g):'')+'</div>'+
+      '<div class="mt">'+esc(r.tl)+(e2&&e2.e.g?' · '+esc(e2.e.g):'')+' · المفروض '+esc(recStd(r))+'</div>'+
       (r.leave? (r.lreason? '<div class="mt" style="color:var(--lv)">'+esc(r.lreason)+'</div>':'')
         : (r.late? '<div class="mt">\u200F'+dur(r.late)+' · '+(r.reason?esc(r.reason):'<span style="color:var(--bad)">'+t('noReason')+'</span>')+'</div>':''))+
       (r.notes? '<div class="mt">'+t('note')+': '+esc(r.notes)+'</div>':'')+
@@ -681,7 +697,7 @@ function buildImages(){
   pages.forEach(function(pg,pi){
     var ph=0; pg.forEach(function(it){ ph+=it.info.h; });
     var H=TOP+ph+FTR, o=newCanvas(H), x=o.x;
-    head(x, period, 'حتى '+fmtDate(todayStr()));
+    head(x, period, 'حتى '+fmtDate(todayStr())+(cfg.grace? ' · سماحية '+(+cfg.grace)+' د':''));
     var kw=(W-PAD*2-48)/5, ky=182;
     var kp=[['سجلات',s.n,'#12b3c4'],['في الميعاد',s.ok,cfg.cOk],['اكسبشن',s.exc,cfg.cExc],['تأخير',s.late,cfg.cLate],['إجازة',s.leave,cfg.cLeave]];
     kp.forEach(function(k,i){
@@ -709,7 +725,7 @@ function buildImages(){
       x.textAlign='right'; x.fillStyle='#5b7288'; x.font='600 22px Readex, Cairo, sans-serif';
       x.fillText(clip(x,r.tl+(em&&em.e.g?' · '+em.e.g:''), 440), W-PAD-14, y+78+extra);
       x.textAlign='left'; x.fillStyle='#0b2545'; x.font='700 23px Readex, Cairo, sans-serif';
-      x.fillText((r.t? 'حضر '+r.t : 'إجازة')+'   ·   المفروض '+cfg.std, PAD, y+78+extra);
+      x.fillText((r.t? 'حضر '+r.t : 'إجازة')+'   ·   المفروض '+recStd(r)+(recIsDefault(r)?' (افتراضي)':''), PAD, y+78+extra);
       var showN = cfg.showNotes!==false;
       var reason = '';
       if(r.leave){
@@ -746,7 +762,7 @@ function buildImages(){
     spages.forEach(function(ch,ci){
       var ph2=0; ch.forEach(function(it){ ph2+=it.info.h; });
       var H=TOP2+ph2+FTR, o=newCanvas(H), x=o.x;
-      head(x, period, 'ملخص الاكسبشنات · حتى '+fmtDate(todayStr()));
+      head(x, period, 'ملخص الاكسبشنات · حتى '+fmtDate(todayStr())+(cfg.grace? ' · سماحية '+(+cfg.grace)+' د':''));
       x.textAlign='right'; x.fillStyle='#0b2545'; x.font='800 32px Readex, Cairo, sans-serif';
       x.fillText('ملخص الاكسبشنات', W-PAD, 232);
       x.fillStyle='#5b7288'; x.font='600 22px Readex, Cairo, sans-serif';
@@ -817,7 +833,7 @@ function exportXls(){
       var st=stOf(r), em=findEmp(r.emp);
       var day = st==='leave'?'إجازة':(st==='exc'?'اكسبشن':'حضور');
       var stt = st==='ok'?'في الميعاد':(st==='exc'?'اكسبشن':(st==='leave'?'إجازة':'تأخير'));
-      var row=[fmtDate(r.d), r.tl, r.emp, em?em.e.g:'', cfg.std, r.t||'', r.late||0, dur(r.late), day, stt];
+      var row=[fmtDate(r.d), r.tl, r.emp, em?em.e.g:'', recStd(r)+(recIsDefault(r)?' (افتراضي)':''), r.t||'', r.late||0, dur(r.late), day, stt];
       if(showN) row=row.concat([r.late? (r.reason||'بدون سبب') : '', r.leave? (r.lreason||'') : '', r.notes||'']);
       rows.push(row);
     });
@@ -880,23 +896,25 @@ function renderAll(){ updateRes(); renderLog(); renderReport(); renderRoster(); 
 
 /* ---------- init ---------- */
 function init(){
-  applyTheme(); applyColors();
+  applyTheme(); applyColors(); applyGrace();
   fillTL($('selTL'),false); fillEmp($('selEmp'),$('selTL').value,false);
   fillTL($('repTL'),true); fillEmp($('repEmp'),'',true);
-  $('inDate').value=todayStr(); $('logDate').value=todayStr(); $('inTime').value=cfg.std;
+  $('inDate').value=todayStr(); $('logDate').value=todayStr(); $('inStd').value=empStd($('selEmp').value); $('inTime').value=$('inStd').value;
   $('repFrom').value=todayStr(new Date(Date.now()-6*864e5)); $('repTo').value=todayStr();
-  $('setStd').value=cfg.std;
+  $('setStd').value=cfg.std; $('setGrace').value=String(+cfg.grace||0);
   $('cOk').value=cfg.cOk; $('cExc').value=cfg.cExc; $('cLate').value=cfg.cLate; $('cLeave').value=cfg.cLeave;
   $('setVersion').textContent='Instinct · '+VERSION;
   showGov();
 
-  var qs=['10:00','10:15','10:30','11:00','11:30'];
-  $('quick').innerHTML=qs.map(function(q,i){ return '<button class="chip" data-t="'+q+'" style="direction:ltr">'+q+(i===0?' ✓':'')+'</button>'; }).join('');
+  var qs=[cfg.std,'10:15','10:30','11:00','11:30'].filter(function(q,i,a){ return a.indexOf(q)===i; });
+  $('quick').innerHTML=qs.map(function(q){ return '<button class="chip" data-t="'+q+'" style="direction:ltr">'+q+(q===cfg.std?' ✓':'')+'</button>'; }).join('');
   [].forEach.call($('quick').children,function(b){ b.onclick=function(){ $('inTime').value=b.getAttribute('data-t'); updateRes(); }; });
 
 
-  $('selTL').onchange=function(){ fillEmp($('selEmp'),this.value,false); showGov(); };
-  $('selEmp').onchange=showGov;
+  $('selTL').onchange=function(){ fillEmp($('selEmp'),this.value,false); showGov(); $('inStd').value=empStd($('selEmp').value); updateRes(); };
+  $('selEmp').onchange=function(){ showGov(); $('inStd').value=empStd(this.value); updateRes(); };
+  $('inStd').oninput=function(){ var v=normTime(this.value); if(v!==this.value) this.value=v; updateRes(); };
+  $('inStd').onblur=function(){ var v=this.value; if(/^\d{1,2}$/.test(v)) v=pad(parseInt(v,10))+':00'; if(!validTime(v)) v=cfg.std; this.value=v; updateRes(); };
   $('inTime').oninput=function(){ var v=normTime(this.value); if(v!==this.value) this.value=v; updateRes(); };
   $('inTime').onblur=function(){ var v=this.value; if(/^\d{1,2}$/.test(v)) this.value=pad(parseInt(v,10))+':00'; updateRes(); };
   $('excBox').onclick=function(){ this.classList.toggle('on'); if(this.classList.contains('on')) $('leaveBox').classList.remove('on'); updateRes(); };
@@ -917,7 +935,8 @@ function init(){
   $('setStd').oninput=function(){ var v=normTime(this.value); if(v!==this.value) this.value=v; };
   $('setStd').onblur=function(){ var v=this.value; if(/^\d{1,2}$/.test(v)) v=pad(parseInt(v,10))+':00';
     if(!validTime(v)){ this.value=cfg.std; return; }
-    this.value=v; cfg.std=v; lsSet('att.cfg',cfg); updateRes(); renderLog(); renderReport(); };
+    this.value=v; cfg.std=v; lsSet('att.cfg',cfg); applyGrace(); updateRes(); renderLog(); renderReport(); };
+  $('setGrace').onchange=function(){ cfg.grace=+this.value||0; lsSet('att.cfg',cfg); applyGrace(); updateRes(); renderLog(); renderReport(); };
   ['cOk','cExc','cLate','cLeave'].forEach(function(id){ $(id).oninput=function(){ cfg[id]=this.value; lsSet('att.cfg',cfg); applyColors(); renderAll(); }; });
 
   $('btnAddEmp').onclick=function(){
@@ -941,6 +960,7 @@ function init(){
       recs=o.recs; if(o.roster) roster=o.roster; if(o.cfg) cfg=Object.assign({},DEF_CFG,o.cfg);
       lsSet('att.recs',recs); lsSet('att.roster',roster); lsSet('att.cfg',cfg);
       applyTheme(); applyColors(); applyLang();
+      applyGrace(); $('setGrace').value=String(+cfg.grace||0);
       $('setStd').value=cfg.std; $('cOk').value=cfg.cOk; $('cExc').value=cfg.cExc; $('cLate').value=cfg.cLate; $('cLeave').value=cfg.cLeave;
       toast(t('restored'));
     }catch(e){ toast(t('paste')); } };
