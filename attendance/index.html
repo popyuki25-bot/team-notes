@@ -14,12 +14,12 @@
 :root{
   --bg:#0a1622; --bg2:#0b1a2b; --card:#111f2f; --card2:#16283a; --ink:#e9f1f8; --mut:#93a8bd;
   --line:#21384d; --teal:#12b3c4; --tealb:#0e3a44; --or:#f47920; --orb:#3a2410; --navy:#0b2545;
-  --ok:#37c98a; --okb:#0f3325; --bad:#ff5a5f; --badb:#3b1715;
+  --ok:#37c98a; --okb:#0f3325; --bad:#ff5a5f; --badb:#3b1715; --lv:#3aa0d8; --lvb:#12303f;
   --sh:0 10px 30px rgba(0,0,0,.28); --r:16px;
 }
 html[data-theme=light]{
   --bg:#f2f6fa; --bg2:#e9f0f6; --card:#ffffff; --card2:#eef4f9; --ink:#0b2545; --mut:#5b7288;
-  --line:#d7e2ec; --tealb:#dff3f6; --orb:#fdeedd; --okb:#e2f7ee; --badb:#fdeaea;
+  --line:#d7e2ec; --tealb:#dff3f6; --orb:#fdeedd; --okb:#e2f7ee; --badb:#fdeaea; --lvb:#e3f1fb;
   --sh:0 8px 22px rgba(11,37,69,.08);
 }
 *{box-sizing:border-box;min-width:0}
@@ -72,6 +72,10 @@ select:focus,input:focus,textarea:focus{outline:2px solid var(--teal);outline-of
 .b-ok{background:var(--okb);color:var(--ok);border:1.5px solid color-mix(in srgb,var(--ok) 45%,transparent)}
 .b-late{background:var(--badb);color:var(--bad);border:1.5px solid color-mix(in srgb,var(--bad) 45%,transparent)}
 .b-hour{background:var(--orb);color:var(--or);border:1.5px solid color-mix(in srgb,var(--or) 55%,transparent)}
+.b-leave{background:var(--lvb);color:var(--lv);border:1.5px solid color-mix(in srgb,var(--lv) 55%,transparent)}
+.hourbox.lv.on{border-color:var(--lv);background:var(--lvb)}
+.hourbox.lv.on .tick{background:var(--lv);border-color:var(--lv);color:#04222a}
+.hourbox.lv.on .txt{color:var(--lv)}
 .sw2{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:13px;padding:11px 13px;background:var(--card2);cursor:pointer;margin-bottom:10px}
 .sw2 .tick{width:26px;height:26px;border-radius:8px;border:2px solid var(--mut);display:grid;place-items:center;font-weight:800;color:transparent;flex:0 0 auto}
 .sw2.on{border-color:var(--teal);background:var(--tealb)}
@@ -169,14 +173,23 @@ td.n{font-variant-numeric:tabular-nums;font-weight:800;direction:ltr;text-align:
         <div><div class="v" id="resDur" style="font-size:22px">—</div><div class="l" data-i18n="resDurL">مدة التأخير</div></div>
       </div>
 
-      <div class="hourbox" id="excBox">
-        <div class="tick">✓</div>
-        <div class="txt" data-i18n="excBox">اكسبشن</div>
-        <span class="xs mut" id="excWhy"></span>
+      <div class="row2" style="margin-bottom:10px">
+        <div class="hourbox" id="excBox" style="margin-bottom:0">
+          <div class="tick">✓</div>
+          <div class="txt" data-i18n="excBox">اكسبشن</div>
+        </div>
+        <div class="hourbox lv" id="leaveBox" style="margin-bottom:0">
+          <div class="tick">✓</div>
+          <div class="txt" data-i18n="leaveBox">إجازة</div>
+        </div>
       </div>
+      <div class="xs mut" id="excWhy" style="margin:-4px 0 10px"></div>
 
-      <label class="fl"><span id="lblReason" data-i18n="lblReason">سبب التأخير</span>
+      <label class="fl" id="reasonWrap"><span id="lblReason" data-i18n="lblReason">سبب التأخير</span>
         <textarea id="inReason" rows="2" placeholder="اكتب السبب…"></textarea>
+      </label>
+      <label class="fl hide" id="leaveWrap"><span data-i18n="lblLeave">نوع الإجازة / ملاحظتها</span>
+        <textarea id="inLeaveNote" rows="2" placeholder="نوع الإجازة…"></textarea>
       </label>
       <label class="fl"><span data-i18n="lblNotes">ملاحظات على الموظف</span>
         <textarea id="inNotes" rows="2" placeholder="ملاحظة…"></textarea>
@@ -242,6 +255,7 @@ td.n{font-variant-numeric:tabular-nums;font-weight:800;direction:ltr;text-align:
       <div class="setrow"><div class="k" data-i18n="cOk">في الميعاد</div><div class="sw"><input type="color" id="cOk"></div></div>
       <div class="setrow"><div class="k" data-i18n="cExc">اكسبشن</div><div class="sw"><input type="color" id="cExc"></div></div>
       <div class="setrow"><div class="k" data-i18n="cLate">تأخير من غير اكسبشن</div><div class="sw"><input type="color" id="cLate"></div></div>
+      <div class="setrow"><div class="k" data-i18n="cLeave">إجازة</div><div class="sw"><input type="color" id="cLeave"></div></div>
     </div>
 
     <div class="card">
@@ -282,7 +296,7 @@ var VERSION='v1 · 2026-12-30';
 /* ---------- storage ---------- */
 function lsGet(k,d){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ toast('مش قادر أحفظ'); } }
-var DEF_CFG={std:'10:00',cOk:'#37c98a',cExc:'#f47920',cLate:'#ff5a5f',showNotes:true,lang:'ar',theme:'dark'};
+var DEF_CFG={std:'10:00',cOk:'#37c98a',cExc:'#f47920',cLate:'#ff5a5f',cLeave:'#3aa0d8',showNotes:true,lang:'ar',theme:'dark'};
 var cfg=Object.assign({},DEF_CFG,lsGet('att.cfg',{}));
 if(cfg.hourMin!==undefined) delete cfg.hourMin;
 var recs=lsGet('att.recs',[]);
@@ -294,7 +308,7 @@ if(!roster||!roster.length) roster=b64dec(ROSTER_B64);
 var I={
  ar:{title:'الحضور والتأخير',tabEntry:'تسجيل',tabLog:'السجل',tabReport:'التقرير',tabSet:'الإعدادات',
   newRec:'تسجيل حضور',lblTL:'التيم ليدر',lblEmp:'الموظف',lblDate:'التاريخ',lblStd:'المفروض يحضر',lblIn:'وقت الدخول',
-  resTitle:'النتيجة',resLateL:'تأخير (دقيقة)',resDurL:'مدة التأخير',excBox:'اكسبشن',
+  resTitle:'النتيجة',resLateL:'تأخير (دقيقة)',resDurL:'مدة التأخير',excBox:'اكسبشن',leaveBox:'إجازة',lblLeave:'نوع الإجازة / ملاحظتها',cLeave:'إجازة',dayType:'نوع اليوم',leaveNote:'ملاحظة الإجازة',
   lblReason:'سبب التأخير',lblReasonExc:'سبب الاكسبشن',lblNotes:'ملاحظات على الموظف',save:'حفظ',reset:'تفريغ',
   logTitle:'سجل اليوم',repTitle:'التقرير من فترة لفترة',from:'من تاريخ',to:'إلى تاريخ',search:'بحث',
   noData:'مفيش بيانات في الفترة دي',img:'صورة',xls:'Excel',share:'مشاركة الصورة',
@@ -303,14 +317,14 @@ var I={
   rosterHint:'أسماء التيمات وموظفيهم. تقدر تضيف أو تعدّل أو تنقل موظف.',addEmp:'+ موظف',resetRoster:'أسماء أصلية',
   setData:'النسخة الاحتياطية',dataHint:'البيانات محفوظة على التليفون بس. خد نسخة واحتفظ بيها.',
   backup:'نسخة',restore:'استرجاع',clear:'مسح كل البيانات',close:'إغلاق',showNotes:'إظهار الأسباب والملاحظات في الصورة والإكسل',hideHint:'مخفي — الأسباب والملاحظات مش هتطلع في التصدير',
-  onTime:'في الميعاد',late:'تأخير',exc:'اكسبشن',noReason:'بدون سبب',all:'الكل',allTL:'كل التيمات',
+  onTime:'في الميعاد',late:'تأخير',exc:'اكسبشن',leave:'إجازة',noReason:'بدون سبب',all:'الكل',allTL:'كل التيمات',
   min:'دقيقة',note:'ملاحظة',recs:'سجلات',pct:'نسبة الالتزام',totalExc:'إجمالي وقت الاكسبشن',saved:'اتسجل',deleted:'اتمسح',edit:'تعديل',del:'مسح',
   copy:'انسخ النسخة',paste:'الصق نسخة صحيحة',cleared:'اتمسح كله',restored:'اترجع',today:'اليوم',
   yesterday:'أمس',last7:'آخر 7 أيام',thisMonth:'الشهر ده',enterTime:'اكتب وقت الدخول',noEmp:'مفيش موظفين',
   delRec:'مسح السجل',sumTitle:'ملخص الاكسبشنات',days:'أيام',excCount:'اكسبشن',lateCount:'تأخير',download:'تنزيل'},
  en:{title:'Attendance & Lateness',tabEntry:'Record',tabLog:'Log',tabReport:'Report',tabSet:'Settings',
   newRec:'Record attendance',lblTL:'Team leader',lblEmp:'Employee',lblDate:'Date',lblStd:'Should arrive',lblIn:'Entry time',
-  resTitle:'Result',resLateL:'Lateness (min)',resDurL:'Duration',excBox:'Exception',
+  resTitle:'Result',resLateL:'Lateness (min)',resDurL:'Duration',excBox:'Exception',leaveBox:'Leave',lblLeave:'Leave type / note',cLeave:'Leave',dayType:'Day type',leaveNote:'Leave note',
   lblReason:'Lateness reason',lblReasonExc:'Exception reason',lblNotes:'Employee notes',save:'Save',reset:'Clear',
   logTitle:"Today's log",repTitle:'Report by period',from:'From',to:'To',search:'Search',
   noData:'No records in this period',img:'Image',xls:'Excel',share:'Share image',
@@ -318,7 +332,7 @@ var I={
   setColors:'Colors',cOk:'On time',cExc:'Exception',cLate:'Late without exception',setRoster:'Team',
   rosterHint:'Team leaders and their employees. Add, edit or move anyone.',addEmp:'+ Employee',resetRoster:'Default names',
   setData:'Backup',dataHint:'Data lives on this phone only. Keep a backup.',backup:'Backup',restore:'Restore',
-  clear:'Erase all data',close:'Close',showNotes:'Show reasons and notes in the image and Excel',hideHint:'Hidden — reasons and notes stay out of the export',onTime:'On time',late:'Late',exc:'Exception',noReason:'No reason',
+  clear:'Erase all data',close:'Close',showNotes:'Show reasons and notes in the image and Excel',hideHint:'Hidden — reasons and notes stay out of the export',onTime:'On time',late:'Late',exc:'Exception',leave:'Leave',noReason:'No reason',
   all:'All',allTL:'All teams',min:'min',note:'Note',recs:'Records',pct:'On-time %',totalExc:'Exception time',saved:'Saved',deleted:'Deleted',edit:'Edit',
   del:'Delete',copy:'Copy backup',paste:'Paste a valid backup',cleared:'All cleared',restored:'Restored',
   today:'Today',yesterday:'Yesterday',last7:'Last 7 days',thisMonth:'This month',enterTime:'Enter entry time',
@@ -343,8 +357,8 @@ function validTime(v){ var p=String(v||'').split(':'); if(p.length!==2) return f
   return h>=0&&h<=23&&!isNaN(m)&&m>=0&&m<=59; }
 function minOf(hhmm){ if(!hhmm||!validTime(hhmm)) return null; var p=hhmm.split(':'); return (+p[0])*60+(+p[1]); }
 function lateOf(tm){ var a=minOf(tm),b=minOf(cfg.std); if(a==null||b==null) return 0; return Math.max(0,a-b); }
-function stOf(r){ var l=r.late||0; if(!l) return 'ok'; return r.exc?'exc':'late'; }
-function pctOf(list){ if(!list.length) return 0; var ok=list.filter(function(r){return stOf(r)==='ok';}).length; return Math.round(ok/list.length*100); }
+function stOf(r){ if(r.leave) return 'leave'; var l=r.late||0; if(!l) return 'ok'; return r.exc?'exc':'late'; }
+function pctOf(list){ var d=list.filter(function(r){return stOf(r)!=='leave';}); if(!d.length) return 0; var ok=d.filter(function(r){return stOf(r)==='ok';}).length; return Math.round(ok/d.length*100); }
 function dur(min){
   min=Math.max(0,Math.round(min||0));
   if(!min) return L()==='en'?'0m':'0';
@@ -358,8 +372,8 @@ function dur(min){
   return s;
 }
 function badge(st){
-  var c=st==='ok'?'b-ok':(st==='exc'?'b-hour':'b-late');
-  var tx=st==='ok'?t('onTime'):(st==='exc'?t('exc'):t('late'));
+  var c=st==='ok'?'b-ok':(st==='exc'?'b-hour':(st==='leave'?'b-leave':'b-late'));
+  var tx=st==='ok'?t('onTime'):(st==='exc'?t('exc'):(st==='leave'?t('leave'):t('late')));
   return '<span class="badge '+c+'">'+tx+'</span>';
 }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
@@ -370,7 +384,7 @@ function $(id){ return document.getElementById(id); }
 /* ---------- theme / lang ---------- */
 function applyTheme(){ document.documentElement.setAttribute('data-theme',cfg.theme==='light'?'light':'dark');
   var m=document.querySelector('meta[name=theme-color]'); if(m) m.setAttribute('content',cfg.theme==='light'?'#f2f6fa':'#0a1622'); }
-function applyColors(){ var r=document.documentElement.style; r.setProperty('--ok',cfg.cOk); r.setProperty('--or',cfg.cExc); r.setProperty('--bad',cfg.cLate); }
+function applyColors(){ var r=document.documentElement.style; r.setProperty('--ok',cfg.cOk); r.setProperty('--or',cfg.cExc); r.setProperty('--bad',cfg.cLate); r.setProperty('--lv',cfg.cLeave); }
 function applyLang(){
   document.documentElement.lang = cfg.lang==='en'?'en':'ar';
   document.documentElement.dir = cfg.lang==='en'?'ltr':'rtl';
@@ -403,35 +417,43 @@ function showGov(){ var em=findEmp($('selEmp').value);
 var editId=null;
 function updateRes(){
   var raw=$('inTime').value, tm=validTime(raw)?raw:'';
-  var late=tm?lateOf(tm):0;
+  var leave=$('leaveBox').classList.contains('on');
   var exc=$('excBox').classList.contains('on');
-  var st = !tm? null : (late? (exc?'exc':'late') : 'ok');
-  $('resLate').textContent = tm? late : '—';
-  $('resDur').textContent = tm? dur(late) : '—';
-  $('resBadge').innerHTML = tm? badge(st) : (raw? '<span class="badge b-late">وقت غلط</span>':'');
+  var late=tm?lateOf(tm):0;
+  if(leave) late=0;
+  var st = leave? 'leave' : (!tm? null : (late? (exc?'exc':'late') : 'ok'));
+  $('resLate').textContent = leave? 0 : (tm? late : '—');
+  $('resDur').textContent = leave? dur(0) : (tm? dur(late) : '—');
+  $('resBadge').innerHTML = st? badge(st) : (raw? '<span class="badge b-late">وقت غلط</span>':'');
   $('inTime').style.color = raw && !tm ? 'var(--bad)' : '';
-  var col = !tm? '' : (st==='ok'?cfg.cOk:(st==='exc'?cfg.cExc:cfg.cLate));
+  var col = !st? '' : (st==='ok'?cfg.cOk:(st==='exc'?cfg.cExc:(st==='leave'?cfg.cLeave:cfg.cLate)));
   $('resLate').style.color=col; $('resDur').style.color=col;
   $('inStd').value = cfg.std;
-  $('excWhy').textContent = tm? (late? (exc? t('exc') : t('late')) : t('onTime')) : '';
+  $('excWhy').textContent = leave? '' : (tm? (late? (exc? t('exc') : t('late')) : t('onTime')) : '');
+  $('reasonWrap').classList.toggle('hide',leave);
+  $('leaveWrap').classList.toggle('hide',!leave);
   updateReasonLabel();
 }
 function resetForm(keepSel){
   editId=null;
-  $('inTime').value=cfg.std; $('inReason').value=''; $('inNotes').value='';
-  $('excBox').classList.remove('on');
+  $('inTime').value=cfg.std; $('inReason').value=''; $('inNotes').value=''; $('inLeaveNote').value='';
+  $('excBox').classList.remove('on'); $('leaveBox').classList.remove('on');
   $('editTag').textContent=''; $('btnDel').classList.add('hide');
   if(!keepSel) $('inDate').value=todayStr();
   updateRes();
 }
 function saveRec(){
   var tl=$('selTL').value, emp=$('selEmp').value, d=$('inDate').value, tm=$('inTime').value;
+  var leave=$('leaveBox').classList.contains('on');
   if(!emp){ toast(t('noEmp')); return; }
-  if(!validTime(tm)){ toast(t('enterTime')); return; }
+  if(!leave && !validTime(tm)){ toast(t('enterTime')); return; }
+  if(leave && !validTime(tm)) tm='';
   if(!d){ toast(t('lblDate')); return; }
-  var late=lateOf(tm), exc=$('excBox').classList.contains('on');
-  var obj={id:editId||('r'+Date.now()+Math.floor(Math.random()*999)),d:d,tl:tl,emp:emp,t:tm,late:late,exc:!!exc,
-    reason:$('inReason').value.trim(),notes:$('inNotes').value.trim(),ts:Date.now()};
+  var exc=leave?false:$('excBox').classList.contains('on');
+  var late=leave?0:(tm?lateOf(tm):0);
+  var obj={id:editId||('r'+Date.now()+Math.floor(Math.random()*999)),d:d,tl:tl,emp:emp,t:tm,late:late,exc:!!exc,leave:!!leave,
+    reason:leave?'':$('inReason').value.trim(),lreason:leave?$('inLeaveNote').value.trim():'',
+    notes:$('inNotes').value.trim(),ts:Date.now()};
   if(!editId){
     var dup=recs.filter(function(r){ return r.d===d && r.emp===emp; })[0];
     if(dup && !confirm(emp+' — '+fmtDate(d)+'\n'+'مسجل قبل كده. أستبدله؟')) return;
@@ -446,8 +468,9 @@ function editRec(id){
   var r=recs.filter(function(x){return x.id===id;})[0]; if(!r) return;
   editId=r.id;
   $('selTL').value=r.tl; fillEmp($('selEmp'),r.tl,false); $('selEmp').value=r.emp; showGov();
-  $('inDate').value=r.d; $('inTime').value=r.t; $('inReason').value=r.reason||''; $('inNotes').value=r.notes||'';
-  $('excBox').classList.toggle('on',!!r.exc);
+  $('inDate').value=r.d; $('inTime').value=r.t||cfg.std; $('inReason').value=r.reason||''; $('inNotes').value=r.notes||'';
+  $('inLeaveNote').value=r.lreason||'';
+  $('excBox').classList.toggle('on',!!r.exc); $('leaveBox').classList.toggle('on',!!r.leave);
   $('editTag').textContent=t('edit'); $('btnDel').classList.remove('hide');
   updateRes(); showTab('entry'); window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -461,12 +484,13 @@ function delRec(id){
 /* ---------- log ---------- */
 function dayRecs(d){ return recs.filter(function(r){return r.d===d;}).sort(function(a,b){return a.t<b.t?-1:1;}); }
 function kpiHtml(list){
-  var n=list.length, ok=0, ex=0, la=0;
-  list.forEach(function(r){ var s=stOf(r); if(s==='ok')ok++; else if(s==='exc')ex++; else la++; });
+  var n=list.length, ok=0, ex=0, la=0, lv=0;
+  list.forEach(function(r){ var s=stOf(r); if(s==='ok')ok++; else if(s==='exc')ex++; else if(s==='leave')lv++; else la++; });
   return '<div class="kpi te"><div class="l">'+t('recs')+'</div><div class="v">'+n+'</div></div>'+
     '<div class="kpi ok"><div class="l">'+t('onTime')+'</div><div class="v">'+ok+'</div></div>'+
     '<div class="kpi or"><div class="l">'+t('exc')+'</div><div class="v">'+ex+'</div></div>'+
-    '<div class="kpi bad"><div class="l">'+t('late')+'</div><div class="v">'+la+'</div></div>';
+    '<div class="kpi bad"><div class="l">'+t('late')+'</div><div class="v">'+la+'</div></div>'+
+    '<div class="kpi" style="grid-column:1/-1;border-color:var(--lv)"><div class="l">'+t('leave')+'</div><div class="v" style="color:var(--lv)">'+lv+'</div></div>';
 }
 function renderLog(){
   var d=$('logDate').value||todayStr();
@@ -479,7 +503,8 @@ function renderLog(){
     return '<div class="rec" data-id="'+r.id+'">'+
       '<div style="flex:1"><div class="nm">'+esc(r.emp)+'</div>'+
       '<div class="mt">'+esc(r.tl)+(em&&em.e.g?' · '+esc(em.e.g):'')+'</div>'+
-      (r.late? '<div class="mt">\u200F'+dur(r.late)+' · '+(r.reason?esc(r.reason):'<span style="color:var(--bad)">'+t('noReason')+'</span>')+'</div>':'')+
+      (r.leave? (r.lreason? '<div class="mt" style="color:var(--lv)">'+esc(r.lreason)+'</div>':'')
+        : (r.late? '<div class="mt">\u200F'+dur(r.late)+' · '+(r.reason?esc(r.reason):'<span style="color:var(--bad)">'+t('noReason')+'</span>')+'</div>':''))+
       (r.notes? '<div class="mt">'+t('note')+': '+esc(r.notes)+'</div>':'')+
       '</div><div class="right"><div class="tm">'+esc(r.t)+'</div>'+badge(st)+'</div></div>';
   }).join('');
@@ -499,20 +524,21 @@ function repFilter(){
   }).sort(function(a,b){ return a.d===b.d ? (a.tl+a.emp).localeCompare(b.tl+b.emp) : (a.d<b.d?-1:1); });
 }
 function stats(list){
-  var o={n:list.length,ok:0,exc:0,late:0,excMin:0,lateMin:0};
+  var o={n:list.length,ok:0,exc:0,late:0,leave:0,excMin:0,lateMin:0};
   list.forEach(function(r){ var s=stOf(r); o[s]++; if(s==='exc')o.excMin+=r.late; if(s==='late')o.lateMin+=r.late; });
-  o.pct=o.n?Math.round(o.ok/o.n*100):0;
+  var d=o.n-o.leave;
+  o.pct=d?Math.round(o.ok/d*100):0;
   return o;
 }
 function byEmp(list){
   var m={};
   list.forEach(function(r){
-    var k=r.emp; if(!m[k]) m[k]={n:r.emp,tl:r.tl,days:0,ok:0,exc:0,late:0,excMin:0,lateMin:0};
+    var k=r.emp; if(!m[k]) m[k]={n:r.emp,tl:r.tl,days:0,ok:0,exc:0,late:0,leave:0,excMin:0,lateMin:0};
     var o=m[k]; o.days++; var s=stOf(r); o[s]++;
     if(s==='exc') o.excMin+=r.late; if(s==='late') o.lateMin+=r.late;
   });
   return Object.keys(m).map(function(k){return m[k];}).sort(function(a,b){
-    return (b.exc-a.exc) || (b.late-a.late) || a.n.localeCompare(b.n); });
+    return (b.exc-a.exc) || (b.late-a.late) || (b.leave-a.leave) || a.n.localeCompare(b.n); });
 }
 function renderReport(){
   var list=repFilter(), s=stats(list), em=byEmp(list);
@@ -521,8 +547,8 @@ function renderReport(){
     '<div class="kpi ok"><div class="l">'+t('onTime')+'</div><div class="v">'+s.ok+'</div></div>'+
     '<div class="kpi or"><div class="l">'+t('exc')+'</div><div class="v">'+s.exc+'</div></div>'+
     '<div class="kpi bad"><div class="l">'+t('late')+'</div><div class="v">'+s.late+'</div></div>'+
-    '<div class="kpi"><div class="l">'+t('pct')+'</div><div class="v">'+s.pct+'%</div></div>'+
-    '<div class="kpi"><div class="l">'+t('totalExc')+'</div><div class="v" style="font-size:15px;direction:rtl;line-height:1.35">'+dur(s.excMin)+'</div></div>';
+    '<div class="kpi" style="border-color:var(--lv)"><div class="l">'+t('leave')+'</div><div class="v" style="color:var(--lv)">'+s.leave+'</div></div>'+
+    '<div class="kpi"><div class="l">'+t('pct')+'</div><div class="v">'+s.pct+'%</div></div>';
   var html='', cur=null;
   list.forEach(function(r){
     if(r.d!==cur){
@@ -534,19 +560,21 @@ function renderReport(){
     html+='<div class="rec" data-id="'+r.id+'"><div style="flex:1">'+
       '<div class="nm">'+esc(r.emp)+'</div>'+
       '<div class="mt">'+esc(r.tl)+(e2&&e2.e.g?' · '+esc(e2.e.g):'')+'</div>'+
-      (r.late? '<div class="mt">\u200F'+dur(r.late)+' · '+(r.reason?esc(r.reason):'<span style="color:var(--bad)">'+t('noReason')+'</span>')+'</div>':'')+
+      (r.leave? (r.lreason? '<div class="mt" style="color:var(--lv)">'+esc(r.lreason)+'</div>':'')
+        : (r.late? '<div class="mt">\u200F'+dur(r.late)+' · '+(r.reason?esc(r.reason):'<span style="color:var(--bad)">'+t('noReason')+'</span>')+'</div>':''))+
       (r.notes? '<div class="mt">'+t('note')+': '+esc(r.notes)+'</div>':'')+
       '</div><div class="right"><div class="tm">'+esc(r.t)+'</div>'+badge(st)+'</div></div>';
   });
   if(cur!==null) html+='</div>';
-  if(em.length && (s.exc||s.late)){
+  if(em.length && (s.exc||s.late||s.leave)){
     html+='<div class="dayhdr" style="margin-top:16px"><b>'+t('sumTitle')+'</b></div><div>';
     em.forEach(function(o){
-      if(!o.exc && !o.late) return;
+      if(!o.exc && !o.late && !o.leave) return;
       html+='<div class="rec" style="cursor:default"><div style="flex:1"><div class="nm">'+esc(o.n)+'</div>'+
         '<div class="mt">'+esc(o.tl)+'</div></div><div class="right" style="gap:6px">'+
         (o.exc? '<span class="badge b-hour">'+t('excCount')+' ×'+o.exc+' · '+dur(o.excMin)+'</span>':'')+
         (o.late? '<span class="badge b-late">'+t('lateCount')+' ×'+o.late+' · '+dur(o.lateMin)+'</span>':'')+
+        (o.leave? '<span class="badge b-leave">'+t('leave')+' ×'+o.leave+'</span>':'')+
         '</div></div>';
     });
     html+='</div>';
@@ -624,8 +652,8 @@ function buildImages(){
   pages.forEach(function(pg,pi){
     var H=TOP+pg.length*ROW+FTR, o=newCanvas(H), x=o.x;
     head(x, period, 'حتى '+fmtDate(todayStr()));
-    var kw=(W-PAD*2-36)/4, ky=182;
-    var kp=[['سجلات',s.n,'#12b3c4'],['في الميعاد',s.ok,cfg.cOk],['اكسبشن',s.exc,cfg.cExc],['تأخير',s.late,cfg.cLate]];
+    var kw=(W-PAD*2-48)/5, ky=182;
+    var kp=[['سجلات',s.n,'#12b3c4'],['في الميعاد',s.ok,cfg.cOk],['اكسبشن',s.exc,cfg.cExc],['تأخير',s.late,cfg.cLate],['إجازة',s.leave,cfg.cLeave]];
     kp.forEach(function(k,i){
       var px=PAD+i*(kw+12);
       x.fillStyle='#f2f6fa'; roundRect(x,px,ky,kw,80,14); x.fill();
@@ -636,13 +664,13 @@ function buildImages(){
     });
     pg.forEach(function(it){
       var r=it.r, y=it.y, st=stOf(r), em=findEmp(r.emp);
-      var bgc = st==='ok' ? '#f4fbf8' : (st==='exc' ? '#fdf1e4' : '#fdeeee');
+      var bgc = st==='ok' ? '#f4fbf8' : (st==='exc' ? '#fdf1e4' : (st==='leave' ? '#eef7fd' : '#fdeeee'));
       x.fillStyle=bgc; roundRect(x,PAD-10,y-4,W-PAD*2+20,ROW-12,14); x.fill();
       x.textAlign='right'; x.fillStyle='#0b2545'; x.font='800 32px Readex, Cairo, sans-serif';
       x.fillText(clip(x,r.emp,W-PAD*2-420), W-PAD-14, y+42);
-      var btx = st==='ok' ? 'في الميعاد' : (st==='exc' ? 'اكسبشن' : 'تأخير');
-      var btc = st==='ok' ? '#1f9c6c' : (st==='exc' ? cfg.cExc : cfg.cLate);
-      var bbg = st==='ok' ? '#dcf3e8' : (st==='exc' ? '#fbe0c4' : '#fbdcdc');
+      var btx = st==='ok' ? 'في الميعاد' : (st==='exc' ? 'اكسبشن' : (st==='leave' ? 'إجازة' : 'تأخير'));
+      var btc = st==='ok' ? '#1f9c6c' : (st==='exc' ? cfg.cExc : (st==='leave' ? cfg.cLeave : cfg.cLate));
+      var bbg = st==='ok' ? '#dcf3e8' : (st==='exc' ? '#fbe0c4' : (st==='leave' ? '#dcecf8' : '#fbdcdc'));
       x.font='800 23px Readex, Cairo, sans-serif';
       var bw=x.measureText(btx).width+38;
       x.fillStyle=bbg; roundRect(x,PAD,y+12,bw,44,22); x.fill();
@@ -650,10 +678,12 @@ function buildImages(){
       x.textAlign='right'; x.fillStyle='#5b7288'; x.font='600 22px Readex, Cairo, sans-serif';
       x.fillText(clip(x,r.tl+(em&&em.e.g?' · '+em.e.g:''), 440), W-PAD-14, y+78);
       x.textAlign='left'; x.fillStyle='#0b2545'; x.font='700 23px Readex, Cairo, sans-serif';
-      x.fillText('حضر '+r.t+'   ·   المفروض '+cfg.std, PAD, y+78);
+      x.fillText((r.t? 'حضر '+r.t : 'إجازة')+'   ·   المفروض '+cfg.std, PAD, y+78);
       var showN = cfg.showNotes!==false;
       var reason = '';
-      if(showN){
+      if(r.leave){
+        if(showN){ reason = (r.lreason||''); if(r.notes) reason += (reason?'   ·   ':'')+'ملاحظة: '+r.notes; }
+      } else if(showN){
         reason = r.late ? ('تأخير '+dur(r.late)+' · '+(r.reason||'بدون سبب')) : '';
         if(r.notes) reason += (reason?'   ·   ':'')+'ملاحظة: '+r.notes;
       } else if(r.late){
@@ -668,7 +698,7 @@ function buildImages(){
   });
 
   if(multi){
-    var ems=byEmp(list).filter(function(o){return o.exc||o.late;});
+    var ems=byEmp(list).filter(function(o){return o.exc||o.late||o.leave;});
     var ROW2=104, TOP2=280, per=Math.max(1,Math.floor((MAXH-TOP2-FTR)/ROW2));
     var chunks=[]; for(var i=0;i<ems.length;i+=per) chunks.push(ems.slice(i,i+per));
     if(!chunks.length) chunks=[[]];
@@ -689,7 +719,8 @@ function buildImages(){
         var tx2='';
         if(o2.exc) tx2 += 'اكسبشن ×'+o2.exc+' · '+dur(o2.excMin)+'   ';
         if(o2.late) tx2 += 'تأخير ×'+o2.late+' · '+dur(o2.lateMin);
-        x.fillStyle=o2.exc?cfg.cExc:cfg.cLate;
+        if(o2.leave) tx2 += (o2.exc||o2.late? '   ':'')+'إجازة ×'+o2.leave;
+        x.fillStyle=o2.exc?cfg.cExc:(o2.late?cfg.cLate:cfg.cLeave);
         x.fillText(tx2, PAD, y+56);
         x.strokeStyle='#e4ecf3'; x.lineWidth=2; x.beginPath(); x.moveTo(PAD,y+ROW2-8); x.lineTo(W-PAD,y+ROW2-8); x.stroke();
       });
@@ -736,30 +767,32 @@ function exportXls(){
   var list=repFilter(); if(!list.length){ toast(t('noData')); return; }
   loadXLSX(function(ok){
     var showN=cfg.showNotes!==false;
-    var head=['التاريخ','التيم ليدر','الموظف','المنطقة','المفروض','الحضور','التأخير (دقيقة)','مدة التأخير','الحالة','اكسبشن'];
-    if(showN) head=head.concat(['السبب','الملاحظات']);
+    var head=['التاريخ','التيم ليدر','الموظف','المنطقة','المفروض','الحضور','التأخير (دقيقة)','مدة التأخير','نوع اليوم','الحالة'];
+    if(showN) head=head.concat(['السبب','ملاحظة الإجازة','الملاحظات']);
     var rows=[head];
     list.forEach(function(r){
       var st=stOf(r), em=findEmp(r.emp);
-      var row=[fmtDate(r.d), r.tl, r.emp, em?em.e.g:'', cfg.std, r.t, r.late||0, dur(r.late),
-        st==='ok'?'في الميعاد':(st==='exc'?'اكسبشن':'تأخير'), st==='exc'?'نعم':'لا'];
-      if(showN) row=row.concat([r.late? (r.reason||'بدون سبب') : '', r.notes||'']);
+      var day = st==='leave'?'إجازة':(st==='exc'?'اكسبشن':'حضور');
+      var stt = st==='ok'?'في الميعاد':(st==='exc'?'اكسبشن':(st==='leave'?'إجازة':'تأخير'));
+      var row=[fmtDate(r.d), r.tl, r.emp, em?em.e.g:'', cfg.std, r.t||'', r.late||0, dur(r.late), day, stt];
+      if(showN) row=row.concat([r.late? (r.reason||'بدون سبب') : '', r.leave? (r.lreason||'') : '', r.notes||'']);
       rows.push(row);
     });
-    var sum=[['الموظف','التيم ليدر','أيام مسجلة','في الميعاد','عدد الاكسبشنات','إجمالي ساعات الاكسبشن','تأخير من غير اكسبشن (عدد)','إجمالي التأخير من غير اكسبشن','إجمالي التأخير (دقيقة)','نسبة الالتزام']];
+    var sum=[['الموظف','التيم ليدر','أيام مسجلة','في الميعاد','عدد الاكسبشنات','إجمالي ساعات الاكسبشن','تأخير من غير اكسبشن (عدد)','إجمالي التأخير من غير اكسبشن','إجمالي التأخير (دقيقة)','أيام إجازة','نسبة الالتزام']];
     byEmp(list).forEach(function(o){
-      sum.push([o.n,o.tl,o.days,o.ok,o.exc,dur(o.excMin),o.late,dur(o.lateMin),o.excMin+o.lateMin,
-        Math.round(o.ok/o.days*100)+'%']);
+      var d=o.days-o.leave;
+      sum.push([o.n,o.tl,o.days,o.ok,o.exc,dur(o.excMin),o.late,dur(o.lateMin),o.excMin+o.lateMin,o.leave,
+        d? Math.round(o.ok/d*100)+'%':'—']);
     });
-    var trows=[['ملخص عام'],['عدد السجلات',list.length],['في الميعاد',stats(list).ok],['اكسبشن',stats(list).exc],
+    var trows=[['ملخص عام'],['عدد السجلات',list.length],['في الميعاد',stats(list).ok],['اكسبشن',stats(list).exc],['إجازة',stats(list).leave],
       ['إجمالي ساعات الاكسبشن',dur(stats(list).excMin)],['تأخير من غير اكسبشن',stats(list).late],
       ['إجمالي التأخير',dur(stats(list).lateMin)],['نسبة الالتزام',stats(list).pct+'%']];
     if(ok){
       var wb=XLSX.utils.book_new();
       var ws1=XLSX.utils.aoa_to_sheet(rows);
-      ws1['!cols']=[{wch:12},{wch:16},{wch:30},{wch:12},{wch:10},{wch:10},{wch:14},{wch:14},{wch:12},{wch:9}].concat(showN?[{wch:34},{wch:34}]:[]);
+      ws1['!cols']=[{wch:12},{wch:16},{wch:30},{wch:12},{wch:10},{wch:10},{wch:14},{wch:14},{wch:12},{wch:12}].concat(showN?[{wch:34},{wch:24},{wch:34}]:[]);
       var ws2=XLSX.utils.aoa_to_sheet(sum);
-      ws2['!cols']=[{wch:30},{wch:16},{wch:12},{wch:11},{wch:16},{wch:22},{wch:26},{wch:28},{wch:22},{wch:14}];
+      ws2['!cols']=[{wch:30},{wch:16},{wch:12},{wch:11},{wch:16},{wch:22},{wch:26},{wch:28},{wch:22},{wch:11},{wch:14}];
       var ws3=XLSX.utils.aoa_to_sheet(trows); ws3['!cols']=[{wch:28},{wch:18}];
       XLSX.utils.book_append_sheet(wb,ws1,'الحضور');
       XLSX.utils.book_append_sheet(wb,ws2,'ملخص الموظفين');
@@ -810,7 +843,7 @@ function init(){
   $('inDate').value=todayStr(); $('logDate').value=todayStr(); $('inTime').value=cfg.std;
   $('repFrom').value=todayStr(new Date(Date.now()-6*864e5)); $('repTo').value=todayStr();
   $('setStd').value=cfg.std;
-  $('cOk').value=cfg.cOk; $('cExc').value=cfg.cExc; $('cLate').value=cfg.cLate;
+  $('cOk').value=cfg.cOk; $('cExc').value=cfg.cExc; $('cLate').value=cfg.cLate; $('cLeave').value=cfg.cLeave;
   $('setVersion').textContent='Instinct · '+VERSION;
   showGov();
 
@@ -823,7 +856,8 @@ function init(){
   $('selEmp').onchange=showGov;
   $('inTime').oninput=function(){ var v=normTime(this.value); if(v!==this.value) this.value=v; updateRes(); };
   $('inTime').onblur=function(){ var v=this.value; if(/^\d{1,2}$/.test(v)) this.value=pad(parseInt(v,10))+':00'; updateRes(); };
-  $('excBox').onclick=function(){ this.classList.toggle('on'); updateRes(); };
+  $('excBox').onclick=function(){ this.classList.toggle('on'); if(this.classList.contains('on')) $('leaveBox').classList.remove('on'); updateRes(); };
+  $('leaveBox').onclick=function(){ this.classList.toggle('on'); if(this.classList.contains('on')) $('excBox').classList.remove('on'); updateRes(); };
   $('btnSave').onclick=saveRec;
   $('btnReset').onclick=function(){ resetForm(false); };
   $('btnDel').onclick=function(){ if(editId) delRec(editId); };
@@ -841,7 +875,7 @@ function init(){
   $('setStd').onblur=function(){ var v=this.value; if(/^\d{1,2}$/.test(v)) v=pad(parseInt(v,10))+':00';
     if(!validTime(v)){ this.value=cfg.std; return; }
     this.value=v; cfg.std=v; lsSet('att.cfg',cfg); updateRes(); renderLog(); renderReport(); };
-  ['cOk','cExc','cLate'].forEach(function(id){ $(id).oninput=function(){ cfg[id]=this.value; lsSet('att.cfg',cfg); applyColors(); renderAll(); }; });
+  ['cOk','cExc','cLate','cLeave'].forEach(function(id){ $(id).oninput=function(){ cfg[id]=this.value; lsSet('att.cfg',cfg); applyColors(); renderAll(); }; });
 
   $('btnAddEmp').onclick=function(){
     var tl=prompt('التيم ليدر', roster[0]?roster[0].tl:''); if(tl===null) return;
@@ -864,7 +898,7 @@ function init(){
       recs=o.recs; if(o.roster) roster=o.roster; if(o.cfg) cfg=Object.assign({},DEF_CFG,o.cfg);
       lsSet('att.recs',recs); lsSet('att.roster',roster); lsSet('att.cfg',cfg);
       applyTheme(); applyColors(); applyLang();
-      $('setStd').value=cfg.std; $('cOk').value=cfg.cOk; $('cExc').value=cfg.cExc; $('cLate').value=cfg.cLate;
+      $('setStd').value=cfg.std; $('cOk').value=cfg.cOk; $('cExc').value=cfg.cExc; $('cLate').value=cfg.cLate; $('cLeave').value=cfg.cLeave;
       toast(t('restored'));
     }catch(e){ toast(t('paste')); } };
   $('btnClear').onclick=function(){ if(!confirm(t('clear')+'؟')) return; recs=[]; lsSet('att.recs',recs); renderLog(); renderReport(); toast(t('cleared')); };
