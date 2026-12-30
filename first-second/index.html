@@ -508,8 +508,8 @@ function compute(){
     });
   }
   var all = Object.keys(per).map(function(k){ return per[k]; });
-  var inRegion = all.filter(function(x){ return !x.region || S.region==="ALL" || x.region === S.region; });
-  var filtered = inRegion.filter(function(x){ return !x.area || S.area==="ALL" || x.area === S.area; });
+  var inRegion = all.filter(function(x){ return S.region==="ALL" || x.region === S.region || (x.known && !x.region); });
+  var filtered = inRegion.filter(function(x){ return S.area==="ALL" || x.area === S.area || (x.known && !x.area); });
 
   var total=0, first=0, second=0, incSum=0, txSum=0, cnt=0, reps=0, onlyIncCount=0;
   var byName = {}, byArea = {}, byTL = {};
