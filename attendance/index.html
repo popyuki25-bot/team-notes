@@ -656,14 +656,24 @@ function head(x,period,sub){
   x.direction = en?'ltr':'rtl';
   x.fillStyle='#0b2545'; x.fillRect(0,0,W,152);
   x.fillStyle='#12b3c4'; x.fillRect(0,152,W,6);
+  var maxW=W-PAD*2;
+  var tSize=46, pSize=30;
+  x.font='800 '+tSize+'px Readex, Cairo, sans-serif';
+  var tw=x.measureText(t('title')).width;
+  x.font='800 '+pSize+'px Readex, Cairo, sans-serif';
+  var pw=x.measureText(period).width;
+  while(pSize>20 && tw+pw+48>maxW){ pSize-=2; x.font='800 '+pSize+'px Readex, Cairo, sans-serif'; pw=x.measureText(period).width; }
+  while(tSize>34 && tw+pw+48>maxW){ tSize-=2; x.font='800 '+tSize+'px Readex, Cairo, sans-serif'; tw=x.measureText(t('title')).width; }
+  var room=Math.max(120, maxW-tw-48);
+  var per=clip(x, period, room);
   x.textAlign = en?'left':'right';
-  x.fillStyle='#ffffff'; x.font='800 46px Readex, Cairo, sans-serif';
+  x.fillStyle='#ffffff'; x.font='800 '+tSize+'px Readex, Cairo, sans-serif';
   x.fillText(t('title'), en?PAD:W-PAD, 70);
   x.fillStyle='#9fc4d8'; x.font='700 25px Readex, Cairo, sans-serif';
   x.fillText('Upper Egypt · Outdoor', en?PAD:W-PAD, 116);
   x.textAlign = en?'right':'left';
-  x.fillStyle='#ffffff'; x.font='800 30px Readex, Cairo, sans-serif';
-  x.fillText(period, en?W-PAD:PAD, 70);
+  x.fillStyle='#ffffff'; x.font='800 '+pSize+'px Readex, Cairo, sans-serif';
+  x.fillText(per, en?W-PAD:PAD, 70);
   x.fillStyle='#9fc4d8'; x.font='600 22px Readex, Cairo, sans-serif';
   x.fillText(sub, en?W-PAD:PAD, 112);
 }
@@ -746,10 +756,11 @@ function buildImages(){
       var btx=btxOf(st);
       var btc = st==='ok' ? '#1f9c6c' : (st==='exc' ? cfg.cExc : (st==='leave' ? cfg.cLeave : cfg.cLate));
       var bbg = st==='ok' ? '#dcf3e8' : (st==='exc' ? '#fbe0c4' : (st==='leave' ? '#dcecf8' : '#fbdcdc'));
-      var bx = en ? W-PAD-info.bw : PAD;
       x.font='800 23px Readex, Cairo, sans-serif';
-      x.fillStyle=bbg; roundRect(x,bx,y+12,info.bw,44,22); x.fill();
-      x.fillStyle=btc; x.textAlign='center'; x.fillText(btx,bx+info.bw/2,y+42);
+      var bw2=Math.max(info.bw, Math.ceil(x.measureText(btx).width*1.15)+46);
+      var bx = en ? W-PAD-bw2 : PAD;
+      x.fillStyle=bbg; roundRect(x,bx,y+12,bw2,44,22); x.fill();
+      x.fillStyle=btc; x.textAlign='center'; x.fillText(btx,bx+bw2/2,y+42);
       x.textAlign=mainA; x.fillStyle='#5b7288'; x.font='600 22px Readex, Cairo, sans-serif';
       x.fillText(clip(x,r.tl+(em&&em.e.g?' · '+em.e.g:''), 440), mainX, y+78+extra);
       x.textAlign=sideA; x.fillStyle='#0b2545'; x.font='700 23px Readex, Cairo, sans-serif';
