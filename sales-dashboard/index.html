@@ -291,6 +291,12 @@ td.nm small{color:var(--mut);font-size:10.5px}
     </section>
 
     <section class="card">
+      <h2>الشهور المحفوظة</h2>
+      <p class="mut xs" style="margin:0 0 8px">كل شهر بيتحفظ لوحده أول ما تحمّل شهر جديد — ديسمبر بيفضل زي ما هو وتقدر ترجع له في أي وقت.</p>
+      <div id="monsBox"></div>
+    </section>
+
+    <section class="card">
       <h2>البيانات على جهازك</h2>
       <p class="mut xs" style="margin:0 0 10px" id="storeNote">مفيش شيت متحمّل لسه.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -324,7 +330,7 @@ const FIELDS=[
  ['accT','تارجت POS'],['accA','POS المحقق'],['leadT','تارجت Leads'],['leadA','Leads المحقق'],
  ['newS','جديد (New)'],['oldS','قديم (Old)'],['wknd','مبيعات الويك إند (لو موجود)']
 ];
-const REQ=['name','target','ach'];
+const REQ=['name','target']; /* الملف ممكن يكون تارجت بس — المحقق يبقى 0 */
 
 let S={rows:[],meta:{file:'',at:0,sheetDate:'',elapsed:0,monthDays:22,sheet:'',basis:'',dateSrc:''},mdOv:{},
   ui:{q:'',f:{},m:'s',g:'tl',sort:'proj',dir:-1,band:-1,theme:'dark'}};
@@ -681,7 +687,7 @@ function showPreview(){
   const D=R0.map(r=>Object.assign({},r,derive(r,basis)));
   const T=agg(D,basis);
   const dsrc=PEND.date?('تاريخ البيانات اتقرا '+PEND.dateSrc+' — راجعه وعدّله لو غلط'):'الشيت مفيهوش تاريخ — لازم تكتب تاريخ البيانات قبل الاعتماد';
-  $('pv').innerHTML=`<div class="msg g"><b>${esc(fileName)}</b>${sheet?` · ${esc(sheet)}`:''} — ${R0.length} موظف · التارجت ${fmt(T.target)} · المحقق ${fmt(T.ach)} (${pc(T.pct)})</div>
+  $('pv').innerHTML=`<div class="msg g"><b>${esc(fileName)}</b>${sheet?` · ${esc(sheet)}`:''} — ${R0.length} موظف · التارجت ${fmt(T.target)} · المحقق ${fmt(T.ach)} (${pc(T.pct)})${map.ach==null?' · <b>ملف تارجت بس (مفيش عمود محقق) — المحقق = 0</b>':''}</div>
   <div class="scroll" style="margin-top:10px"><table style="min-width:420px"><thead><tr><th>HRID</th><th>الموظف</th><th>التارجت</th><th>المحقق</th><th>%</th><th>التوقع</th></tr></thead><tbody>
   ${D.slice(0,5).map(r=>`<tr><td class="num">${esc(r.hrid)}</td><td>${esc(r.name)}</td><td class="num">${fmt(r.target)}</td><td class="num">${fmt(r.ach)}</td><td class="num">${pc(r.pct)}</td><td class="num"><span class="pp ${cls(r.proj)}">${pc(r.proj)}</span></td></tr>`).join('')}
   </tbody></table></div>
@@ -711,6 +717,7 @@ function applySheet(){
   if(!dd){msg('msg1','اكتب تاريخ البيانات (آخر يوم في الشيت) الأول — التوقع بيتحسب عليه.','r');$('pendDate').focus();return}
   const R1=remap(PEND.aoa,map);
   if(!R1.length){msg('msg1','مفيش صفوف بالأعمدة دي. جرّب تعديلها.','r');return}
+  if(S.rows.length) snapCurrent('auto');
   S.rows=R1;
   S.meta.file=PEND.fileName;S.meta.at=Date.now();S.meta.sheet=PEND.sheet||'';
   S.meta.sheetDate=dd;S.meta.dateSrc=PEND.dateSrc||'اتكتب يدوي';
@@ -719,7 +726,40 @@ function applySheet(){
   S.meta.elapsed=elapsedWorkdays(S.meta.sheetDate,S.meta.monthDays);
   PEND=null;$('pv').classList.add('hide');$('mapBox').classList.add('hide');msg('msg1','');
   save();syncSettings();render();tab(false);
-  toast('تم تحميل الشيت — '+R1.length+' موظف');
+  const _sk=snapCurrent('loaded');
+  toast('تم تحميل الشيت — '+R1.length+' موظف'+(map.ach==null?' · تارجت بس (محقق 0)':''));
+}
+/* ---------- الشهور المحفوظة ---------- */
+const LSM='sd_months_v1';
+let MONS={};
+function loadMons(){try{MONS=JSON.parse(localStorage.getItem(LSM)||'{}')||{}}catch(e){MONS={}}}
+function saveMons(){try{localStorage.setItem(LSM,JSON.stringify(MONS))}catch(e){}}
+function monthOfMeta(m){return monthKeyOf(m&&m.sheetDate)}
+function snapCurrent(reason){
+  const k=monthOfMeta(S.meta); if(!k||!S.rows.length)return null;
+  MONS[k]={at:Date.now(),reason:reason||'',meta:JSON.parse(JSON.stringify(S.meta)),rows:S.rows};
+  saveMons(); renderMons(); return k;
+}
+function renderMons(){
+  const box=$('monsBox'); if(!box)return;
+  const ks=Object.keys(MONS).sort().reverse();
+  if(!ks.length){box.innerHTML='<p class="mut xs" style="margin:0">مفيش شهور محفوظة لسه.</p>';return}
+  box.innerHTML=ks.map(k=>{
+    const m=MONS[k],tt=(m.rows||[]).reduce((s2,r)=>s2+(+r.target||0),0),ta=(m.rows||[]).reduce((s2,r)=>s2+(+r.ach||0),0);
+    return `<div class="msg i" style="margin:6px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <b style="flex:1;min-width:150px">${esc(monthLabel(m.meta.sheetDate)||k)} · ${(m.rows||[]).length} موظف · تارجت ${fmt(tt)} · محقق ${fmt(ta)}</b>
+      <button class="btn" type="button" data-rest="${k}" style="padding:4px 10px;font-size:11px">رجوع للشهر</button>
+      <button class="btn" type="button" data-del="${k}" style="padding:4px 10px;font-size:11px">مسح</button></div>`;
+  }).join('');
+  box.querySelectorAll('[data-rest]').forEach(b=>b.onclick=()=>restoreMonth(b.dataset.rest));
+  box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(!confirm('تمسح نسخة الشهر دي؟'))return;delete MONS[b.dataset.del];saveMons();renderMons()});
+}
+function restoreMonth(k){
+  const m=MONS[k]; if(!m)return;
+  if(!confirm('هترجع لشهر '+(monthLabel(m.meta.sheetDate)||k)+'؟ الشهر الحالي هيتحفظ في نسخته الأول.'))return;
+  snapCurrent('auto');
+  S.rows=m.rows; S.meta=Object.assign({},m.meta);
+  save(); syncSettings(); render(); toast('رجعت لشهر '+(monthLabel(S.meta.sheetDate)||k));
 }
 /* ---------- settings / storage ---------- */
 function syncSettings(){
@@ -790,6 +830,7 @@ load();
 theme(S.ui.theme||'dark');
 if(!S.meta.sheetDate)S.meta.sheetDate=todayISO();
 if(!S.mdOv)S.mdOv={};
+loadMons(); renderMons();
 syncMonthDays();
 if(!S.meta.elapsed)S.meta.elapsed=elapsedWorkdays(S.meta.sheetDate,S.meta.monthDays);
 const _mdr=$('mdReset');
