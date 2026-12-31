@@ -251,7 +251,7 @@ td.n{font-variant-numeric:tabular-nums;font-weight:800;direction:ltr;text-align:
     <div class="card">
       <h2 data-i18n="setRules">القواعد</h2>
       <label class="fl"><span data-i18n="lblStd">المفروض يحضر</span><input type="text" id="setStd" inputmode="numeric" maxlength="5" placeholder="10:00" style="text-align:center;direction:ltr;font-size:22px;font-weight:800"></label>
-      <label class="fl"><span data-i18n="lblGrace">سماحية دخول (دقايق)</span><select id="setGrace" style="text-align:center;font-size:18px;font-weight:700"><option value="0">0 — بدون سماحية</option><option value="5">5 دقايق</option><option value="10">10 دقايق</option><option value="15">15 دقيقة</option></select></label>
+      <label class="fl"><span data-i18n="lblGrace">سماحية دخول (دقايق)</span><select id="setGrace" style="text-align:center;font-size:18px;font-weight:700"><option value="0">0</option><option value="5">5</option><option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="30">30</option></select></label>
       <div class="sm mut" data-i18n="stdHint" style="margin-bottom:6px">المفروض يحضر بيتحدد لكل موظف ولكل يوم. الرقم اللي فوق ده الافتراضي، وبيتطبق على أي سجل من غير رقم خاص.</div>
       <div class="sm mut" data-i18n="graceHint" style="margin-bottom:6px">لو سماحية الدخول 5 دقايق، اللي يدخل 10:05 يتحسب في الميعاد، والتأخير يبدأ بعد كده.</div>
       <div class="sm mut" data-i18n="rulesHint" style="margin-bottom:6px">التأخير بيتحسب لوحده من وقت الدخول. لو محمد وافق على اكسبشن، فعّل زر الاكسبشن في التسجيل — ساعتها يطلع أورنج بدل الأحمر.</div>
@@ -299,14 +299,21 @@ var VERSION='v1 · 2026-12-31';
 
 /* ---------- storage ---------- */
 function lsGet(k,d){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
-function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ toast('مش قادر أحفظ'); } }
-var DEF_CFG={std:'10:15',grace:0,cOk:'#37c98a',cExc:'#f47920',cLate:'#ff5a5f',cLeave:'#3aa0d8',showNotes:true,lang:'ar',theme:'dark'};
+function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ toast(t('noSave')); } }
+var DEF_CFG={std:'10:00',grace:15,cOk:'#37c98a',cExc:'#f47920',cLate:'#ff5a5f',cLeave:'#3aa0d8',showNotes:true,lang:'ar',theme:'dark'};
 var cfg=Object.assign({},DEF_CFG,lsGet('att.cfg',{}));
 if(cfg.hourMin!==undefined) delete cfg.hourMin;
 var recs=lsGet('att.recs',[]);
 var roster=lsGet('att.roster',null);
 function b64dec(s){var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return JSON.parse(new TextDecoder().decode(a));}
 if(!roster||!roster.length) roster=b64dec(ROSTER_B64);
+/* one-time: the official start is 10:00 and the 10:00-10:15 tolerance is a grace, not the standard.
+   Old data stored std=10:15 with no grace; converting keeps every lateness figure identical. */
+if(!cfg.stdFix && cfg.std==='10:15'){
+  cfg.grace=(+cfg.grace||0)+15; cfg.std='10:00'; cfg.stdFix=1;
+  recs.forEach(function(r){ if(r.std==='10:15') r.std='10:00'; });
+  lsSet('att.recs',recs); lsSet('att.cfg',cfg);
+}
 
 /* ---------- i18n ---------- */
 var I={
@@ -329,7 +336,7 @@ var I={
   hDate:'التاريخ',hTL:'التيم ليدر',hEmp:'الموظف',hArea:'المنطقة',hStd:'المفروض',hIn:'الحضور',hLateMin:'التأخير (دقيقة)',hLateDur:'مدة التأخير',hDay:'نوع اليوم',hStatus:'الحالة',hReason:'السبب',hLeaveNote:'ملاحظة الإجازة',hNotes:'الملاحظات',dayWork:'حضور',
   shAtt:'الحضور',shEmp:'ملخص الموظفين',shAll:'ملخص عام',
   sEmp:'الموظف',sTL:'التيم ليدر',sDays:'أيام مسجلة',sOn:'في الميعاد',sExcN:'عدد الاكسبشنات',sExcH:'إجمالي ساعات الاكسبشن',sLateN:'تأخير من غير اكسبشن (عدد)',sLateD:'إجمالي التأخير من غير اكسبشن',sLateM:'إجمالي التأخير (دقيقة)',sLeaveD:'أيام إجازة',sPct:'نسبة الالتزام',
-  phReason:'اكتب السبب…',phLeave:'نوع الإجازة…',phNote:'ملاحظة…',phSearch:'اسم / سبب / ملاحظة',phBackup:'الصق النسخة هنا ثم اضغط استرجاع',oTitle:'ملخص عام',oRecs:'عدد السجلات',oExcH:'إجمالي ساعات الاكسبشن',oLateN:'تأخير من غير اكسبشن',oLateD:'إجمالي التأخير',oPct:'نسبة الالتزام',csvHint:'CSV — افتحه في Excel'},
+  noSave:'مش قادر أحفظ',graceNone:'بدون سماحية',phReason:'اكتب السبب…',phLeave:'نوع الإجازة…',phNote:'ملاحظة…',phSearch:'اسم / سبب / ملاحظة',phBackup:'الصق النسخة هنا ثم اضغط استرجاع',oTitle:'ملخص عام',oRecs:'عدد السجلات',oExcH:'إجمالي ساعات الاكسبشن',oLateN:'تأخير من غير اكسبشن',oLateD:'إجمالي التأخير',oPct:'نسبة الالتزام',csvHint:'CSV — افتحه في Excel'},
  en:{title:'Attendance & Lateness',tabEntry:'Record',tabLog:'Log',tabReport:'Report',tabSet:'Settings',
   newRec:'Record attendance',lblTL:'Team leader',lblEmp:'Employee',lblDate:'Date',lblStd:'Should arrive',lblIn:'Entry time',
   resTitle:'Result',resLateL:'Lateness (min)',resDurL:'Duration',excBox:'Exception',leaveBox:'Leave',lblLeave:'Leave type / note',cLeave:'Leave',dayType:'Day type',leaveNote:'Leave note',
@@ -349,7 +356,7 @@ var I={
   hDate:'Date',hTL:'Team leader',hEmp:'Employee',hArea:'Area',hStd:'Should arrive',hIn:'Entry time',hLateMin:'Lateness (min)',hLateDur:'Lateness duration',hDay:'Day type',hStatus:'Status',hReason:'Reason',hLeaveNote:'Leave note',hNotes:'Notes',dayWork:'Present',
   shAtt:'Attendance',shEmp:'Employee summary',shAll:'Overall summary',
   sEmp:'Employee',sTL:'Team leader',sDays:'Days recorded',sOn:'On time',sExcN:'Exceptions',sExcH:'Exception hours',sLateN:'Late without exception (count)',sLateD:'Late without exception (total)',sLateM:'Total lateness (min)',sLeaveD:'Leave days',sPct:'On-time %',
-  phReason:'Type the reason…',phLeave:'Leave type…',phNote:'Note…',phSearch:'Name / reason / note',phBackup:'Paste the backup here, then press Restore',oTitle:'Overall summary',oRecs:'Records',oExcH:'Exception hours',oLateN:'Late without exception',oLateD:'Total lateness',oPct:'On-time %',csvHint:'CSV — open it in Excel'}
+  noSave:'Could not save',graceNone:'No grace',phReason:'Type the reason…',phLeave:'Leave type…',phNote:'Note…',phSearch:'Name / reason / note',phBackup:'Paste the backup here, then press Restore',oTitle:'Overall summary',oRecs:'Records',oExcH:'Exception hours',oLateN:'Late without exception',oLateD:'Total lateness',oPct:'On-time %',csvHint:'CSV — open it in Excel'}
 };
 function L(){ return cfg.lang==='en'?'en':'ar'; }
 function t(k){ var d=I[L()]; return d[k]!==undefined?d[k]:(I.ar[k]!==undefined?I.ar[k]:k); }
@@ -406,6 +413,8 @@ function applyLang(){
   $('btnLang').textContent = cfg.lang==='en'?'ع':'EN';
   document.querySelectorAll('[data-i18n]').forEach(function(el){ el.textContent=t(el.getAttribute('data-i18n')); });
   document.querySelectorAll('[data-ph]').forEach(function(el){ el.setAttribute('placeholder', t(el.getAttribute('data-ph'))); });
+  var gs=$('setGrace');
+  if(gs){ var gcur=gs.value; gs.innerHTML=[0,5,10,15,20,30].map(function(v){ return '<option value="'+v+'">'+(v? v+' '+t('xMinUnit') : t('graceNone'))+'</option>'; }).join(''); gs.value=gcur; }
   updateReasonLabel();
   renderAll();
 }
@@ -527,7 +536,7 @@ function renderLog(){
     var st=stOf(r), em=findEmp(r.emp);
     return '<div class="rec" data-id="'+r.id+'">'+
       '<div style="flex:1"><div class="nm">'+esc(r.emp)+'</div>'+
-      '<div class="mt">'+esc(r.tl)+(em&&em.e.g?' · '+esc(em.e.g):'')+' · المفروض '+esc(recStd(r))+'</div>'+
+      '<div class="mt">'+esc(r.tl)+(em&&em.e.g?' · '+esc(em.e.g):'')+' · '+t('xDue')+' '+esc(recStd(r))+'</div>'+
       (r.leave? (r.lreason? '<div class="mt" style="color:var(--lv)">'+esc(r.lreason)+'</div>':'')
         : (r.late? '<div class="mt">\u200F'+dur(r.late)+' · '+(r.reason?esc(r.reason):'<span style="color:var(--bad)">'+t('noReason')+'</span>')+'</div>':''))+
       (r.notes? '<div class="mt">'+t('note')+': '+esc(r.notes)+'</div>':'')+
@@ -584,7 +593,7 @@ function renderReport(){
     var st=stOf(r), e2=findEmp(r.emp);
     html+='<div class="rec" data-id="'+r.id+'"><div style="flex:1">'+
       '<div class="nm">'+esc(r.emp)+'</div>'+
-      '<div class="mt">'+esc(r.tl)+(e2&&e2.e.g?' · '+esc(e2.e.g):'')+' · المفروض '+esc(recStd(r))+'</div>'+
+      '<div class="mt">'+esc(r.tl)+(e2&&e2.e.g?' · '+esc(e2.e.g):'')+' · '+t('xDue')+' '+esc(recStd(r))+'</div>'+
       (r.leave? (r.lreason? '<div class="mt" style="color:var(--lv)">'+esc(r.lreason)+'</div>':'')
         : (r.late? '<div class="mt">\u200F'+dur(r.late)+' · '+(r.reason?esc(r.reason):'<span style="color:var(--bad)">'+t('noReason')+'</span>')+'</div>':''))+
       (r.notes? '<div class="mt">'+t('note')+': '+esc(r.notes)+'</div>':'')+
@@ -626,7 +635,7 @@ function renderRoster(){
       e.n=n.trim()||e.n; e.g=g.trim(); lsSet('att.roster',roster); renderRoster(); fillEmp($('selEmp'),$('selTL').value,false); fillEmp($('repEmp'),$('repTL').value,true); showGov(); };
   });
   [].forEach.call($('rosterList').querySelectorAll('[data-del]'),function(b){
-    b.onclick=function(){ var p=b.getAttribute('data-del').split('.'); if(!confirm(t('del')+'؟')) return;
+    b.onclick=function(){ var p=b.getAttribute('data-del').split('.'); if(!confirm(t('del')+'?')) return;
       roster[+p[0]].emps.splice(+p[1],1); lsSet('att.roster',roster); renderRoster(); fillEmp($('selEmp'),$('selTL').value,false); fillEmp($('repEmp'),$('repTL').value,true); };
   });
 }
@@ -710,7 +719,7 @@ function buildImages(){
 
   var mainX=en?PAD+14:W-PAD-14, mainA=en?'left':'right';
   var sideX=en?W-PAD-14:PAD, sideA=en?'right':'left';
-  var stamp=t('xAsOf')+' '+fmtDate(todayStr())+(cfg.grace? ' · '+t('xGrace')+' '+(+cfg.grace)+' '+t('xMinUnit'):'');
+  var stamp=t('xAsOf')+' '+fmtDate(todayStr());
 
   pages.forEach(function(pg,pi){
     var ph=0; pg.forEach(function(it){ ph+=it.info.h; });
@@ -983,7 +992,7 @@ function init(){
       $('setStd').value=cfg.std; $('cOk').value=cfg.cOk; $('cExc').value=cfg.cExc; $('cLate').value=cfg.cLate; $('cLeave').value=cfg.cLeave;
       toast(t('restored'));
     }catch(e){ toast(t('paste')); } };
-  $('btnClear').onclick=function(){ if(!confirm(t('clear')+'؟')) return; recs=[]; lsSet('att.recs',recs); renderLog(); renderReport(); toast(t('cleared')); };
+  $('btnClear').onclick=function(){ if(!confirm(t('clear')+'?')) return; recs=[]; lsSet('att.recs',recs); renderLog(); renderReport(); toast(t('cleared')); };
 
   [].forEach.call(document.querySelectorAll('.tab'),function(b){ b.onclick=function(){ showTab(b.getAttribute('data-tab')); }; });
   applyLang();
