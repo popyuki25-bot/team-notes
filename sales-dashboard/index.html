@@ -285,7 +285,7 @@ td.nm small{color:var(--mut);font-size:10.5px}
         <label>أيام العمل في الشهر<input id="monthDays" type="number" min="1" max="31" value="22" inputmode="numeric"></label>
         <label class="full">أيام العمل المنقضية (تقدر تظبطها بنفسك)<input id="elapsed" type="number" min="1" max="31" inputmode="numeric"></label>
       </div>
-      <p class="mut xs" style="margin:8px 0 0">التوقع = نسبة الإنجاز الحالية ÷ أيام العمل المنقضية × <span id="mdNote">22</span> يوم عمل (الجمعة والسبت أجازة). الأيام المنقضية بتتحسب تلقائي من تاريخ الشيت، وتقدر تكتبها بإيدك.</p>
+      <p class="mut xs" style="margin:8px 0 0">التوقع = نسبة الإنجاز الحالية ÷ أيام العمل المنقضية × <span id="mdNote">22</span> يوم عمل (الجمعة والسبت أجازة). عدد أيام الشهر بيتحسب من التقويم تلقائي؛ ديسمبر 2026 مثبّت على 22 لأن الشهر اتقفل. الأيام المنقضية بتتحسب تلقائي من تاريخ الشيت، وتقدر تكتبها بإيدك.<span id="mdSrc" style="display:block;margin-top:6px;color:var(--or);font-weight:700"></span><button class="btn" id="mdReset" type="button" style="margin-top:8px;padding:4px 10px;font-size:11px">رجوع لتقويم الشهر</button></p>
       <p class="xs" id="basisNote" style="margin:8px 0 0;color:var(--or);font-weight:700"></p>
       <div id="msg2"></div>
     </section>
@@ -326,7 +326,7 @@ const FIELDS=[
 ];
 const REQ=['name','target','ach'];
 
-let S={rows:[],meta:{file:'',at:0,sheetDate:'',elapsed:0,monthDays:22,sheet:'',basis:'',dateSrc:''},
+let S={rows:[],meta:{file:'',at:0,sheetDate:'',elapsed:0,monthDays:22,sheet:'',basis:'',dateSrc:''},mdOv:{},
   ui:{q:'',f:{},m:'s',g:'tl',sort:'proj',dir:-1,band:-1,theme:'dark'}};
 
 function load(){try{const r=JSON.parse(localStorage.getItem(LS)||'null');if(r&&r.rows){S=Object.assign(S,r);S.ui=Object.assign({q:'',f:{},m:'s',g:'tl',sort:'proj',dir:-1,band:-1,theme:'dark'},r.ui||{});S.meta=Object.assign(S.meta,r.meta||{})}}catch(e){}}
@@ -335,6 +335,33 @@ function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clear
 
 /* ---------- working days ---------- */
 function isWork(d){const w=d.getDay();return w!==5&&w!==6} /* Fri=5, Sat=6 */
+/* أيام العمل في الشهر: كل الأيام ما عدا الجمعة والسبت.
+   شهور مقفلة رقمها مثبّت (ميتغيّرش بعد ما اتبعت للناس)، وأي شهر بعده بيتحسب من التقويم.
+   ومحمد يقدر يكتب رقم لأي شهر بإيده — بيتحفظ لكل شهر لوحده. */
+const FIXED_DAYS={'2026-12':22};
+function monthKeyOf(dateStr){
+  const d=new Date((dateStr||todayISO())+'T12:00:00');
+  if(isNaN(d))return '';
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+}
+function calendarWorkdays(dateStr){
+  const d=new Date((dateStr||todayISO())+'T12:00:00');
+  if(isNaN(d))return 22;
+  const y=d.getFullYear(),m=d.getMonth(),last=new Date(y,m+1,0).getDate();
+  let c=0;for(let i=1;i<=last;i++){if(isWork(new Date(y,m,i)))c++}
+  return c;
+}
+function monthDaysInfo(dateStr){
+  const k=monthKeyOf(dateStr);
+  if(k&&S.mdOv&&S.mdOv[k])return {n:S.mdOv[k],src:'manual',key:k,cal:calendarWorkdays(dateStr)};
+  if(k&&FIXED_DAYS[k])return {n:FIXED_DAYS[k],src:'fixed',key:k,cal:calendarWorkdays(dateStr)};
+  return {n:calendarWorkdays(dateStr),src:'calendar',key:k,cal:calendarWorkdays(dateStr)};
+}
+function syncMonthDays(){
+  const i=monthDaysInfo(S.meta.sheetDate);
+  S.meta.monthDays=i.n;
+  return i;
+}
 function elapsedWorkdays(dateStr,monthDays){
   if(!dateStr)return 0;
   const d=new Date(dateStr+'T12:00:00');if(isNaN(d))return 0;
@@ -688,7 +715,7 @@ function applySheet(){
   S.meta.file=PEND.fileName;S.meta.at=Date.now();S.meta.sheet=PEND.sheet||'';
   S.meta.sheetDate=dd;S.meta.dateSrc=PEND.dateSrc||'اتكتب يدوي';
   S.meta.basis=map.wknd!=null?'weekend':'total';
-  S.meta.monthDays=+($('monthDays').value||22);
+  syncMonthDays();
   S.meta.elapsed=elapsedWorkdays(S.meta.sheetDate,S.meta.monthDays);
   PEND=null;$('pv').classList.add('hide');$('mapBox').classList.add('hide');msg('msg1','');
   save();syncSettings();render();tab(false);
@@ -700,6 +727,14 @@ function syncSettings(){
   $('monthDays').value=S.meta.monthDays||22;
   $('elapsed').value=S.meta.elapsed||elapsedWorkdays(S.meta.sheetDate,S.meta.monthDays);
   $('mdNote').textContent=S.meta.monthDays||22;
+  const _md=monthDaysInfo(S.meta.sheetDate), _src=$('mdSrc');
+  if(_src){
+    _src.textContent = _md.src==='fixed'
+      ? `رقم ${_md.n} يوم مثبّت لشهر ${monthLabel(S.meta.sheetDate)||_md.key} (شهر مقفول). التقويم بيقول ${_md.cal} يوم.`
+      : (_md.src==='manual'
+        ? `رقم ${_md.n} يوم مكتوب بإيدك لشهر ${monthLabel(S.meta.sheetDate)||_md.key}. التقويم بيقول ${_md.cal} يوم.`
+        : `محسوب من التقويم لشهر ${monthLabel(S.meta.sheetDate)||_md.key}: ${_md.n} يوم (كل الأيام ما عدا الجمعة والسبت).`);
+  }
   $('basisNote').textContent=`التوقع لشهر ${monthLabel(S.meta.sheetDate)||'—'} على ${S.meta.monthDays||22} يوم عمل · الأساس: ${basisLabel()}${S.meta.dateSrc?' · تاريخ البيانات: '+S.meta.dateSrc:''}`;
   $('storeNote').textContent=S.rows.length?`محمّل: ${S.meta.file||'شيت'} · ${S.rows.length} موظف · ${new Date(S.meta.at||Date.now()).toLocaleString('ar-EG-u-nu-latn',{dateStyle:'medium',timeStyle:'short'})}`:'مفيش شيت متحمّل لسه.';
 }
@@ -735,8 +770,8 @@ $('file1').addEventListener('change',e=>{handleFile(e.target.files[0]);e.target.
 for(const id of ['drop1']){const d=$(id);['dragover','dragenter'].forEach(x=>d.addEventListener(x,e=>{e.preventDefault();d.classList.add('on')}));['dragleave','drop'].forEach(x=>d.addEventListener(x,e=>{e.preventDefault();d.classList.remove('on')}));d.addEventListener('drop',e=>handleFile(e.dataTransfer.files[0]))}
 $('apply').onclick=applySheet;
 $('cancel').onclick=()=>{PEND=null;$('pv').classList.add('hide');$('mapBox').classList.add('hide');msg('msg1','')};
-$('sheetDate').onchange=e=>{S.meta.sheetDate=e.target.value;S.meta.elapsed=elapsedWorkdays(S.meta.sheetDate,S.meta.monthDays);syncSettings();save();render()};
-$('monthDays').onchange=e=>{S.meta.monthDays=Math.max(1,Math.min(31,+e.target.value||22));S.meta.elapsed=elapsedWorkdays(S.meta.sheetDate,S.meta.monthDays);syncSettings();save();render()};
+$('sheetDate').onchange=e=>{S.meta.sheetDate=e.target.value;syncMonthDays();S.meta.elapsed=elapsedWorkdays(S.meta.sheetDate,S.meta.monthDays);syncSettings();save();render()};
+$('monthDays').onchange=e=>{const v=Math.max(1,Math.min(31,+e.target.value||22));S.meta.monthDays=v;const k=monthKeyOf(S.meta.sheetDate);if(k){S.mdOv=S.mdOv||{};S.mdOv[k]=v}S.meta.elapsed=elapsedWorkdays(S.meta.sheetDate,S.meta.monthDays);syncSettings();save();render()};
 $('elapsed').onchange=e=>{S.meta.elapsed=Math.max(1,Math.min(31,+e.target.value||1));save();syncSettings();render()};
 $('expJson').onclick=()=>{download('sales-dashboard-'+todayISO()+'.json',JSON.stringify({v:1,meta:S.meta,rows:S.rows},null,1),'application/json');toast('اتصدّرت النسخة')};
 $('impBtn').onclick=()=>$('impFile').click();
@@ -754,7 +789,11 @@ $('csv').onclick=()=>{const all=rows();const list=S.ui.band<0?base(all):base(all
 load();
 theme(S.ui.theme||'dark');
 if(!S.meta.sheetDate)S.meta.sheetDate=todayISO();
+if(!S.mdOv)S.mdOv={};
+syncMonthDays();
 if(!S.meta.elapsed)S.meta.elapsed=elapsedWorkdays(S.meta.sheetDate,S.meta.monthDays);
+const _mdr=$('mdReset');
+if(_mdr)_mdr.onclick=()=>{const k=monthKeyOf(S.meta.sheetDate);if(k&&S.mdOv&&S.mdOv[k]){delete S.mdOv[k]}syncMonthDays();S.meta.elapsed=elapsedWorkdays(S.meta.sheetDate,S.meta.monthDays);syncSettings();save();render();toast('رجعت لتقويم الشهر')};
 syncSettings();render();
 })();
 </script>
