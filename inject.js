@@ -163,3 +163,249 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* أشهر مقفولة من السيرفر — كارت جوه شاشة «تاريخ الأشهر».
+   بيقرا months/index.json وملفات months/<YYYY-MM>.enc.json (نفس تشفير latest.enc.json)
+   وبيعرضها جنب اللقطات المحفوظة على الجهاز. مابيمسحش أي لقطة ومابيغيّرش أي رقم حالي.
+   لو حصلت مشكلة: امسح البلوك ده من inject.js وكل حاجة ترجع زي ما كانت. */
+(function () {
+  'use strict';
+  var FLAG = 'data-hist-archive';
+  var INDEX = 'months/index.json';
+  var CACHE = {};        // m -> payload (in memory only)
+  var LIST = null;       // index payload
+  var OPEN = {};         // m -> expanded?
+
+  function isEn() { try { return (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0; } catch (e) { return false; } }
+  function T(ar, en) { return isEn() ? en : ar; }
+  function fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
+  function pct(a, t) { return (Number(t) > 0) ? Math.round(Number(a) * 100 / Number(t)) : null; }
+
+  function b64(s) {
+    var bin = atob(s), a = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return a;
+  }
+  function derive(pass, salt, iters) {
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey'])
+      .then(function (base) {
+        return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: iters, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      });
+  }
+  function openEnc(d, pass) {
+    return derive(pass, b64(d.salt), d.iter || 310000).then(function (key) {
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(d.iv) }, key, b64(d.ct));
+    }).then(function (buf) {
+      return JSON.parse(new TextDecoder().decode(buf));
+    });
+  }
+  function getKey() { try { return localStorage.getItem('nums.key.v1'); } catch (e) { return null; } }
+
+  function loadIndex() {
+    if (LIST) return Promise.resolve(LIST);
+    return fetch(INDEX + '?x=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var arr = (j && j.months) ? j.months : (Array.isArray(j) ? j : []);
+        arr = arr.filter(function (x) { return x && x.m; });
+        arr.sort(function (a, b) { return a.m < b.m ? 1 : -1; });
+        LIST = arr;
+        return arr;
+      }).catch(function () { LIST = []; return []; });
+  }
+  function loadMonth(entry) {
+    if (CACHE[entry.m]) return Promise.resolve(CACHE[entry.m]);
+    var pass = getKey();
+    if (!pass) return Promise.resolve(null);
+    var url = 'months/' + (entry.file || (entry.m + '.enc.json'));
+    return fetch(url + '?x=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.ct || !d.salt || !d.iv) return null;
+        return openEnc(d, pass);
+      })
+      .then(function (obj) { if (obj) CACHE[entry.m] = obj; return obj; })
+      .catch(function () { return null; });
+  }
+
+  function kpiOf(obj, id) {
+    var t = (obj && obj.totals) ? obj.totals[id] : null;
+    if (!t) return null;
+    return { target: Number(t.target) || 0, achieved: Number(t.achieved) || 0 };
+  }
+  function empK(emp, id) {
+    var k = (emp && emp.k) ? emp.k[id] : null;
+    if (!Array.isArray(k)) return [0, 0];
+    return [Number(k[0]) || 0, Number(k[1]) || 0];
+  }
+
+  function headRow(entry, obj) {
+    var rev = kpiOf(obj, 'revenue'), ns = kpiOf(obj, 'newSubmission');
+    var pr = rev ? pct(rev.achieved, rev.target) : null;
+    var pn = ns ? pct(ns.achieved, ns.target) : null;
+    var wrap = document.createElement('div');
+    wrap.className = 'ta-row';
+    wrap.style.cssText = 'align-items:flex-start;gap:8px;flex-wrap:wrap;cursor:pointer';
+    wrap.setAttribute('data-m', entry.m);
+    var label = document.createElement('div');
+    label.style.cssText = 'flex:1;min-width:110px;font-weight:700';
+    label.textContent = isEn() ? (entry.labelEn || entry.label || entry.m) : (entry.label || entry.m);
+    wrap.appendChild(label);
+    function chip(txt, strong) {
+      var s = document.createElement('span');
+      s.style.cssText = 'font-size:12px;padding:2px 6px;border-radius:6px;background:rgba(15,30,63,.06)';
+      s.innerHTML = txt;
+      if (strong) s.style.fontWeight = '700';
+      return s;
+    }
+    if (rev) wrap.appendChild(chip(T('Revenue', 'Revenue') + ' <b dir="ltr">' + fmt(rev.achieved) + '</b> / <span dir="ltr">' + fmt(rev.target) + '</span>' + (pr === null ? '' : ' · <b>' + pr + '%</b>')));
+    if (ns) wrap.appendChild(chip(T('New Sub', 'New Sub') + ' <b dir="ltr">' + fmt(ns.achieved) + '</b> / <span dir="ltr">' + fmt(ns.target) + '</span>' + (pn === null ? '' : ' · <b>' + pn + '%</b>')));
+    return wrap;
+  }
+
+  function line(label, ach, tgt, p) {
+    var d = document.createElement('div');
+    d.style.cssText = 'display:flex;gap:6px;align-items:baseline;font-size:11.5px;opacity:.9';
+    var a = document.createElement('span');
+    a.style.cssText = 'min-width:56px;font-weight:700';
+    a.textContent = label;
+    var b = document.createElement('span');
+    b.setAttribute('dir', 'ltr');
+    b.style.cssText = 'font-variant-numeric:tabular-nums';
+    b.innerHTML = '<b>' + fmt(ach) + '</b> / ' + fmt(tgt) + (p === null ? '' : ' · <b>' + p + '%</b>');
+    d.appendChild(a); d.appendChild(b);
+    return d;
+  }
+
+  function detailBox(entry, obj) {
+    var box = document.createElement('div');
+    box.style.cssText = 'margin:2px 0 10px';
+    var emps = (obj && obj.employees) ? obj.employees.slice() : [];
+    var rev = kpiOf(obj, 'revenue') || { target: 0, achieved: 0 };
+    var ns = kpiOf(obj, 'newSubmission') || { target: 0, achieved: 0 };
+
+    var tot = document.createElement('div');
+    tot.style.cssText = 'background:rgba(15,30,63,.06);border-radius:8px;padding:6px 8px;margin-bottom:6px';
+    var th = document.createElement('div');
+    th.style.cssText = 'font-weight:700;font-size:12px;margin-bottom:2px';
+    th.textContent = T('إجمالي المنطقة', 'Area total');
+    tot.appendChild(th);
+    tot.appendChild(line(T('Revenue', 'Revenue'), rev.achieved, rev.target, pct(rev.achieved, rev.target)));
+    tot.appendChild(line(T('New Sub', 'New Sub'), ns.achieved, ns.target, pct(ns.achieved, ns.target)));
+    box.appendChild(tot);
+
+    var list = document.createElement('div');
+    emps.forEach(function (e) {
+      var r = empK(e, 'k1'), n = empK(e, 'k0');
+      var row = document.createElement('div');
+      row.style.cssText = 'border-top:1px solid rgba(15,30,63,.08);padding:5px 0';
+      var nm = document.createElement('div');
+      nm.style.cssText = 'font-size:12px;font-weight:600;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      nm.textContent = e.name || e.hr || '';
+      nm.title = e.name || e.hr || '';
+      row.appendChild(nm);
+      row.appendChild(line(T('Revenue', 'Revenue'), r[1], r[0], pct(r[1], r[0])));
+      row.appendChild(line(T('New Sub', 'New Sub'), n[1], n[0], pct(n[1], n[0])));
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+
+    if (obj && obj.asOf) {
+      var note = document.createElement('div');
+      note.style.cssText = 'opacity:.6;font-size:11px;margin-top:6px';
+      note.textContent = T('الأرقام لحد ', 'Data through ') + obj.asOf;
+      box.appendChild(note);
+    }
+    return box;
+  }
+
+  function buildCard() {
+    var card = document.createElement('div');
+    card.className = 'ta-card';
+    card.setAttribute(FLAG, '1');
+    var h = document.createElement('h3');
+    h.className = 'ta-h3';
+    h.textContent = T('أشهر مقفولة (محفوظة على السيرفر)', 'Closed months (saved on the server)');
+    card.appendChild(h);
+    var sub = document.createElement('div');
+    sub.style.cssText = 'opacity:.65;font-size:12px;margin-bottom:6px';
+    sub.textContent = T('أرقام التقفيل الرسمية لكل شهر، متاحة على أي جهاز. اضغط على الشهر تشوف الموظفين.', 'Official close numbers per month, available on any device. Tap a month to see employees.');
+    card.appendChild(sub);
+    var body = document.createElement('div');
+    body.setAttribute('data-body', '1');
+    card.appendChild(body);
+    body.textContent = T('جارٍ التحميل…', 'Loading…');
+
+    loadIndex().then(function (arr) {
+      body.innerHTML = '';
+      if (!arr.length) {
+        body.textContent = T('مفيش أشهر مقفولة على السيرفر لسه.', 'No closed months on the server yet.');
+        return;
+      }
+      if (!getKey()) {
+        body.textContent = T('محتاج كود الأرقام على الجهاز ده عشان تفتح الأشهر المقفولة.', 'This device needs the numbers code to open closed months.');
+        return;
+      }
+      arr.forEach(function (entry) {
+        var holder = document.createElement('div');
+        holder.setAttribute('data-month', entry.m);
+        holder.style.cssText = 'border-top:1px solid rgba(15,30,63,.08);padding-top:6px;margin-top:6px';
+        var loading = document.createElement('div');
+        loading.className = 'ta-row';
+        loading.style.opacity = '.6';
+        loading.textContent = (entry.label || entry.m) + ' — ' + T('جارٍ التحميل…', 'loading…');
+        holder.appendChild(loading);
+        body.appendChild(holder);
+        loadMonth(entry).then(function (obj) {
+          holder.innerHTML = '';
+          if (!obj) {
+            var err = document.createElement('div');
+            err.className = 'ta-row';
+            err.style.opacity = '.6';
+            err.textContent = (entry.label || entry.m) + ' — ' + T('مش قادر أفتح الملف', 'could not open the file');
+            holder.appendChild(err);
+            return;
+          }
+          var head = headRow(entry, obj);
+          var det = detailBox(entry, obj);
+          det.style.display = OPEN[entry.m] ? 'block' : 'none';
+          head.addEventListener('click', function (ev) {
+            ev.preventDefault(); ev.stopPropagation();
+            OPEN[entry.m] = !OPEN[entry.m];
+            det.style.display = OPEN[entry.m] ? 'block' : 'none';
+          }, true);
+          holder.appendChild(head);
+          holder.appendChild(det);
+        });
+      });
+    });
+    return card;
+  }
+
+  function place() {
+    if (document.querySelector('[' + FLAG + ']')) return true;
+    var cards = document.querySelectorAll('.ta-card');
+    var anchor = null;
+    for (var i = 0; i < cards.length; i++) {
+      var t = cards[i].textContent || '';
+      if (/لقطة جديدة|قفل الشهر|New snapshot/i.test(t)) { anchor = cards[i]; break; }
+    }
+    if (!anchor || !anchor.parentNode) return false;
+    anchor.parentNode.insertBefore(buildCard(), anchor.nextSibling);
+    return true;
+  }
+
+  var scheduled = false;
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    setTimeout(function () { scheduled = false; try { place(); } catch (e) {} }, 200);
+  }
+  function start() {
+    try { place(); } catch (e) {}
+    try { new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+    setInterval(function () { try { place(); } catch (e) {} }, 900);
+    document.addEventListener('click', function () { setTimeout(schedule, 100); }, true);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
