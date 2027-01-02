@@ -454,10 +454,19 @@
       if (tc && !tc.querySelector('[' + BASIS + ']')) {
         var line = document.createElement('span');
         line.setAttribute(BASIS, '1');
-        line.style.cssText = 'display:block;font-size:10px;line-height:1.35;opacity:.65;font-weight:400;margin-top:1px';
+        line.style.cssText = 'display:block;font-size:10px;line-height:1.35;opacity:.72;font-weight:400;margin-top:2px;white-space:nowrap';
         line.textContent = isEn() ? ('day ' + d.day + ' of ' + d.dim) : ('يوم ' + d.day + ' من ' + d.dim);
         tc.appendChild(line);
       }
+
+      // 1ب) صف الأعمدة يبدأ من فوق: الرقمين على سطر واحد، والأساس تحت رقم التوقع بالظبط
+      try {
+        var row = tc && tc.parentNode;
+        if (row && row.classList && row.classList.contains('ta-ta')) {
+          row.setAttribute('data-proj-row', '1');
+          row.style.alignItems = 'flex-start';
+        }
+      } catch (e) {}
 
       // 2) تحذير الدقة: سطر لوحده تحت بلوك «الفريق كله»
       if (d.day < 5) {
