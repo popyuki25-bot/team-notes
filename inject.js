@@ -410,12 +410,13 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 
-/* أساس التوقع — يضيف «على يوم X من Y» جنب «توقع آخر الشهر» في لوحة المتابعة،
-   وسطر تحذير صغير لو الشهر لسه في أيامه الأولى. إضافة فقط: مابيغيّرش أي رقم ومابيمسحش أي عنصر.
+/* أساس التوقع — سطر صغير تحت رقم «توقع آخر الشهر» في لوحة المتابعة،
+   وسطر تحذير لوحده تحت صف «الفريق كله» لو الشهر لسه في أيامه الأولى.
+   إضافة فقط: مابيغيّرش أي رقم ومابيمسحش أي عنصر ومابيلمسش عناوين الأعمدة.
    لو حصلت مشكلة: امسح البلوك ده من inject.js وكل حاجة ترجع زي ما كانت. */
 (function () {
   'use strict';
-  var MARK = 'data-proj-basis';
+  var BASIS = 'data-proj-basis';
   var WARN = 'data-proj-warn';
 
   function isEn() { try { return (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0; } catch (e) { return false; } }
@@ -435,11 +436,7 @@
     var k = y + '-' + String(mo).padStart(2, '0'), ov = {};
     try { ov = JSON.parse(localStorage.getItem('wd_override_v1') || '{}') || {}; } catch (e) {}
     var dim = Number(ov[k]) > 0 ? Number(ov[k]) : ((y === 2026 && mo === 12) ? 22 : ma);
-    return { day: Math.max(1, Math.min(wd, dim)), dim: dim, wd: wd };
-  }
-
-  function basisText(d) {
-    return isEn() ? (' · day ' + d.day + ' of ' + d.dim) : (' · يوم ' + d.day + ' من ' + d.dim);
+    return { day: Math.max(1, Math.min(wd, dim)), dim: dim };
   }
 
   function apply() {
@@ -449,25 +446,32 @@
       var el = labels[i];
       var t = (el.textContent || '').trim();
       if (t !== 'توقع آخر الشهر' && t !== 'Month-end projection' && t !== 'Month-end proj.') continue;
-      if (el.querySelector('[' + MARK + ']')) continue;
-      var tag = document.createElement('span');
-      tag.setAttribute(MARK, '1');
-      tag.style.cssText = 'font-size:10px;opacity:.72;font-weight:400;white-space:nowrap;margin-inline-start:3px';
-      tag.textContent = basisText(d);
-      el.appendChild(tag);
-      // سطر التحذير تحت صف التيم ليدر
+      if (el.style.whiteSpace !== 'nowrap') el.style.whiteSpace = 'nowrap';
+
+      // 1) سطر الأساس تحت الرقم مباشرة (جوه عمود القيمة)
+      var tc = null;
+      try { tc = el.closest('span.ta-tc'); } catch (e) { tc = null; }
+      if (tc && !tc.querySelector('[' + BASIS + ']')) {
+        var line = document.createElement('span');
+        line.setAttribute(BASIS, '1');
+        line.style.cssText = 'display:block;font-size:10px;line-height:1.35;opacity:.65;font-weight:400;margin-top:1px';
+        line.textContent = isEn() ? ('day ' + d.day + ' of ' + d.dim) : ('يوم ' + d.day + ' من ' + d.dim);
+        tc.appendChild(line);
+      }
+
+      // 2) تحذير الدقة: سطر لوحده تحت بلوك «الفريق كله»
       if (d.day < 5) {
-        var anchor = null;
-        try { anchor = el.closest('button') || el.closest('p') || el.closest('div'); } catch (e) { anchor = null; }
-        var host = anchor ? anchor.parentNode : null;
-        if (host && !host.querySelector('[' + WARN + ']')) {
+        var block = null;
+        try { block = el.closest('p'); } catch (e) { block = null; }
+        var host = block ? block.parentNode : null;
+        var isWholeTeam = host && /الفريق كله|Whole team/.test(host.textContent || '');
+        if (host && isWholeTeam && !host.querySelector('[' + WARN + ']')) {
           var w = document.createElement('p');
           w.setAttribute(WARN, '1');
           w.className = 'ta-sub';
-          w.style.cssText = 'font-size:11px;opacity:.8;margin:-2px 0 8px';
+          w.style.cssText = 'display:block;font-size:11px;line-height:1.6;opacity:.7;margin:12px 0 8px;padding-top:8px;border-top:1px solid rgba(15,30,63,.08)';
           w.textContent = T('التوقع مش دقيق قبل 5 أيام شغل', 'Projection is unreliable before 5 working days');
-          if (anchor.nextSibling) host.insertBefore(w, anchor.nextSibling);
-          else host.appendChild(w);
+          host.appendChild(w);
         }
       }
     }
