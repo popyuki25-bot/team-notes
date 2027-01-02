@@ -409,3 +409,81 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* أساس التوقع — يضيف «على يوم X من Y» جنب «توقع آخر الشهر» في لوحة المتابعة،
+   وسطر تحذير صغير لو الشهر لسه في أيامه الأولى. إضافة فقط: مابيغيّرش أي رقم ومابيمسحش أي عنصر.
+   لو حصلت مشكلة: امسح البلوك ده من inject.js وكل حاجة ترجع زي ما كانت. */
+(function () {
+  'use strict';
+  var MARK = 'data-proj-basis';
+  var WARN = 'data-proj-warn';
+
+  function isEn() { try { return (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0; } catch (e) { return false; } }
+  function T(ar, en) { return isEn() ? en : ar; }
+
+  function monthInfo() {
+    var a = '';
+    try { a = (window.__numsAsOf && window.__numsAsOf()) || ''; } catch (e) {}
+    var today = new Date(), y, mo, dd;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(a)) { y = +a.slice(0, 4); mo = +a.slice(5, 7); dd = +a.slice(8, 10); }
+    else { y = today.getFullYear(); mo = today.getMonth() + 1; dd = today.getDate(); }
+    var md = new Date(y, mo, 0).getDate(), wd = 0, ma = 0;
+    for (var i = 1; i <= md; i++) {
+      var w = new Date(y, mo - 1, i).getDay();
+      if (w !== 5 && w !== 6) { ma++; if (i <= dd) wd++; }
+    }
+    var k = y + '-' + String(mo).padStart(2, '0'), ov = {};
+    try { ov = JSON.parse(localStorage.getItem('wd_override_v1') || '{}') || {}; } catch (e) {}
+    var dim = Number(ov[k]) > 0 ? Number(ov[k]) : ((y === 2026 && mo === 12) ? 22 : ma);
+    return { day: Math.max(1, Math.min(wd, dim)), dim: dim, wd: wd };
+  }
+
+  function basisText(d) {
+    return isEn() ? (' · day ' + d.day + ' of ' + d.dim) : (' · يوم ' + d.day + ' من ' + d.dim);
+  }
+
+  function apply() {
+    var d = monthInfo();
+    var labels = document.querySelectorAll('span.ta-ta i');
+    for (var i = 0; i < labels.length; i++) {
+      var el = labels[i];
+      var t = (el.textContent || '').trim();
+      if (t !== 'توقع آخر الشهر' && t !== 'Month-end projection' && t !== 'Month-end proj.') continue;
+      if (el.querySelector('[' + MARK + ']')) continue;
+      var tag = document.createElement('span');
+      tag.setAttribute(MARK, '1');
+      tag.style.cssText = 'font-size:10px;opacity:.72;font-weight:400;white-space:nowrap;margin-inline-start:3px';
+      tag.textContent = basisText(d);
+      el.appendChild(tag);
+      // سطر التحذير تحت صف التيم ليدر
+      if (d.day < 5) {
+        var anchor = null;
+        try { anchor = el.closest('button') || el.closest('p') || el.closest('div'); } catch (e) { anchor = null; }
+        var host = anchor ? anchor.parentNode : null;
+        if (host && !host.querySelector('[' + WARN + ']')) {
+          var w = document.createElement('p');
+          w.setAttribute(WARN, '1');
+          w.className = 'ta-sub';
+          w.style.cssText = 'font-size:11px;opacity:.8;margin:-2px 0 8px';
+          w.textContent = T('التوقع مش دقيق قبل 5 أيام شغل', 'Projection is unreliable before 5 working days');
+          if (anchor.nextSibling) host.insertBefore(w, anchor.nextSibling);
+          else host.appendChild(w);
+        }
+      }
+    }
+  }
+
+  var scheduled = false;
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    setTimeout(function () { scheduled = false; try { apply(); } catch (e) {} }, 150);
+  }
+  function start() {
+    try { apply(); } catch (e) {}
+    try { new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) {}
+    setInterval(function () { try { apply(); } catch (e) {} }, 900);
+    document.addEventListener('click', function () { setTimeout(schedule, 80); }, true);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
